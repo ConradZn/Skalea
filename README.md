@@ -5,8 +5,8 @@
 <h1 align="center">Skalea</h1>
 
 <p align="center">
-  <strong>The first-ever native non-Retina fractional HiDPI scaler for macOS.</strong><br/>
-  True 1:1 native framebuffer fractional scaling (1.125× – 1.75×) · Zero 2× supersampling · Zero Pipe Scaler upscaling blur · Native PrismUI 3 Studio &amp; Menu Bar Control (16 languages) · macOS 26 Tahoe (x86_64).
+  <strong>The first-ever native 1:1 fractional HiDPI scaler for macOS.</strong><br/>
+  True 1:1 native framebuffer fractional scaling (1.125× – 1.75×) for any display (1080p, native 2K 1440p/1600p laptops, 27" QHD, Ultrawide) · Zero 2× supersampling iGPU waste · PrismUI 3 Studio &amp; Menu Bar Control (16 languages) · macOS 26 Tahoe (x86_64).
 </p>
 
 <p align="center">
@@ -26,20 +26,16 @@
   <img src="https://img.shields.io/badge/Distribution-Closed%20Source%20Binary-52525B?style=flat-square" alt="Closed Source" />
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/studio.png" width="880" alt="Skalea Studio PrismUI 3" />
-</p>
-
 ---
 
 ## Why Skalea
 
-On non-Retina displays (such as `1920×1080` laptops or `2560×1440` monitors), standard macOS HiDPI forces **2× supersampling** — rendering an oversized virtual framebuffer (`2880×1620`, `2688×1512`, or `3840×2160`) and downscaling it back to the panel. That wastes up to **4× GPU fill-rate & VRAM**, makes Intel iGPUs run hot and sluggish, and introduces downscale softness.
+Classic macOS 2× HiDPI (and tools like **BetterDisplay** or **Crisp**) produces a sharp scaled UI, **but** forces macOS to render an oversized 2× virtual framebuffer (such as `2880×1620` on a `1080p` laptop, or `3840×2160` 4K on a native 2K `2560×1440` laptop) and downscale it via the Pipe Scaler on every frame. That wastes **2.25× to 4× GPU fill-rate & VRAM**, makes Intel UHD / Iris iGPUs run hotter, and drains battery.
 
-**Skalea** takes a fundamentally different approach:
+**Skalea** takes a fundamentally different approach — for **smaller and larger displays alike**:
 
-- **True 1:1 Native Pixel Rendering** — macOS renders text, vectors, and UI directly at fractional density (`1.125×` to `1.75×`) into the panel's **exact native pixel framebuffer** (e.g. `1920×1080` stays `1920×1080` — `100%` native 1:1 pixels, `0%` supersampling overhead).
-- **Up to 69% Less GPU Load vs Classic 2× HiDPI** — Ideal for Intel UHD / Iris iGPUs (`UHD 620`, `UHD 630`, `Iris Plus`) and any x86_64 Hackintosh or Intel Mac.
+- **True 1:1 Native Pixel Rendering** — macOS renders text, vectors, and UI natively at fractional density (`1.125×` to `1.75×`) straight into your panel's **exact native physical pixels** (`1920×1080`, `1920×1200`, `2560×1440`, `2560×1600`, `3440×1440`, and more — `100%` native 1:1 pixels, `0%` 2× supersampling overhead, Pipe Scaler **OFF**).
+- **Up to 68% Fewer GPU Pixels vs BetterDisplay / Crisp / 2× HiDPI** — Ideal for Intel UHD / Iris iGPUs (`UHD 620`, `UHD 630`, `Iris Plus`) on both Full HD and native 2K laptops or desktop monitors.
 - **Full Compositor & AppKit Compatibility** — Full native support across `WindowServer`, `Metal`, `QuartzCore` (Liquid Glass, Dock, Control Center, backdrop blur, Genie minimize), `CoreDisplay`, `CoreGraphics`, `AppKit` AutoLayout, and Chromium/Electron apps (Chrome, VS Code, Electron).
 - **Universal Panel Auto-Detection (`Skalea.app`)** — Automatically detects your Mac/Hackintosh model and physical panel resolution (`1080p`, `1200p`, `1440p`, `1600p`, `21:9`, `4K`), activates matching native fractional presets, includes a **10-second confirmation popup with automatic revert**, and displays live kext & iGPU telemetry in the Menu Bar popover and Studio window.
 - **Self-Contained & Safe** — Built-in shared-cache page wiring with clean shutdown release (no separate `SharedCacheWire.kext` required), strict OS build verification (`25G429`), and an instant `-skaleaoff` kill-switch.
