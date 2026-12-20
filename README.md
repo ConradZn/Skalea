@@ -5,8 +5,8 @@
 <h1 align="center">Skalea</h1>
 
 <p align="center">
-  <strong>The first-ever native 1:1 fractional HiDPI scaler for macOS.</strong><br/>
-  True 1:1 native framebuffer fractional scaling (1.125× – 1.75×) for any display (1080p, native 2K 1440p/1600p laptops, 27" QHD, Ultrawide) · Zero 2× supersampling iGPU waste · PrismUI 3 Studio &amp; Menu Bar Control (16 languages) · macOS 26 Tahoe (x86_64).
+  <strong>The first and only native 1:1 fractional HiDPI Lilu kext in the Hackintosh community.</strong><br/>
+  Open-source kernel extension (`Skalea.kext`) enabling true 1:1 native framebuffer fractional scaling (1.125× – 1.75×) for any display (1080p, native 2K 1440p/1600p laptops, 27" QHD, Ultrawide) · Zero 2× supersampling iGPU waste · Companion PrismUI 3 Studio &amp; Menu Bar App (16 languages) · macOS 26 Tahoe (x86_64).
 </p>
 
 <p align="center">
@@ -15,6 +15,7 @@
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
   <a href="#installation">Installation</a> ·
+  <a href="#building-from-source">Build from Source</a> ·
   <a href="#boot-arguments">Boot Arguments</a> ·
   <a href="#license">License</a>
 </p>
@@ -23,12 +24,14 @@
   <img src="https://img.shields.io/badge/macOS-26.7.4%20Tahoe%20(25G429)-18181B?style=flat-square&logo=apple&logoColor=white" alt="macOS 26.7.4 Tahoe" />
   <img src="https://img.shields.io/badge/Arch-x86__64-27272A?style=flat-square" alt="x86_64" />
   <img src="https://img.shields.io/badge/Lilu-1.6%2B%20Plugin-3F3F46?style=flat-square" alt="Lilu 1.6+ Plugin" />
-  <img src="https://img.shields.io/badge/Distribution-Closed%20Source%20Binary-52525B?style=flat-square" alt="Closed Source" />
+  <img src="https://img.shields.io/badge/Skalea.kext-Open%20Source-16A34A?style=flat-square" alt="Open Source Kext" />
 </p>
 
 ---
 
 ## Why Skalea
+
+**Skalea.kext is the first and only open-source Lilu kext in the Hackintosh community** that implements true native 1:1 fractional HiDPI rendering on non-Retina and native 2K/4K displays without 2× virtual framebuffer upscaling.
 
 Classic macOS 2× HiDPI (and tools like **BetterDisplay** or **Crisp**) produces a sharp scaled UI, **but** forces macOS to render an oversized 2× virtual framebuffer (such as `2880×1620` on a `1080p` laptop, or `3840×2160` 4K on a native 2K `2560×1440` laptop) and downscale it via the Pipe Scaler on every frame. That wastes **2.25× to 4× GPU fill-rate & VRAM**, makes Intel UHD / Iris iGPUs run hotter, and drains battery.
 
@@ -99,6 +102,20 @@ Expected output:
 
 ---
 
+## Building from Source
+
+The full source code of **`Skalea.kext`** is included in this repository (`src/`, `Resources/`, `scripts/build.sh`, `tests/`).
+
+Requirements: macOS with Xcode Command Line Tools (`clang++`, `plutil`, `strip`, `curl`, `git`). The build script automatically fetches `MacKernelSDK` and debug `Lilu.kext`.
+
+```bash
+./scripts/build.sh Release
+```
+
+The compiled kext will be output to `build/Release/Skalea.kext`.
+
+---
+
 ## Boot Arguments
 
 | Boot Argument | Description |
@@ -111,8 +128,7 @@ Expected output:
 
 ## License
 
-**Closed Source — Proprietary Freeware Binary License.**
+Copyright © 2026 **ConradZn**.
 
-Copyright © 2026 **ConradZn**. All rights reserved.
-
-This repository distributes **compiled binaries only** (`Skalea.kext` and `Skalea.app`); the source code is proprietary and not publicly available. See [LICENSE](LICENSE) for full terms.
+- **`Skalea.kext` source code (`src/`, `Resources/`, `scripts/build.sh`, `tests/`):** Open-source under a permissive license — free to study, compile, modify, and redistribute with attribution. See [LICENSE](LICENSE) for details.
+- **`Skalea.app` companion utility:** Distributed as freeware compiled binary in [Releases](https://github.com/ConradZn/Skalea/releases).
