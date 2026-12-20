@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>The first-ever native non-Retina fractional HiDPI scaler for macOS.</strong><br/>
-  True 1:1 native framebuffer fractional scaling (1.125× – 1.75×) · Zero 2× supersampling · Zero Pipe Scaler upscaling blur · Native SwiftUI Studio &amp; Menu Bar Control · macOS 26 Tahoe (x86_64).
+  True 1:1 native framebuffer fractional scaling (1.125× – 1.75×) · Zero 2× supersampling · Zero Pipe Scaler upscaling blur · Native PrismUI 3 Studio &amp; Menu Bar Control (16 languages) · macOS 26 Tahoe (x86_64).
 </p>
 
 <p align="center">
