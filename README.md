@@ -1,0 +1,117 @@
+<p align="center">
+  <img src="assets/icon-macos.png" width="112" height="112" alt="Skalea Icon" />
+</p>
+
+<h1 align="center">Skalea</h1>
+
+<p align="center">
+  <strong>The first-ever native non-Retina fractional HiDPI scaler for macOS.</strong><br/>
+  True 1:1 native framebuffer fractional scaling (1.125× – 1.75×) · Zero 2× supersampling · Zero Pipe Scaler upscaling blur · Native SwiftUI Studio &amp; Menu Bar Control · macOS 26 Tahoe (x86_64).
+</p>
+
+<p align="center">
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.11</a> ·
+  <a href="#why-skalea">Why Skalea</a> ·
+  <a href="#supported-modes">Supported Modes</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#boot-arguments">Boot Arguments</a> ·
+  <a href="#license">License</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-26.7.4%20Tahoe%20(25G429)-18181B?style=flat-square&logo=apple&logoColor=white" alt="macOS 26.7.4 Tahoe" />
+  <img src="https://img.shields.io/badge/Arch-x86__64-27272A?style=flat-square" alt="x86_64" />
+  <img src="https://img.shields.io/badge/Lilu-1.6%2B%20Plugin-3F3F46?style=flat-square" alt="Lilu 1.6+ Plugin" />
+  <img src="https://img.shields.io/badge/Distribution-Closed%20Source%20Binary-52525B?style=flat-square" alt="Closed Source" />
+</p>
+
+---
+
+## Why Skalea
+
+On non-Retina displays (such as `1920×1080` laptops or `2560×1440` monitors), standard macOS HiDPI forces **2× supersampling** — rendering an oversized virtual framebuffer (`2880×1620`, `2688×1512`, or `3840×2160`) and downscaling it back to the panel. That wastes up to **4× GPU fill-rate & VRAM**, makes Intel iGPUs run hot and sluggish, and introduces downscale softness.
+
+**Skalea** takes a fundamentally different approach:
+
+- **True 1:1 Native Pixel Rendering** — macOS renders text, vectors, and UI directly at fractional density (`1.125×` to `1.75×`) into the panel's **exact native pixel framebuffer** (e.g. `1920×1080` stays `1920×1080` — `100%` native 1:1 pixels, `0%` supersampling overhead).
+- **Up to 69% Less GPU Load vs Classic 2× HiDPI** — Ideal for Intel UHD / Iris iGPUs (`UHD 620`, `UHD 630`, `Iris Plus`) and any x86_64 Hackintosh or Intel Mac.
+- **Full Compositor & AppKit Compatibility** — Full native support across `WindowServer`, `Metal`, `QuartzCore` (Liquid Glass, Dock, Control Center, backdrop blur, Genie minimize), `CoreDisplay`, `CoreGraphics`, `AppKit` AutoLayout, and Chromium/Electron apps (Chrome, VS Code, Electron).
+- **Universal Panel Auto-Detection (`Skalea.app`)** — Automatically detects your Mac/Hackintosh model and physical panel resolution (`1080p`, `1200p`, `1440p`, `1600p`, `21:9`, `4K`), activates matching native fractional presets, includes a **10-second confirmation popup with automatic revert**, and displays live kext & iGPU telemetry in the Menu Bar popover and Studio window.
+- **Self-Contained & Safe** — Built-in shared-cache page wiring with clean shutdown release (no separate `SharedCacheWire.kext` required), strict OS build verification (`25G429`), and an instant `-skaleaoff` kill-switch.
+
+---
+
+## Supported Modes
+
+Skalea dynamically injects **8 native-framebuffer fractional HiDPI modes** derived from your panel's physical native `1×` resolution:
+
+| Scale Factor | On `1920×1080` Panel | Framebuffer Pixels | Savings vs Classic 2× HiDPI |
+| :---: | :---: | :---: | :---: |
+| **`1.00×`** | `1920×1080` *(Native 1×)* | `1920×1080` (1:1) | — |
+| **`1.125×`** | `1707×960` | `1920×1080` (1:1) | **~68% fewer pixels** |
+| **`1.20×`** | `1600×900` | `1920×1080` (1:1) | **~64% fewer pixels** |
+| **`1.25×`** | `1536×864` | `1920×1080` (1:1) | **~61% fewer pixels** |
+| **`1.333×`** | `1440×810` | `1920×1080` (1:1) | **~56% fewer pixels** |
+| **`1.429×`** | `1344×756` | `1920×1080` (1:1) | **~49% fewer pixels** |
+| **`1.50×`** | `1280×720` | `1920×1080` (1:1) | **~44% fewer pixels** |
+| **`1.60×`** | `1200×675` | `1920×1080` (1:1) | **~36% fewer pixels** |
+| **`1.75×`** | `1097×617` | `1920×1080` (1:1) | **~23% fewer pixels** |
+
+> Also scales automatically on `1920×1200`, `2560×1440`, `2560×1600`, `3440×1440`, and `3840×2160` displays.
+
+---
+
+## Requirements
+
+- **macOS:** `26.7.4 Tahoe` (Build `25G429`, `x86_64`)
+- **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
+- **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
+
+---
+
+## Installation
+
+1. Download the latest release from **[Releases](https://github.com/ConradZn/Skalea/releases/latest)**.
+2. Copy **`Skalea.kext`** into `EFI/OC/Kexts/`.
+3. Add **`Skalea.kext`** to `EFI/OC/config.plist` under `Kernel -> Add` **after `Lilu.kext`** (`MinKernel`: `25.0.0`, `Enabled`: `true`).
+4. Reboot macOS.
+5. Copy **`Skalea.app`** to `/Applications/` and launch it.
+   - If macOS warns about an unsigned app, run:
+     ```bash
+     xattr -cr /Applications/Skalea.app
+     ```
+6. Pick any fractional HiDPI mode in **Skalea** and confirm within the 10-second safety countdown.
+
+### Verify Kext Telemetry
+
+```bash
+ioreg -rn Skalea | grep Skalea_
+```
+
+Expected output:
+```text
+"Skalea_Version" = "1.0.11"
+"Skalea_Status" = "active"
+"Skalea_Build" = "25G429"
+"Skalea_PatchedPages" = 27
+```
+
+---
+
+## Boot Arguments
+
+| Boot Argument | Description |
+| :--- | :--- |
+| `-skaleaoff` | Completely disables Skalea at boot (kill-switch) |
+| `-skaleadbg` | Enables verbose kernel debug logging |
+| `-skaleabeta` | Overrides the strict OS build check (`25G429`) for testing newer macOS builds *(use at your own risk)* |
+
+---
+
+## License
+
+**Closed Source — Proprietary Freeware Binary License.**
+
+Copyright © 2026 **ConradZn**. All rights reserved.
+
+This repository distributes **compiled binaries only** (`Skalea.kext` and `Skalea.app`); the source code is proprietary and not publicly available. See [LICENSE](LICENSE) for full terms.

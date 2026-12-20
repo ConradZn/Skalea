@@ -1,0 +1,22 @@
+Skalea — Proprietary Binary License
+Copyright (c) 2026 ConradZn. All rights reserved.
+
+1. License Grant
+   ConradZn grants you a personal, non-exclusive, non-transferable, revocable
+   license to download and use the compiled binary distributions of Skalea
+   (Skalea.kext and Skalea.app) for personal, non-commercial use on macOS.
+
+2. Restrictions
+   Skalea is closed-source software. You may NOT:
+   - Redistribute, mirror, repackage, or sell the binaries without prior
+     written permission from ConradZn;
+   - Decompile, disassemble, reverse engineer, or attempt to derive the
+     source code or internal patch structures of Skalea;
+   - Remove or alter any copyright notices, branding, or attribution.
+
+3. Disclaimer of Warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL
+   THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+   FROM THE USE OF THIS SOFTWARE.
