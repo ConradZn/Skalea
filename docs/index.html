@@ -1128,6 +1128,40 @@
     }
     .faq-contact:hover { color: #FFFFFF; }
 
+    /* Supported Languages Grid (matching Glyph, LenSMC, Veil, Moshi, Aera) */
+    .lang-section {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 80px 24px;
+      border-top: 1px solid var(--hairline);
+      text-align: center;
+    }
+    .lang-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px;
+      margin-top: 28px;
+    }
+    .lang-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 10px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      color: var(--ink-secondary);
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+    .lang-item:hover {
+      background: var(--surface-2);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #FFFFFF;
+    }
+    .lang-flag { font-size: 22px; line-height: 1; }
+    .lang-name { font-size: 12.5px; font-weight: 500; }
+
     /* Bottom Download Band */
     .bottom-band {
       background: #090909;
@@ -1380,7 +1414,7 @@
             <a href="https://github.com/ConradZn/Skalea/releases" target="_blank" rel="noopener" data-i18n="metaRel">Releases</a>
           </div>
           <div class="meta-row">
-            <span data-i18n="metaExtra">Lilu 1.6+ · 1:1 Framebuffer · Closed-Source Binary Release · EN &amp; CZ</span>
+            <span data-i18n="metaExtra">Lilu 1.6+ · 1:1 Framebuffer · 16 languages · Closed-Source Binary</span>
           </div>
         </div>
       </div>
@@ -1619,7 +1653,7 @@
       <div class="feat-item">
         <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="7" y="27" width="30" height="8" rx="4" stroke="#F2F2F0" stroke-width="2.1"/><rect x="13" y="12" width="18" height="10" rx="3" stroke="var(--accent)" stroke-width="2.1"/><path d="M22 22v5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
         <div class="feat-title" data-i18n="f_7">PrismUI 3 Studio<br/>&amp; Menu Bar</div>
-        <span class="accent-pill">EN &amp; CZ</span>
+        <span class="accent-pill" data-i18n="ftag_7">16 languages</span>
       </div>
       <div class="feat-item">
         <svg class="feat-svg" viewBox="0 0 44 44" fill="none"><rect x="13" y="13" width="18" height="18" rx="4" stroke="#F2F2F0" stroke-width="2.1"/><rect x="18" y="18" width="8" height="8" rx="2" stroke="var(--accent)" stroke-width="2"/><path d="M18 8v5m8-5v5m-8 18v5m8-5v5M8 18h5m-5 8h5m18-8h5m-5 8h5" stroke="#F2F2F0" stroke-width="2" stroke-linecap="round"/></svg>
@@ -1670,6 +1704,28 @@
         </div>
       </div>
       <a class="faq-contact" href="https://github.com/ConradZn/Skalea/issues" target="_blank" rel="noopener" data-i18n="faqLink">Issues &amp; feedback on GitHub →</a>
+    </div>
+  </section>
+
+  <section class="lang-section" id="languages">
+    <h2 class="section-heading" style="margin-bottom:0;" data-i18n="langHeading">Supported Languages</h2>
+    <div class="lang-grid">
+      <div class="lang-item"><span class="lang-flag">🇺🇸</span><span class="lang-name">English</span></div>
+      <div class="lang-item"><span class="lang-flag">🇨🇿</span><span class="lang-name">Čeština</span></div>
+      <div class="lang-item"><span class="lang-flag">🇸🇰</span><span class="lang-name">Slovenčina</span></div>
+      <div class="lang-item"><span class="lang-flag">🇩🇪</span><span class="lang-name">Deutsch</span></div>
+      <div class="lang-item"><span class="lang-flag">🇫🇷</span><span class="lang-name">Français</span></div>
+      <div class="lang-item"><span class="lang-flag">🇪🇸</span><span class="lang-name">Español</span></div>
+      <div class="lang-item"><span class="lang-flag">🇮🇹</span><span class="lang-name">Italiano</span></div>
+      <div class="lang-item"><span class="lang-flag">🇵🇱</span><span class="lang-name">Polski</span></div>
+      <div class="lang-item"><span class="lang-flag">🇧🇷</span><span class="lang-name">Português</span></div>
+      <div class="lang-item"><span class="lang-flag">🇳🇱</span><span class="lang-name">Nederlands</span></div>
+      <div class="lang-item"><span class="lang-flag">🇸🇪</span><span class="lang-name">Svenska</span></div>
+      <div class="lang-item"><span class="lang-flag">🇹🇷</span><span class="lang-name">Türkçe</span></div>
+      <div class="lang-item"><span class="lang-flag">🇺🇦</span><span class="lang-name">Українська</span></div>
+      <div class="lang-item"><span class="lang-flag">🇯🇵</span><span class="lang-name">日本語</span></div>
+      <div class="lang-item"><span class="lang-flag">🇰🇷</span><span class="lang-name">한국어</span></div>
+      <div class="lang-item"><span class="lang-flag">🇨🇳</span><span class="lang-name">中文</span></div>
     </div>
   </section>
 
@@ -1821,7 +1877,7 @@
         ctaGithub: "GitHub",
         metaReq: "macOS 26.7.4 Tahoe (25G429) · x86_64",
         metaRel: "Releases",
-        metaExtra: "Lilu 1.6+ · 1:1 Framebuffer · Closed-Source Binary Release · EN & CZ",
+        metaExtra: "Lilu 1.6+ · 1:1 Framebuffer · 16 languages · Closed-Source Binary",
         tabStudio: "Skalea Studio",
         tabPopover: "Menu Bar Panel",
         tabMatrix: "1:1 vs 2× HiDPI Matrix",
@@ -1846,6 +1902,8 @@
         ftag_5: "Esc to revert",
         f_6: "Instant boot<br/>kill-switch",
         f_7: "PrismUI 3 Studio<br/>&amp; Menu Bar",
+        ftag_7: "16 languages",
+        langHeading: "Supported Languages",
         f_8: "Full Metal, Dock<br/>&amp; Chrome support",
         q_1: "How is Skalea different from classic 2× HiDPI?",
         a_1: "Classic HiDPI forces a 2× supersampled framebuffer (e.g. 2880×1620 for 1440×810 UI) and downscales it via the hardware Pipe Scaler. Skalea patches macOS's display and compositor stack so AppKit, Metal, QuartzCore, and Chromium render directly into your physical 1920×1080 panel pixels at fractional scale (1.125×–1.75×) with zero upscaling.",
@@ -1911,7 +1969,7 @@
         ctaGithub: "GitHub",
         metaReq: "macOS 26.7.4 Tahoe (25G429) · x86_64",
         metaRel: "Verze",
-        metaExtra: "Lilu 1.6+ · 1:1 Framebuffer · Closed-Source binární release · EN & CZ",
+        metaExtra: "Lilu 1.6+ · 1:1 Framebuffer · 16 jazyků · Closed-Source binární release",
         tabStudio: "Skalea Studio",
         tabPopover: "Menu Bar panel",
         tabMatrix: "Srovnání 1:1 vs 2× HiDPI",
@@ -1936,6 +1994,8 @@
         ftag_5: "Esc = zpět",
         f_6: "Okamžité vypnutí<br/>při bootu",
         f_7: "PrismUI 3 Studio<br/>a horní lišta",
+        ftag_7: "16 jazyků",
+        langHeading: "Podporované jazyky",
         f_8: "Plná podpora Metal,<br/>Docku a Chrome",
         q_1: "V čem je Skalea jiná než klasické 2× HiDPI?",
         a_1: "Klasické HiDPI nutí macOS vykreslovat 2× zvětšený buffer (např. 2880×1620 pro 1440×810 UI) a hardwarově ho zmenšovat. Skalea upravuje zobrazovací a kompoziční vrstvu macOS tak, aby AppKit, Metal, QuartzCore i Chromium kreslily přímo do fyzických 1920×1080 pixelů panelu s frakčním měřítkem (1.125×–1.75×) bez upscalingu.",
