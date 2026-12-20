@@ -473,6 +473,552 @@
     .m-sky { color: #58BBFD !important; font-weight: 600; }
     .m-dim { color: var(--ink-muted) !important; }
 
+    /* Interactive Crisp Window Scaling Animation Section */
+    .demo-section {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 88px 24px;
+      border-top: 1px solid var(--hairline);
+    }
+    .demo-intro {
+      text-align: center;
+      max-width: 760px;
+      margin: 0 auto 34px;
+    }
+    .demo-intro .os-pill { margin-bottom: 16px; }
+    .demo-intro .section-heading { margin-bottom: 14px; }
+    .demo-sub {
+      font-size: 16px;
+      line-height: 1.56;
+      color: var(--ink-secondary);
+    }
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .demo-pill-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: #121317;
+      border: 1px solid var(--hairline);
+    }
+    .demo-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .demo-btn:hover { color: #FFFFFF; }
+    .demo-btn.active {
+      background: linear-gradient(to bottom, #FFFFFF, #E5E7EE);
+      color: #09090B;
+      font-weight: 600;
+    }
+    .demo-btn.mode-skalea.active {
+      background: #39D98A;
+      color: #06130C;
+    }
+    .demo-btn.mode-hidpi.active {
+      background: #FABA47;
+      color: #1A1104;
+    }
+    .demo-btn.mode-win.active {
+      background: #58BBFD;
+      color: #06131E;
+    }
+    .demo-play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: #121317;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+    .demo-play-btn:hover { border-color: var(--hairline-strong); color: #FFFFFF; }
+    .demo-play-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #39D98A;
+      animation: demoPulse 1.6s ease-in-out infinite;
+    }
+    .demo-play-btn.paused .demo-play-dot {
+      background: var(--ink-muted);
+      animation: none;
+    }
+    @keyframes demoPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.75); }
+    }
+
+    .demo-shell {
+      border-radius: var(--radius-xl);
+      background: #0D0E12;
+      border: 1px solid var(--hairline);
+      overflow: hidden;
+      box-shadow: 0 28px 72px -24px rgba(0, 0, 0, 0.88);
+    }
+
+    /* Simulated 1920x1080 Physical Display Stage */
+    .demo-stage {
+      --s: 1.333;
+      position: relative;
+      height: 430px;
+      overflow: hidden;
+      background:
+        radial-gradient(620px 280px at 18% 12%, rgba(57, 217, 138, 0.10), transparent 64%),
+        radial-gradient(560px 260px at 84% 88%, rgba(88, 187, 253, 0.09), transparent 64%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        #0A0B0F;
+      background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px, 100% 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background-color 300ms ease;
+    }
+
+    /* Physical 1:1 Framebuffer Boundary Overlay */
+    .demo-fb-badge {
+      position: absolute;
+      top: 38px;
+      left: 16px;
+      z-index: 6;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(9, 12, 10, 0.86);
+      border: 1px solid rgba(57, 217, 138, 0.38);
+      color: #39D98A;
+      transition: border-color 280ms ease, color 280ms ease, background-color 280ms ease;
+    }
+    .demo-stage[data-engine="hidpi"] .demo-fb-badge {
+      border-color: rgba(250, 186, 71, 0.48);
+      color: #FABA47;
+      background: rgba(24, 16, 6, 0.88);
+    }
+    .demo-stage[data-engine="win"] .demo-fb-badge {
+      border-color: rgba(88, 187, 253, 0.42);
+      color: #58BBFD;
+      background: rgba(8, 16, 24, 0.88);
+    }
+
+    /* Ghost 2x Supersample Ring (visible only in macOS 2x HiDPI mode) */
+    .demo-overscan-ring {
+      position: absolute;
+      inset: 10px;
+      border-radius: 18px;
+      border: 1.5px dashed rgba(250, 186, 71, 0);
+      pointer-events: none;
+      z-index: 2;
+      transition: border-color 360ms ease, transform 480ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 360ms ease;
+    }
+    .demo-stage[data-engine="hidpi"] .demo-overscan-ring {
+      border-color: rgba(250, 186, 71, 0.55);
+      box-shadow: inset 0 0 42px rgba(250, 186, 71, 0.12);
+    }
+
+    /* Simulated macOS Menu Bar */
+    .demo-menubar {
+      position: relative;
+      z-index: 5;
+      height: calc(20px * var(--s));
+      min-height: 22px;
+      max-height: 32px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(14, 15, 19, 0.86);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: calc(9.5px * var(--s));
+      color: rgba(242, 242, 240, 0.82);
+      transition: height 520ms cubic-bezier(0.22, 1, 0.36, 1), font-size 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-menubar-left, .demo-menubar-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .demo-menubar-left strong { color: #FFFFFF; font-weight: 600; }
+
+    /* Center Stage with Crisp Vector-Growing Window */
+    .demo-center {
+      position: relative;
+      z-index: 4;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .demo-win {
+      position: relative;
+      width: calc(340px * var(--s));
+      max-width: calc(100% - 20px);
+      border-radius: calc(11px * var(--s));
+      background: linear-gradient(180deg, #17181E 0%, #111216 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 28px 64px -16px rgba(0, 0, 0, 0.88),
+        0 0 0 1px rgba(57, 217, 138, 0.14);
+      overflow: hidden;
+      transition:
+        width 560ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 560ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 320ms ease,
+        filter 320ms ease;
+      will-change: width;
+    }
+    .demo-stage[data-engine="hidpi"] .demo-win {
+      filter: blur(0.62px);
+      box-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(250, 186, 71, 0.32);
+    }
+    .demo-stage[data-engine="win"] .demo-win {
+      box-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(88, 187, 253, 0.28);
+    }
+
+    /* Crisp Scan Sweep Sheen on Scale Change */
+    .demo-scan {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 36%, rgba(57, 217, 138, 0.16) 50%, transparent 64%);
+      transform: translateX(-120%);
+      pointer-events: none;
+      z-index: 8;
+    }
+    .demo-win.sweeping .demo-scan {
+      animation: crispSweep 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes crispSweep {
+      from { transform: translateX(-110%); }
+      to   { transform: translateX(120%); }
+    }
+
+    .demo-win-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(7px * var(--s)) calc(11px * var(--s));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.025);
+      transition: padding 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(4.5px * var(--s));
+      transition: gap 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-dot {
+      width: calc(7.5px * var(--s));
+      height: calc(7.5px * var(--s));
+      border-radius: 999px;
+      transition: width 560ms cubic-bezier(0.22, 1, 0.36, 1), height 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-win-title {
+      font-family: var(--font-mono);
+      font-size: calc(8.5px * var(--s));
+      font-weight: 600;
+      color: rgba(242, 242, 240, 0.72);
+      transition: font-size 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-win-scale-tag {
+      padding: calc(1.5px * var(--s)) calc(6px * var(--s));
+      border-radius: 999px;
+      background: rgba(57, 217, 138, 0.16);
+      color: #39D98A;
+      font-family: var(--font-mono);
+      font-size: calc(8px * var(--s));
+      font-weight: 700;
+      transition: all 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-stage[data-engine="hidpi"] .demo-win-scale-tag {
+      background: rgba(250, 186, 71, 0.18);
+      color: #FABA47;
+    }
+    .demo-stage[data-engine="win"] .demo-win-scale-tag {
+      background: rgba(88, 187, 253, 0.18);
+      color: #58BBFD;
+    }
+
+    .demo-win-body {
+      padding: calc(11px * var(--s)) calc(13px * var(--s));
+      display: flex;
+      flex-direction: column;
+      gap: calc(8px * var(--s));
+      transition: padding 560ms cubic-bezier(0.22, 1, 0.36, 1), gap 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-win-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .demo-win-h {
+      font-family: var(--font-display);
+      font-size: calc(13px * var(--s));
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #FFFFFF;
+      line-height: 1.15;
+      transition: font-size 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-win-p {
+      margin-top: calc(2px * var(--s));
+      font-size: calc(8.8px * var(--s));
+      color: var(--ink-secondary);
+      line-height: 1.4;
+      transition: font-size 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-win-cta {
+      flex-shrink: 0;
+      padding: calc(4px * var(--s)) calc(9px * var(--s));
+      border-radius: 999px;
+      background: linear-gradient(to bottom, #FFFFFF, #DDE0E8);
+      color: #09090B;
+      font-size: calc(8.2px * var(--s));
+      font-weight: 700;
+      transition: all 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .demo-win-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: calc(6px * var(--s));
+      transition: gap 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-mini-card {
+      padding: calc(6.5px * var(--s)) calc(8.5px * var(--s));
+      border-radius: calc(7px * var(--s));
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: padding 560ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 560ms cubic-bezier(0.22, 1, 0.36, 1), filter 320ms ease, border-color 320ms ease;
+    }
+    .demo-mini-k {
+      font-family: var(--font-mono);
+      font-size: calc(7px * var(--s));
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      transition: font-size 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-mini-v {
+      margin-top: calc(2px * var(--s));
+      font-family: var(--font-mono);
+      font-size: calc(9.5px * var(--s));
+      font-weight: 600;
+      color: #39D98A;
+      transition: font-size 560ms cubic-bezier(0.22, 1, 0.36, 1), color 260ms ease;
+    }
+    /* In Windows DPI comparison mode, simulate legacy non-DPI-aware panel blur */
+    .demo-stage[data-engine="win"] .demo-mini-card.legacy-win {
+      filter: blur(0.95px);
+      border-color: rgba(250, 186, 71, 0.38);
+    }
+    .demo-stage[data-engine="win"] .demo-mini-card.legacy-win .demo-mini-v {
+      color: #FABA47;
+    }
+    .demo-stage[data-engine="hidpi"] .demo-mini-v {
+      color: #FABA47;
+    }
+
+    /* 4x Crisp Pixel Loupe */
+    .demo-loupe {
+      position: absolute;
+      right: 18px;
+      bottom: 48px;
+      z-index: 7;
+      width: 126px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(12, 13, 17, 0.94);
+      border: 1px solid rgba(57, 217, 138, 0.36);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      transition: border-color 280ms ease;
+    }
+    .demo-stage[data-engine="hidpi"] .demo-loupe { border-color: rgba(250, 186, 71, 0.45); }
+    .demo-stage[data-engine="win"] .demo-loupe { border-color: rgba(88, 187, 253, 0.45); }
+    .demo-loupe-head {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+    .demo-loupe-glyph {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      color: #FFFFFF;
+      padding: 4px 0;
+      border-radius: 8px;
+      background:
+        linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px),
+        #090A0E;
+      background-size: 6px 6px;
+      transition: filter 280ms ease, text-shadow 280ms ease;
+    }
+    .demo-stage[data-engine="hidpi"] .demo-loupe-glyph {
+      filter: blur(1.05px);
+      text-shadow: 0 0 6px rgba(250, 186, 71, 0.35);
+    }
+    .demo-stage[data-engine="win"] .demo-loupe-glyph {
+      filter: blur(0.45px) contrast(1.15);
+    }
+    .demo-loupe-tag {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #39D98A;
+    }
+    .demo-stage[data-engine="hidpi"] .demo-loupe-tag { color: #FABA47; }
+    .demo-stage[data-engine="win"] .demo-loupe-tag { color: #58BBFD; }
+
+    /* Simulated Dock */
+    .demo-dock {
+      position: relative;
+      z-index: 5;
+      margin: 0 auto 10px;
+      padding: calc(4px * var(--s)) calc(8px * var(--s));
+      border-radius: calc(10px * var(--s));
+      background: rgba(24, 26, 33, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: inline-flex;
+      align-items: center;
+      gap: calc(5px * var(--s));
+      transition: all 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .demo-dock-ico {
+      width: calc(15px * var(--s));
+      height: calc(15px * var(--s));
+      border-radius: calc(4px * var(--s));
+      transition: all 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Live Telemetry Strip Below Stage */
+    .demo-telemetry {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--hairline);
+      background: #111216;
+    }
+    .demo-stat {
+      padding: 16px 20px;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .demo-stat:last-child { border-right: none; }
+    .demo-stat-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    .demo-stat-val {
+      margin-top: 5px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .demo-stat-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+    .demo-bar-track {
+      margin-top: 8px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .demo-bar-fill {
+      height: 100%;
+      width: 34%;
+      border-radius: 999px;
+      background: #39D98A;
+      transition: width 520ms cubic-bezier(0.22, 1, 0.36, 1), background-color 280ms ease;
+    }
+
+    /* 3-Card Comparison Strip (Skalea vs Windows DPI vs macOS 2x) */
+    .compare-cards {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .compare-card {
+      padding: 22px 22px;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .compare-card.is-winner {
+      background: radial-gradient(360px 180px at 90% 0%, rgba(57, 217, 138, 0.11), transparent 70%), var(--surface);
+      border-color: rgba(57, 217, 138, 0.32);
+    }
+    .compare-card h3 {
+      font-family: var(--font-display);
+      font-size: 16.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .compare-card p {
+      font-size: 13.5px;
+      line-height: 1.54;
+      color: var(--ink-secondary);
+    }
+
+    @media (max-width: 860px) {
+      .demo-telemetry { grid-template-columns: repeat(2, 1fr); }
+      .demo-stat { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+      .compare-cards { grid-template-columns: 1fr; }
+      .demo-loupe { display: none; }
+      .demo-stage { height: 370px; }
+    }
+
     /* Features Band */
     .features-section {
       max-width: 1120px;
@@ -779,6 +1325,7 @@
       </a>
       <nav class="nav-pill" aria-label="Primary">
         <a href="#preview" data-i18n="navPreview">Preview</a>
+        <a href="#demo" data-i18n="navDemo">How it scales</a>
         <a href="#features" data-i18n="navFeatures">Features</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -889,6 +1436,149 @@
             <tr><td><strong>1097×617</strong></td><td>1.75×</td><td class="m-ok">1920×1080 (1:1)</td><td>2194×1234 (130%)</td><td class="m-sky">−23% px</td></tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo-section" id="demo">
+    <div class="demo-intro">
+      <div class="os-pill">
+        <span class="status-dot"></span>
+        <span data-i18n="demoPill">Live Interactive Simulation · 1920×1080 Panel</span>
+      </div>
+      <h2 class="section-heading">
+        <span data-i18n="demoH1">Like Windows scaling.</span><br />
+        <span class="hero-accent-line" data-i18n="demoH2">Upgraded for macOS.</span>
+      </h2>
+      <p class="demo-sub" data-i18n="demoSub">Watch a window scale up smoothly while the framebuffer stays locked at 1920×1080 (1:1). Every font, icon, and 1px border stays razor-crisp — without macOS 2× supersampling waste or Windows legacy DPI blur.</p>
+    </div>
+
+    <div class="demo-controls">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="demo-pill-group" role="group" aria-label="UI Scale">
+          <button class="demo-btn" data-scale="1.00">1.00× · 1080p</button>
+          <button class="demo-btn" data-scale="1.25">1.25× · 864p</button>
+          <button class="demo-btn active" data-scale="1.333">1.33× · 810p</button>
+          <button class="demo-btn" data-scale="1.50">1.50× · 720p</button>
+        </div>
+        <button class="demo-play-btn" id="demoAutoBtn" type="button">
+          <span class="demo-play-dot"></span>
+          <span id="demoAutoLabel" data-i18n="demoAutoOn">Auto</span>
+        </button>
+      </div>
+
+      <div class="demo-pill-group" role="group" aria-label="Scaling Engine">
+        <button class="demo-btn mode-skalea active" data-engine="skalea">Skalea 1:1</button>
+        <button class="demo-btn mode-win" data-engine="win" data-i18n="demoEngWin">Windows DPI</button>
+        <button class="demo-btn mode-hidpi" data-engine="hidpi">macOS 2× HiDPI</button>
+      </div>
+    </div>
+
+    <div class="demo-shell">
+      <div class="demo-stage" id="demoStage" data-engine="skalea">
+        <div class="demo-overscan-ring"></div>
+
+        <div class="demo-menubar">
+          <div class="demo-menubar-left">
+            <strong></strong>
+            <strong>Skalea</strong>
+            <span data-i18n="mbFile">File</span>
+            <span data-i18n="mbView">View</span>
+            <span data-i18n="mbWindow">Window</span>
+          </div>
+          <div class="demo-menubar-right">
+            <span id="demoMbScale">1.33× 1:1</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+        <div class="demo-fb-badge" id="demoFbBadge">1:1 LOCKED · FB 1920×1080</div>
+
+        <div class="demo-center">
+          <div class="demo-win" id="demoWin">
+            <div class="demo-scan"></div>
+            <div class="demo-win-bar">
+              <div class="demo-dots">
+                <span class="demo-dot" style="background:#FF5F56;"></span>
+                <span class="demo-dot" style="background:#FFBD2E;"></span>
+                <span class="demo-dot" style="background:#27C93F;"></span>
+              </div>
+              <div class="demo-win-title" id="demoWinTitle">1440×810 · Native 1:1</div>
+              <div class="demo-win-scale-tag" id="demoWinTag">1.33×</div>
+            </div>
+            <div class="demo-win-body">
+              <div class="demo-win-head">
+                <div>
+                  <div class="demo-win-h" data-i18n="winTitle">Razor-sharp at any UI size.</div>
+                  <div class="demo-win-p" data-i18n="winSub">Vector CoreText + Metal rendered straight into native 1920×1080 pixels.</div>
+                </div>
+                <div class="demo-win-cta" data-i18n="winBtn">Apply 1:1</div>
+              </div>
+              <div class="demo-win-cards">
+                <div class="demo-mini-card">
+                  <div class="demo-mini-k" data-i18n="winCard1K">CoreText &amp; UI</div>
+                  <div class="demo-mini-v" id="demoCard1V">Crisp 1:1 Vector</div>
+                </div>
+                <div class="demo-mini-card legacy-win">
+                  <div class="demo-mini-k" data-i18n="winCard2K">Sub-Window / Apps</div>
+                  <div class="demo-mini-v" id="demoCard2V">100% Native Pixels</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-loupe">
+          <div class="demo-loupe-head" data-i18n="loupeHead">4× Pixel Loupe</div>
+          <div class="demo-loupe-glyph">Ag</div>
+          <div class="demo-loupe-tag" id="demoLoupeTag">CRISP 1:1</div>
+        </div>
+
+        <div class="demo-dock" aria-hidden="true">
+          <span class="demo-dock-ico" style="background:linear-gradient(135deg,#58BBFD,#2563EB);"></span>
+          <span class="demo-dock-ico" style="background:linear-gradient(135deg,#39D98A,#059669);"></span>
+          <span class="demo-dock-ico" style="background:linear-gradient(135deg,#F4F6FA,#9CA3AF);"></span>
+          <span class="demo-dock-ico" style="background:linear-gradient(135deg,#FABA47,#D97706);"></span>
+          <span class="demo-dock-ico" style="background:linear-gradient(135deg,#C084FC,#7C3AED);"></span>
+        </div>
+      </div>
+
+      <div class="demo-telemetry">
+        <div class="demo-stat">
+          <div class="demo-stat-label" data-i18n="stLogical">Logical UI Size</div>
+          <div class="demo-stat-val" id="stLogicalVal">1440×810</div>
+          <div class="demo-stat-sub" id="stLogicalSub">1.333× AppKit scale</div>
+        </div>
+        <div class="demo-stat">
+          <div class="demo-stat-label" data-i18n="stBuffer">Render Framebuffer</div>
+          <div class="demo-stat-val m-ok" id="stBufferVal">1920×1080</div>
+          <div class="demo-stat-sub" id="stBufferSub">1:1 physical pixels</div>
+        </div>
+        <div class="demo-stat">
+          <div class="demo-stat-label" data-i18n="stGpu">GPU Fill-Rate Load</div>
+          <div class="demo-stat-val m-ok" id="stGpuVal">100% (1:1)</div>
+          <div class="demo-bar-track"><div class="demo-bar-fill" id="stGpuBar"></div></div>
+        </div>
+        <div class="demo-stat">
+          <div class="demo-stat-label" data-i18n="stClarity">Visual Sharpness</div>
+          <div class="demo-stat-val m-ok" id="stClarityVal">Crisp Native</div>
+          <div class="demo-stat-sub" id="stClaritySub">Pipe Scaler OFF</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-cards">
+      <div class="compare-card is-winner">
+        <h3><span>Skalea 1:1</span><span class="matrix-pill" data-i18n="cmpBest">Best of both</span></h3>
+        <p data-i18n="cmpSkalea">Direct fractional vector scaling straight into native 1920×1080 pixels. Every macOS app, Metal surface, Liquid Glass effect, and browser renders crisp at 100% GPU efficiency.</p>
+      </div>
+      <div class="compare-card">
+        <h3><span data-i18n="demoEngWin">Windows DPI</span><span class="accent-pill">1:1 buffer</span></h3>
+        <p data-i18n="cmpWin">Smart fractional 1:1 concept with zero 2× framebuffer waste, but mixed DPI-awareness leaves legacy apps blurry or mismatched across monitors.</p>
+      </div>
+      <div class="compare-card">
+        <h3><span>macOS 2× HiDPI</span><span class="accent-pill">225%–316% px</span></h3>
+        <p data-i18n="cmpHidpi">Forces an oversized 2× virtual buffer (up to 3414×1920) then downscales it through the Pipe Scaler — burning Intel iGPU power and softening 1px lines.</p>
       </div>
     </div>
   </section>
@@ -1094,8 +1784,33 @@
     const i18n = {
       en: {
         navPreview: "Preview",
+        navDemo: "How it scales",
         navFeatures: "Features",
         navDownload: "Download",
+        demoPill: "Live Interactive Simulation · 1920×1080 Panel",
+        demoH1: "Like Windows scaling.",
+        demoH2: "Upgraded for macOS.",
+        demoSub: "Watch a window scale up smoothly while the framebuffer stays locked at 1920×1080 (1:1). Every font, icon, and 1px border stays razor-crisp — without macOS 2× supersampling waste or Windows legacy DPI blur.",
+        demoAutoOn: "Auto",
+        demoAutoOff: "Paused",
+        demoEngWin: "Windows DPI",
+        mbFile: "File",
+        mbView: "View",
+        mbWindow: "Window",
+        winTitle: "Razor-sharp at any UI size.",
+        winSub: "Vector CoreText + Metal rendered straight into native 1920×1080 pixels.",
+        winBtn: "Apply 1:1",
+        winCard1K: "CoreText & UI",
+        winCard2K: "Sub-Window / Apps",
+        loupeHead: "4× Pixel Loupe",
+        stLogical: "Logical UI Size",
+        stBuffer: "Render Framebuffer",
+        stGpu: "GPU Fill-Rate Load",
+        stClarity: "Visual Sharpness",
+        cmpBest: "Best of both",
+        cmpSkalea: "Direct fractional vector scaling straight into native 1920×1080 pixels. Every macOS app, Metal surface, Liquid Glass effect, and browser renders crisp at 100% GPU efficiency.",
+        cmpWin: "Smart fractional 1:1 concept with zero 2× framebuffer waste, but mixed DPI-awareness leaves legacy apps blurry or mismatched across monitors.",
+        cmpHidpi: "Forces an oversized 2× virtual buffer (up to 3414×1920) then downscales it through the Pipe Scaler — burning Intel iGPU power and softening 1px lines.",
         osPill: "v1.0.11 · First-Ever Native 1:1 Non-Retina Scaler",
         h1_1: "Native HiDPI",
         h1_2: "without 2×",
@@ -1159,8 +1874,33 @@
       },
       cs: {
         navPreview: "Ukázka",
+        navDemo: "Jak škáluje",
         navFeatures: "Funkce",
         navDownload: "Stáhnout",
+        demoPill: "Živá interaktivní ukázka · 1920×1080 panel",
+        demoH1: "Jako Windows scaling.",
+        demoH2: "Ale vylepšený pro macOS.",
+        demoSub: "Sleduj, jak se okno plynule zvětší, zatímco framebuffer zůstane přikovaný na 1920×1080 (1:1). Každé písmo, ikona i 1px linka zůstane žiletkově ostrá — bez plýtvání 2× upscalingem a bez rozmazaných legacy oken jako ve Windows.",
+        demoAutoOn: "Auto",
+        demoAutoOff: "Pauza",
+        demoEngWin: "Windows DPI",
+        mbFile: "Soubor",
+        mbView: "Zobrazení",
+        mbWindow: "Okno",
+        winTitle: "Žiletkově ostré v každé velikosti.",
+        winSub: "Vektorový CoreText + Metal kreslí přímo do nativních 1920×1080 pixelů.",
+        winBtn: "Použít 1:1",
+        winCard1K: "CoreText a UI",
+        winCard2K: "Okna a aplikace",
+        loupeHead: "4× Pixel Lupa",
+        stLogical: "Logická velikost UI",
+        stBuffer: "Render Framebuffer",
+        stGpu: "Zátěž GPU (Fill-Rate)",
+        stClarity: "Ostrost obrazu",
+        cmpBest: "To nejlepší z obou",
+        cmpSkalea: "Přímé frakční vektorové škálování do nativních 1920×1080 pixelů. Všechny macOS aplikace, Metal, Liquid Glass i Chrome jsou dokonale ostré při 100 % efektivitě GPU.",
+        cmpWin: "Chytrý princip 1:1 frakčního škálování bez 2× bufferu, ale starší aplikace bez DPI podpory bývají rozmazané nebo rozbité.",
+        cmpHidpi: "Vynucuje obří 2× virtuální buffer (až 3414×1920) a zmenšuje ho přes Pipe Scaler — zatěžuje Intel iGPU a změkčuje tenké 1px hrany.",
         osPill: "v1.0.11 · První nativní 1:1 non-Retina scaler",
         h1_1: "Nativní HiDPI",
         h1_2: "bez 2×",
@@ -1271,8 +2011,176 @@
       setTimeout(() => { btn.textContent = i18n[lang].copyBtn; }, 1600);
     });
 
-    document.getElementById("langBtn").addEventListener("click", () => applyLang(lang === "cs" ? "en" : "cs"));
+    document.getElementById("langBtn").addEventListener("click", () => {
+      applyLang(lang === "cs" ? "en" : "cs");
+      renderDemo(false);
+    });
     applyLang(lang);
+
+    /* Live Crisp Window Scaling Animation Engine */
+    const demoScalePresets = [
+      { s: 1.00,  label: "1.00×", logical: "1920×1080", hi2x: "1920×1080", hiPct: 100, save: 0 },
+      { s: 1.25,  label: "1.25×", logical: "1536×864",  hi2x: "3072×1728", hiPct: 256, save: 61 },
+      { s: 1.333, label: "1.33×", logical: "1440×810",  hi2x: "2880×1620", hiPct: 225, save: 56 },
+      { s: 1.50,  label: "1.50×", logical: "1280×720",  hi2x: "2560×1440", hiPct: 178, save: 44 }
+    ];
+    let demoIdx = 2;
+    let demoEngine = "skalea";
+    let demoAuto = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let demoTimer = null;
+
+    const demoStage = document.getElementById("demoStage");
+    const demoWin = document.getElementById("demoWin");
+    const demoAutoBtn = document.getElementById("demoAutoBtn");
+    const demoAutoLabel = document.getElementById("demoAutoLabel");
+
+    function renderDemo(sweep) {
+      const p = demoScalePresets[demoIdx];
+      const isCS = (lang === "cs");
+      // Map scale visually so 1.00x feels compact and 1.50x fills the panel generously without overflow
+      const visualScale = 0.84 + (p.s - 1.0) * 0.92;
+      demoStage.style.setProperty("--s", visualScale.toFixed(3));
+      demoStage.setAttribute("data-engine", demoEngine);
+
+      document.querySelectorAll("[data-scale]").forEach((b, idx) => {
+        b.classList.toggle("active", idx === demoIdx);
+      });
+      document.querySelectorAll("[data-engine]").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-engine") === demoEngine);
+      });
+
+      if (sweep && demoEngine === "skalea") {
+        demoWin.classList.remove("sweeping");
+        void demoWin.offsetWidth;
+        demoWin.classList.add("sweeping");
+      }
+
+      document.getElementById("demoWinTag").textContent = p.label;
+      document.getElementById("stLogicalVal").textContent = p.logical;
+      document.getElementById("stLogicalSub").textContent = isCS
+        ? `${p.label} velikost rozhraní`
+        : `${p.label} logical UI scale`;
+
+      const fbBadge = document.getElementById("demoFbBadge");
+      const winTitle = document.getElementById("demoWinTitle");
+      const mbScale = document.getElementById("demoMbScale");
+      const card1V = document.getElementById("demoCard1V");
+      const card2V = document.getElementById("demoCard2V");
+      const loupeTag = document.getElementById("demoLoupeTag");
+      const stBuf = document.getElementById("stBufferVal");
+      const stBufSub = document.getElementById("stBufferSub");
+      const stGpu = document.getElementById("stGpuVal");
+      const stGpuBar = document.getElementById("stGpuBar");
+      const stClarity = document.getElementById("stClarityVal");
+      const stClaritySub = document.getElementById("stClaritySub");
+
+      if (demoEngine === "skalea") {
+        fbBadge.textContent = "1:1 LOCKED · FB 1920×1080";
+        winTitle.textContent = `${p.logical} · Native 1:1`;
+        mbScale.textContent = `${p.label} 1:1`;
+        card1V.textContent = isCS ? "Ostrý 1:1 vektor" : "Crisp 1:1 Vector";
+        card2V.textContent = isCS ? "100 % nativní pixely" : "100% Native Pixels";
+        loupeTag.textContent = "CRISP 1:1";
+        stBuf.textContent = "1920×1080";
+        stBuf.className = "demo-stat-val m-ok";
+        stBuf.style.color = "";
+        stBufSub.textContent = isCS ? "1:1 fyzické pixely panelu" : "1:1 physical panel pixels";
+        stGpu.textContent = p.save > 0
+          ? (isCS ? `100 % (−${p.save} % vs 2×)` : `100% (−${p.save}% vs 2×)`)
+          : "100% (1:1)";
+        stGpu.className = "demo-stat-val m-ok";
+        stGpu.style.color = "";
+        stGpuBar.style.width = "32%";
+        stGpuBar.style.backgroundColor = "#39D98A";
+        stClarity.textContent = isCS ? "Žiletkově ostré" : "Razor-Crisp 1:1";
+        stClarity.className = "demo-stat-val m-ok";
+        stClarity.style.color = "";
+        stClaritySub.textContent = isCS ? "Pipe Scaler VYPNUTÝ" : "Pipe Scaler OFF";
+      } else if (demoEngine === "hidpi") {
+        const pct = p.hiPct;
+        fbBadge.textContent = p.s > 1.01
+          ? `2× SUPERSAMPLED · FB ${p.hi2x} (${pct}%)`
+          : "NATIVE 1× · FB 1920×1080";
+        winTitle.textContent = `${p.logical} · 2× Virtual Buffer`;
+        mbScale.textContent = `${p.label} 2×`;
+        card1V.textContent = p.s > 1.01 ? (isCS ? "Downscale 2×→1×" : "Downscaled 2×→1×") : "1× Native";
+        card2V.textContent = p.s > 1.01 ? `${p.hi2x} VRAM` : "1920×1080";
+        loupeTag.textContent = p.s > 1.01 ? "2× DOWNSCALE" : "NATIVE 1×";
+        stBuf.textContent = p.hi2x;
+        stBuf.className = p.s > 1.01 ? "demo-stat-val" : "demo-stat-val m-ok";
+        stBuf.style.color = p.s > 1.01 ? "#FABA47" : "";
+        stBufSub.textContent = p.s > 1.01
+          ? (isCS ? "Zbytečně nafouklý 2× buffer" : "Oversized 2× virtual canvas")
+          : (isCS ? "Nativní 1×" : "Native 1×");
+        stGpu.textContent = `${pct}% fill-rate`;
+        stGpu.className = "demo-stat-val";
+        stGpu.style.color = p.s > 1.01 ? "#FABA47" : "#39D98A";
+        stGpuBar.style.width = Math.min(100, Math.round(pct / 3.0)) + "%";
+        stGpuBar.style.backgroundColor = p.s > 1.01 ? "#FABA47" : "#39D98A";
+        stClarity.textContent = p.s > 1.01 ? (isCS ? "Změkčené downscalem" : "Downscale Softness") : "Native 1×";
+        stClarity.className = "demo-stat-val";
+        stClarity.style.color = p.s > 1.01 ? "#FABA47" : "#39D98A";
+        stClaritySub.textContent = p.s > 1.01 ? (isCS ? "Pipe Scaler AKTIVNÍ" : "Pipe Scaler ACTIVE") : "Pipe Scaler OFF";
+      } else {
+        fbBadge.textContent = "WINDOWS DPI · 1:1 FRACTIONAL";
+        winTitle.textContent = `${p.logical} · Win32 / DWM`;
+        mbScale.textContent = `${Math.round(p.s * 100)}% DPI`;
+        card1V.textContent = isCS ? "Moderní app: ostrá" : "Modern UI: Crisp";
+        card2V.textContent = p.s > 1.01 ? (isCS ? "Legacy okno: rozmazané" : "Legacy GDI: Blurry") : "100% Native";
+        loupeTag.textContent = p.s > 1.01 ? "MIXED DPI" : "100% DPI";
+        stBuf.textContent = "1920×1080";
+        stBuf.className = "demo-stat-val m-sky";
+        stBuf.style.color = "";
+        stBufSub.textContent = isCS ? "1:1 buffer (stejný princip)" : "1:1 buffer (same core idea)";
+        stGpu.textContent = "100% (1:1)";
+        stGpu.className = "demo-stat-val m-sky";
+        stGpu.style.color = "";
+        stGpuBar.style.width = "32%";
+        stGpuBar.style.backgroundColor = "#58BBFD";
+        stClarity.textContent = p.s > 1.01 ? (isCS ? "Smíšená (legacy blur)" : "Mixed (Legacy Blur)") : "Native 100%";
+        stClarity.className = "demo-stat-val m-sky";
+        stClarity.style.color = "";
+        stClaritySub.textContent = isCS ? "Skalea = nativně pro celý macOS" : "Skalea = unified across macOS";
+      }
+
+      demoAutoBtn.classList.toggle("paused", !demoAuto);
+      demoAutoLabel.textContent = demoAuto ? i18n[lang].demoAutoOn : i18n[lang].demoAutoOff;
+    }
+
+    function startDemoLoop() {
+      if (demoTimer) clearInterval(demoTimer);
+      if (!demoAuto) return;
+      demoTimer = setInterval(() => {
+        demoIdx = (demoIdx + 1) % demoScalePresets.length;
+        renderDemo(true);
+      }, 2600);
+    }
+
+    document.querySelectorAll("[data-scale]").forEach((btn, idx) => {
+      btn.addEventListener("click", () => {
+        demoIdx = idx;
+        demoAuto = false;
+        if (demoTimer) clearInterval(demoTimer);
+        renderDemo(true);
+      });
+    });
+
+    document.querySelectorAll("[data-engine]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        demoEngine = btn.getAttribute("data-engine");
+        renderDemo(true);
+      });
+    });
+
+    demoAutoBtn.addEventListener("click", () => {
+      demoAuto = !demoAuto;
+      renderDemo(false);
+      if (demoAuto) startDemoLoop();
+      else if (demoTimer) clearInterval(demoTimer);
+    });
+
+    renderDemo(false);
+    startDemoLoop();
   </script>
 </body>
 </html>
