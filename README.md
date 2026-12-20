@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
   <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.11</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
@@ -23,6 +24,10 @@
   <img src="https://img.shields.io/badge/Arch-x86__64-27272A?style=flat-square" alt="x86_64" />
   <img src="https://img.shields.io/badge/Lilu-1.6%2B%20Plugin-3F3F46?style=flat-square" alt="Lilu 1.6+ Plugin" />
   <img src="https://img.shields.io/badge/Distribution-Closed%20Source%20Binary-52525B?style=flat-square" alt="Closed Source" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/studio.png" width="880" alt="Skalea Studio PrismUI 3" />
 </p>
 
 ---
