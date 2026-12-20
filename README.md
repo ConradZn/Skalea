@@ -132,3 +132,9 @@ Copyright © 2026 **ConradZn**.
 
 - **`Skalea.kext` source code (`src/`, `Resources/`, `scripts/build.sh`, `tests/`):** Open-source under a permissive license — free to study, compile, modify, and redistribute with attribution. See [LICENSE](LICENSE) for details.
 - **`Skalea.app` companion utility:** Distributed as freeware compiled binary in [Releases](https://github.com/ConradZn/Skalea/releases).
+
+---
+
+<p align="center">
+  <a href="https://buymeacoffee.com/ieu8wenfjg"><img src="https://raw.githubusercontent.com/ConradZn/ConradZn/main/assets/bmc-readme-banner.png?v=16" width="820" alt="Support ConradZn on Buy Me a Coffee" /></a>
+</p>
