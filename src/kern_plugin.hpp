@@ -78,6 +78,7 @@ private:
 	vnode_t cachedScVnode {nullptr};
 	uint32_t cachedScVid {0};
 
+	bool patchedFinderDrag {false};
 	bool patchedAlloc {false};
 	bool patchedCall {false};
 	bool patchedCave {false};
