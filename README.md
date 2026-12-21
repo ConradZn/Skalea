@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.21</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.22</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
   <a href="#installation">Installation</a> ·
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-26.7.4%20Tahoe%20(25G429)-18181B?style=flat-square&logo=apple&logoColor=white" alt="macOS 26.7.4 Tahoe" />
+  <img src="https://img.shields.io/badge/macOS-26.0%20Tahoe%20target-18181B?style=flat-square&logo=apple&logoColor=white" alt="macOS 26.0 Tahoe build target" />
   <img src="https://img.shields.io/badge/Arch-x86__64-27272A?style=flat-square" alt="x86_64" />
   <img src="https://img.shields.io/badge/Lilu-1.6%2B%20Plugin-3F3F46?style=flat-square" alt="Lilu 1.6+ Plugin" />
   <img src="https://img.shields.io/badge/Skalea.kext-Open%20Source-16A34A?style=flat-square" alt="Open Source Kext" />
@@ -67,7 +67,7 @@ Skalea dynamically injects **8 native-framebuffer fractional HiDPI modes** deriv
 
 ## Requirements
 
-- **macOS:** `26.7.4 Tahoe` (Build `25G429`, `x86_64`)
+- **macOS:** The kext targets macOS 26.0 and later in the Tahoe series (x86_64). Only macOS 26.7.4 (25G429) is verified and enabled by default.
 - **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
 - **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
 
@@ -94,7 +94,7 @@ ioreg -rn Skalea | grep Skalea_
 
 Expected output:
 ```text
-"Skalea_Version" = "1.0.21"
+"Skalea_Version" = "1.0.22"
 "Skalea_Status" = "active"
 "Skalea_Build" = "25G429"
 "Skalea_PatchedPages" = 32
@@ -122,7 +122,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 | :--- | :--- |
 | `-skaleaoff` | Completely disables Skalea at boot (kill-switch) |
 | `-skaleadbg` | Enables verbose kernel debug logging |
-| `-skaleabeta` | Overrides the strict OS build check (`25G429`) for testing newer macOS builds *(use at your own risk)* |
+| `-skaleabeta` | Overrides the strict OS build check (`25G429`) for testing other macOS builds *(use at your own risk)* |
 
 ---
 
