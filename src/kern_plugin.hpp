@@ -108,8 +108,7 @@ private:
 	bool patchedSlMclOffset {false};
 	bool patchedAkViewAlign {false};
 	bool patchedCgXformRgn {false};
-	bool patchedAkViewSetFrame {false};
-	bool patchedAkRwhvCave {false};
+	bool patchedAkPocketSpan {false};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};
