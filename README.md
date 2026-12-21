@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.22</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.23</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
   <a href="#installation">Installation</a> ·
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-26.0%20Tahoe%20target-18181B?style=flat-square&logo=apple&logoColor=white" alt="macOS 26.0 Tahoe build target" />
+  <img src="https://img.shields.io/badge/macOS-26.0%2B%20Tahoe-18181B?style=flat-square&logo=apple&logoColor=white" alt="macOS Tahoe 26.x" />
   <img src="https://img.shields.io/badge/Arch-x86__64-27272A?style=flat-square" alt="x86_64" />
   <img src="https://img.shields.io/badge/Lilu-1.6%2B%20Plugin-3F3F46?style=flat-square" alt="Lilu 1.6+ Plugin" />
   <img src="https://img.shields.io/badge/Skalea.kext-Open%20Source-16A34A?style=flat-square" alt="Open Source Kext" />
@@ -41,7 +41,7 @@ Classic macOS 2× HiDPI (and tools like **BetterDisplay** or **Crisp**) produces
 - **Up to 68% Fewer GPU Pixels vs BetterDisplay / Crisp / 2× HiDPI** — Ideal for Intel UHD / Iris iGPUs (`UHD 620`, `UHD 630`, `Iris Plus`) on both Full HD and native 2K laptops or desktop monitors.
 - **Full Compositor & AppKit Compatibility** — Full native support across `WindowServer`, `Metal`, `QuartzCore` (Liquid Glass, Dock, Control Center, backdrop blur, Genie minimize), `CoreDisplay`, `CoreGraphics`, `AppKit` AutoLayout, and Chromium/Electron apps (Chrome, VS Code, Electron).
 - **Universal Panel Auto-Detection (`Skalea.app`)** — Automatically detects your Mac/Hackintosh model and physical panel resolution (`1080p`, `1200p`, `1440p`, `1600p`, `21:9`, `4K`), activates matching native fractional presets, includes a **10-second confirmation popup with automatic revert**, and displays live kext & iGPU telemetry in the Menu Bar popover and Studio window.
-- **Self-Contained & Safe** — Built-in shared-cache page wiring with clean shutdown release (no separate `SharedCacheWire.kext` required), strict OS build verification (`25G429`), and an instant `-skaleaoff` kill-switch.
+- **Built-in safeguards** — Shared-cache page wiring with clean shutdown release (no separate `SharedCacheWire.kext` required), a Tahoe version check, per-page byte checks, and an instant `-skaleaoff` kill-switch.
 
 ---
 
@@ -67,7 +67,7 @@ Skalea dynamically injects **8 native-framebuffer fractional HiDPI modes** deriv
 
 ## Requirements
 
-- **macOS:** The kext targets macOS 26.0 and later in the Tahoe series (x86_64). Only macOS 26.7.4 (25G429) is verified and enabled by default.
+- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. The patches have been verified only on 26.7.4 (25G429). Other builds may match only some patches, which can cause display corruption or startup failures.
 - **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
 - **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
 
@@ -92,12 +92,12 @@ Skalea dynamically injects **8 native-framebuffer fractional HiDPI modes** deriv
 ioreg -rn Skalea | grep Skalea_
 ```
 
-Expected output:
+Example on macOS 26.7.4 (the build number and patch count can vary):
 ```text
-"Skalea_Version" = "1.0.22"
+"Skalea_Version" = "1.0.23"
 "Skalea_Status" = "active"
 "Skalea_Build" = "25G429"
-"Skalea_PatchedPages" = 32
+"Skalea_PatchedPages" = 31
 ```
 
 ---
@@ -122,7 +122,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 | :--- | :--- |
 | `-skaleaoff` | Completely disables Skalea at boot (kill-switch) |
 | `-skaleadbg` | Enables verbose kernel debug logging |
-| `-skaleabeta` | Overrides the strict OS build check (`25G429`) for testing other macOS builds *(use at your own risk)* |
+| `-skaleabeta` | Overrides the Tahoe version check for experimental use outside 26.x. Unnecessary on Tahoe. |
 
 ---
 
