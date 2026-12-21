@@ -29,7 +29,7 @@ SkaleaPlugin skaleaPlugin;
 namespace {
 
 // Verified on macOS 26.7.4 (Build 25G429) CoreDisplay.framework
-static constexpr const char *kSupportedBuild = "25G429";
+static constexpr const char *kVerifiedBuild = "25G429";
 
 // CoreDisplay __TEXT offsets (Build 25G429):
 //   Page A (0x09b000): alloc site at +0x390..+0x3a8 (leal 0x2(,%r15,2), %edi -> 0x20)
@@ -1124,7 +1124,7 @@ void SkaleaPlugin::onPatcherLoad(KernelPatcher &patcher) {
 		return;
 	}
 
-	DBGLOG("skalea", "hooks installed (target build %s, beta=%d)", kSupportedBuild, betaOverride ? 1 : 0);
+	DBGLOG("skalea", "hooks installed (verified build %s, beta=%d)", kVerifiedBuild, betaOverride ? 1 : 0);
 }
 
 bool SkaleaPlugin::checkOsBuild() {
@@ -1145,14 +1145,22 @@ bool SkaleaPlugin::checkOsBuild() {
 	if (i < 5)
 		return false;
 
-	if (strcmp(matchedBuild, kSupportedBuild) == 0 || betaOverride) {
+	// Tahoe uses Darwin 25 across all 26.x releases. The individual page
+	// signatures below still determine which patches can be applied.
+	const bool tahoe = getKernelVersion() == KernelVersion::Tahoe &&
+		matchedBuild[0] == '2' && matchedBuild[1] == '5' &&
+		matchedBuild[2] >= 'A' && matchedBuild[2] <= 'Z' &&
+		matchedBuild[3] >= '0' && matchedBuild[3] <= '9';
+	if (tahoe || betaOverride) {
 		buildMatchState = 1;
+		if (strcmp(matchedBuild, kVerifiedBuild) != 0)
+			SYSLOG("skalea", "untested build %s; page signatures may only partially match", matchedBuild);
 		DBGLOG("skalea", "build %s accepted (beta=%d)", matchedBuild, betaOverride ? 1 : 0);
 		return true;
 	}
 
 	buildMatchState = 2;
-	SYSLOG("skalea", "unsupported build %s (expected %s; use -skaleabeta to test)", matchedBuild, kSupportedBuild);
+	SYSLOG("skalea", "unsupported build %s (expected macOS Tahoe)", matchedBuild);
 	return false;
 }
 
