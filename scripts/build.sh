@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PROJECT_NAME="Skalea"
 BUNDLE_ID="org.skalea.Skalea"
-MODULE_VERSION="1.0.21"
+MODULE_VERSION="1.0.22"
 BUILD_DIR="${ROOT_DIR}/build"
 MACKERNELSDK_DIR="${ROOT_DIR}/MacKernelSDK"
 LILU_KEXT_DIR="${ROOT_DIR}/Lilu.kext"
@@ -109,7 +109,7 @@ EOF
 		-DMODULE_VERSION="${MODULE_VERSION}"
 		-DPRODUCT_NAME="${PROJECT_NAME}"
 		-DLILU_CUSTOM_IOKIT_INIT=1
-		-mmacosx-version-min=13.0
+		-mmacosx-version-min=26.0
 		-isystem "${MACKERNELSDK_DIR}/Headers"
 		-isystem "${LILU_KEXT_DIR}/Contents/Resources"
 		-I "${ROOT_DIR}/src"
@@ -151,7 +151,7 @@ EOF
 		-nostdlib \
 		-Xlinker -kext \
 		-L"${MACKERNELSDK_DIR}/Library/x86_64" \
-		-mmacosx-version-min=13.0 \
+		-mmacosx-version-min=26.0 \
 		"${objs[@]}" \
 		-lkmod \
 		-o "${bin_path}"

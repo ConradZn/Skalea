@@ -921,19 +921,19 @@ static constexpr uint8_t kCgXformRoundPatch[128] = {
 };
 
 // AppKit __TEXT offset (Build 25G429):
-//   Page Z7 (0x53c000): NSScrollPocket full-span coverage test (+0x56b & +0x581..+0x59f)
+//   Page Z7 (0x53c000): NSScrollPocket full-span coverage test (+0x555, +0x56c, +0x581..+0x59f)
 //   SwiftUICore aligns ListCoreScrollView to the fractional 1/scale grid (e.g. 140.25 pt at 1.333x)
-//   while AppKit aligns sidebar/toolbar pocket elements (_NSSplitViewItemAccessoryViewWrapper /
-//   NSToolbarView) to 1.0 pt (140.0 pt). NSScrollPocket expands element rects by -5.0 pt along the
-//   scroll axis (dy) but 0.0 pt across the cross-axis (dx), so the 0.25 pt width mismatch fails the
-//   span coverage check and drops search bars (System Settings) and toolbar pockets (Finder) from
-//   PocketMask's variableBlur.
-//   Fix: load -1.0 (ak+0x13e1868) for cross-axis dx at +0x586 (shifting +0x589..+0x598 into the
-//   7-byte nopl alignment padding and updating jmp +0x56b from +0x589 to +0x58e), bridging sub-1pt
-//   fractional rounding gaps without affecting genuine partial-width pills (8-16+ pt margins).
+//   while AppKit aligns sidebar/toolbar pocket elements (SearchField / NSToolbarView) to 1.0 pt
+//   (140.0 pt). For top/bottom pockets (-0xb4 == 0), NSScrollPocket expands element rects by dx=-5.0
+//   (loaded at +0x551 from ak+0x13e1bc0), producing [0.0, 140.0] which fails <= 140.25 by 0.25 pt
+//   and drops System Settings' "Hledat" search bar and Finder's toolbar pocket from PocketMask blur.
+//   Fix: load -8.0 (ak+0x13e15d0, RIP disp 0xea5077) at +0x555 for +3.0 pt span tolerance on BOTH
+//   top/bottom (dx) and left/right (dy) pockets, plus -1.0 cross-axis tolerance at +0x586.
 static constexpr size_t kAkPocketSpanPatOff    = 0x551;
+static constexpr size_t kAkPocketSpanDispOff   = 0x555; // 67 56 ea 00 (-5.0) -> 77 50 ea 00 (-8.0)
 static constexpr size_t kAkPocketSpanJmpOff    = 0x56c;
 static constexpr size_t kAkPocketSpanTailOff   = 0x581;
+static constexpr uint8_t kAkPocketSpanDispPatch[4] = { 0x77, 0x50, 0xea, 0x00 };
 static constexpr uint8_t kAkPocketSpanPat[32] = {
 	0xf2, 0x0f, 0x10, 0x05, 0x67, 0x56, 0xea, 0x00, 0x80, 0xbd, 0x4c, 0xff,
 	0xff, 0xff, 0x00, 0x75, 0x1f, 0x66, 0x0f, 0x57, 0xc9, 0xf2, 0x0f, 0x11,
@@ -1615,14 +1615,15 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		DBGLOG("skalea", "patched CoreGraphics CGRegionCreateByTransformingRegion flags=2 at page 0x%llx", pageOffset);
 	}
 
-	// Page Z7: AppKit::NSScrollPocket full-span coverage test (-1.0 pt cross-axis tolerance for SwiftUI/AppKit blur)
+	// Page Z7: AppKit::NSScrollPocket full-span coverage test (-8.0 pt span tolerance for SwiftUI/AppKit blur)
 	if (memcmp(page + kAkPocketSpanPatOff, kAkPocketSpanPat, sizeof(kAkPocketSpanPat)) == 0 &&
 	    memcmp(page + kAkPocketSpanTailOff, kAkPocketSpanTailPat, sizeof(kAkPocketSpanTailPat)) == 0) {
+		memcpy(page + kAkPocketSpanDispOff, kAkPocketSpanDispPatch, sizeof(kAkPocketSpanDispPatch));
 		page[kAkPocketSpanJmpOff] = 0x21; // jmp +0x589 -> jmp +0x58e
 		memcpy(page + kAkPocketSpanTailOff, kAkPocketSpanTailPatch, sizeof(kAkPocketSpanTailPatch));
 		skaleaPlugin.patchedAkPocketSpan = true;
 		modified = true;
-		DBGLOG("skalea", "patched AppKit NSScrollPocket cross-axis span tolerance at page 0x%llx", pageOffset);
+		DBGLOG("skalea", "patched AppKit NSScrollPocket span tolerance (-8.0 pt) at page 0x%llx", pageOffset);
 	}
 
 	if (modified) {
