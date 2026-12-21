@@ -75,6 +75,8 @@ Skalea dynamically injects **8 native-framebuffer fractional HiDPI modes** deriv
 
 ## Installation
 
+**Zen Browser users** can [install the optional window control fix](extras/zen/README.md) if the green button overlaps the sidebar toggle.
+
 1. Download the latest release from **[Releases](https://github.com/ConradZn/Skalea/releases/latest)**.
 2. Copy **`Skalea.kext`** into `EFI/OC/Kexts/`.
 3. Add **`Skalea.kext`** to `EFI/OC/config.plist` under `Kernel -> Add` **after `Lilu.kext`** (`MinKernel`: `25.0.0`, `Enabled`: `true`).

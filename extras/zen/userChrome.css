@@ -1,0 +1,10 @@
+@media (-moz-platform: macos) {
+#zen-sidebar-top-buttons .titlebar-buttonbox-container {
+  margin-right: 10px !important;
+  min-width: 76px !important;
+  background-image: none !important;
+}
+#zen-sidebar-top-buttons .titlebar-buttonbox-container > .titlebar-buttonbox {
+  opacity: 1 !important;
+}
+}
