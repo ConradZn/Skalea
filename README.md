@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.24</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.25</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
   <a href="#installation">Installation</a> ·
@@ -94,7 +94,7 @@ ioreg -rn Skalea | grep Skalea_
 
 Example on macOS 26.7.4 (the build number and patch count can vary):
 ```text
-"Skalea_Version" = "1.0.24"
+"Skalea_Version" = "1.0.25"
 "Skalea_Status" = "active"
 "Skalea_Build" = "25G429"
 "Skalea_PatchedPages" = 31
