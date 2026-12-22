@@ -134,7 +134,6 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 
 - **Photos** — Video duration badges can flicker or disappear while scrolling in a window. The same grid appeared stable in full screen during testing.
 - **Spotlight** — The menu bar icon can appear clipped at 1.25×.
-- **Login screen** — The default Tahoe wallpaper and a black clock were reported after startup. A connection to Skalea has not been confirmed.
 
 ## Release history
 
