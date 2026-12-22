@@ -79,6 +79,7 @@ private:
 	uint32_t cachedScVid {0};
 
 	bool patchedZenButtons {false};
+	bool patchedCheckbox {false};
 	bool patchedSectionMatch {false};
 	bool patchedPocketDepth {false};
 	bool patchedLiveResize {false};

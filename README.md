@@ -11,9 +11,10 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.29</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.30</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
+  <a href="#known-issues">Known issues</a> ·
   <a href="#release-history">Release history</a> ·
   <a href="#installation">Installation</a> ·
   <a href="#building-from-source">Build from Source</a> ·
@@ -97,7 +98,7 @@ ioreg -rn Skalea | grep Skalea_
 
 Example on macOS 26.7.4 (the build number and patch count can vary):
 ```text
-"Skalea_Version" = "1.0.29"
+"Skalea_Version" = "1.0.30"
 "Skalea_Status" = "active"
 "Skalea_Build" = "25G429"
 "Skalea_PatchedPages" = 31
@@ -129,6 +130,12 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 
 ---
 
+## Known Issues
+
+- **Photos** — Video duration badges can flicker or disappear while scrolling in a window. The same grid appeared stable in full screen during testing.
+- **Spotlight** — The menu bar icon can appear clipped at 1.25×.
+- **Login screen** — The default Tahoe wallpaper and a black clock were reported after startup. A connection to Skalea has not been confirmed.
+
 ## Release history
 
 The table follows development order. Build-specific fixes were tested on macOS Tahoe 26.7.4 (25G429), x86_64.
@@ -147,6 +154,7 @@ The table follows development order. Build-specific fixes were tested on macOS T
 | [v1.0.25](https://github.com/ConradZn/Skalea/releases/tag/v1.0.25) | Fixed Chrome and Electron windows freezing when dragged by an edge or corner at fractional scales. |
 | [v1.10.25.1](https://github.com/ConradZn/Skalea/releases/tag/v1.10.25.1) | Released an optional CSS workaround for overlapping Zen Browser window controls. The app and kext stayed at v1.0.25. |
 | [v1.0.29](https://github.com/ConradZn/Skalea/releases/tag/v1.0.29) | Restored blur behind the System Settings search field while scrolling. Restored Finder toolbar blur and fixed jumping or stuck drag previews in list view. Moved the Zen window control fix into the kext, so the tested Zen build no longer needs custom CSS. |
+| [v1.0.30](https://github.com/ConradZn/Skalea/releases/tag/v1.0.30) | Fixed clipped checkboxes at fractional scales in OCAuxiliaryTools. The fix targets the legacy macOS checkbox drawing path. |
 
 ---
 
