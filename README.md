@@ -14,6 +14,7 @@
   <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.29</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
+  <a href="#release-history">Release history</a> ·
   <a href="#installation">Installation</a> ·
   <a href="#building-from-source">Build from Source</a> ·
   <a href="#boot-arguments">Boot Arguments</a> ·
@@ -125,6 +126,27 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 | `-skaleaoff` | Completely disables Skalea at boot (kill-switch) |
 | `-skaleadbg` | Enables verbose kernel debug logging |
 | `-skaleabeta` | Overrides the Tahoe version check for experimental use outside 26.x. Unnecessary on Tahoe. |
+
+---
+
+## Release history
+
+The table follows development order. Build-specific fixes were tested on macOS Tahoe 26.7.4 (25G429), x86_64.
+
+| Version | What changed |
+| --- | --- |
+| [v1.0.11](https://github.com/ConradZn/Skalea/releases/tag/v1.0.11) | Introduced eight fractional HiDPI modes from 1.125× to 1.75×, rendering directly at panel resolution. Added the Skalea app for switching modes. |
+| [v1.0.12](https://github.com/ConradZn/Skalea/releases/tag/v1.0.12) | Sharpened the menu bar, Finder and other AppKit windows. Fixed authentication prompts in System Settings, Open and Save dialogs, and misaligned window edges. |
+| [v1.0.17](https://github.com/ConradZn/Skalea/releases/tag/v1.0.17) | Fixed invisible sign-in popups and black startup screens in Chromium and Electron apps. Reduced one-pixel redraw lines and seams in Finder, the Dock and translucent panels. |
+| [v1.0.18](https://github.com/ConradZn/Skalea/releases/tag/v1.0.18) | Restored full occlusion culling so the GPU could skip covered windows. Reduced redraw work during scrolling and animations, and refined Liquid Glass edges and the Lock Screen clock. |
+| [v1.0.19](https://github.com/ConradZn/Skalea/releases/tag/v1.0.19) | First attempt to fix freezes and white strips when resizing Chrome and Electron windows. Added Check for Updates and a new app icon. The resize change caused a Chrome launch regression. |
+| [v1.0.21](https://github.com/ConradZn/Skalea/releases/tag/v1.0.21) | Replaced the earlier resize fix to stop Chrome from crashing or opening invisibly. Fixed window tiling. Manual resizing still needed work. |
+| [v1.0.22](https://github.com/ConradZn/Skalea/commit/75e9b5e) (source only) | Set the kext deployment target to macOS 26.0 and adjusted scroll blur detection. The search field blur issue remained open. |
+| [v1.0.23](https://github.com/ConradZn/Skalea/releases/tag/v1.0.23) | Enabled Skalea by default on Tahoe 26.x starting with 26.0. Removed the need for the <code>-skaleabeta</code> boot argument. |
+| [v1.0.24](https://github.com/ConradZn/Skalea/releases/tag/v1.0.24) | Improved Finder drag previews by correcting the pointer coordinates. Previews could still jump in list view. |
+| [v1.0.25](https://github.com/ConradZn/Skalea/releases/tag/v1.0.25) | Fixed Chrome and Electron windows freezing when dragged by an edge or corner at fractional scales. |
+| [v1.10.25.1](https://github.com/ConradZn/Skalea/releases/tag/v1.10.25.1) | Released an optional CSS workaround for overlapping Zen Browser window controls. The app and kext stayed at v1.0.25. |
+| [v1.0.29](https://github.com/ConradZn/Skalea/releases/tag/v1.0.29) | Fixed jumping and stuck Finder drag previews in list view. Moved the Zen window control fix into the kext, so the tested Zen build no longer needs custom CSS. |
 
 ---
 
