@@ -146,7 +146,7 @@ The table follows development order. Build-specific fixes were tested on macOS T
 | [v1.0.24](https://github.com/ConradZn/Skalea/releases/tag/v1.0.24) | Improved Finder drag previews by correcting the pointer coordinates. Previews could still jump in list view. |
 | [v1.0.25](https://github.com/ConradZn/Skalea/releases/tag/v1.0.25) | Fixed Chrome and Electron windows freezing when dragged by an edge or corner at fractional scales. |
 | [v1.10.25.1](https://github.com/ConradZn/Skalea/releases/tag/v1.10.25.1) | Released an optional CSS workaround for overlapping Zen Browser window controls. The app and kext stayed at v1.0.25. |
-| [v1.0.29](https://github.com/ConradZn/Skalea/releases/tag/v1.0.29) | Fixed jumping and stuck Finder drag previews in list view. Moved the Zen window control fix into the kext, so the tested Zen build no longer needs custom CSS. |
+| [v1.0.29](https://github.com/ConradZn/Skalea/releases/tag/v1.0.29) | Restored blur behind the System Settings search field while scrolling. Fixed jumping and stuck Finder drag previews in list view. Moved the Zen window control fix into the kext, so the tested Zen build no longer needs custom CSS. |
 
 ---
 
