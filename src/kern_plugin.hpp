@@ -78,6 +78,9 @@ private:
 	vnode_t cachedScVnode {nullptr};
 	uint32_t cachedScVid {0};
 
+	bool patchedZenButtons {false};
+	bool patchedSectionMatch {false};
+	bool patchedPocketDepth {false};
 	bool patchedLiveResize {false};
 	bool patchedFinderDrag {false};
 	bool patchedAlloc {false};

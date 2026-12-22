@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.25</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.29</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
   <a href="#installation">Installation</a> ·
@@ -75,7 +75,7 @@ Skalea dynamically injects **8 native-framebuffer fractional HiDPI modes** deriv
 
 ## Installation
 
-**Zen Browser users** can [install the optional window control fix](extras/zen/README.md) if the green button overlaps the sidebar toggle.
+**Zen Browser** — The kext now corrects overlapping window controls on the tested Zen build. If you installed the [previous CSS workaround](extras/zen/README.md), remove only the Skalea rules from your profile after updating.
 
 1. Download the latest release from **[Releases](https://github.com/ConradZn/Skalea/releases/latest)**.
 2. Copy **`Skalea.kext`** into `EFI/OC/Kexts/`.
@@ -96,7 +96,7 @@ ioreg -rn Skalea | grep Skalea_
 
 Example on macOS 26.7.4 (the build number and patch count can vary):
 ```text
-"Skalea_Version" = "1.0.25"
+"Skalea_Version" = "1.0.29"
 "Skalea_Status" = "active"
 "Skalea_Build" = "25G429"
 "Skalea_PatchedPages" = 31
