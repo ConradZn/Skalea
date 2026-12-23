@@ -79,6 +79,8 @@ private:
 	uint32_t cachedScVid {0};
 
 	bool patchedZenButtons {false};
+	bool patchedDrawing {false};
+	bool patchedButtonClip {false};
 	bool patchedProgress {false};
 	bool patchedCheckbox {false};
 	bool patchedSectionMatch {false};
