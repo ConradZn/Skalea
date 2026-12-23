@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.30</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.33</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
   <a href="#known-issues">Known issues</a> ·
@@ -69,7 +69,7 @@ Skalea dynamically injects **8 native-framebuffer fractional HiDPI modes** deriv
 
 ## Requirements
 
-- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. The latest release (v1.0.30) was tested on 26.7.4 (25G429). On 26.7.5 (25G450), v1.0.30 loads only part of the patch set. Compatibility testing for v1.0.31 is in progress. Other builds may match only some patches, which can cause display corruption or startup failures.
+- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.33 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The new sidebar and progress indicator fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
 - **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
 - **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
 
@@ -96,12 +96,12 @@ Skalea dynamically injects **8 native-framebuffer fractional HiDPI modes** deriv
 ioreg -rn Skalea | grep Skalea_
 ```
 
-Example on macOS 26.7.4 (the build number and patch count can vary):
+Example on macOS 26.7.5 (the build number and patch count can vary):
 ```text
-"Skalea_Version" = "1.0.30"
+"Skalea_Version" = "1.0.33"
 "Skalea_Status" = "active"
-"Skalea_Build" = "25G429"
-"Skalea_PatchedPages" = 31
+"Skalea_Build" = "25G450"
+"Skalea_PatchedPages" = 30
 ```
 
 ---
@@ -134,10 +134,12 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 
 - **Photos** — Video duration badges can flicker or disappear while scrolling in a window. The same grid appeared stable in full screen during testing.
 - **Spotlight** — The menu bar icon can appear clipped at 1.25×.
+- **Wallpaper downloads** — A thin blue line can still appear along the right edge of the circular progress indicator.
+- **Google Chrome** — Hovering over a tab’s close button can briefly change page brightness on some sites. The cause is under investigation.
 
 ## Release history
 
-The table follows development order. Build-specific fixes were tested on macOS Tahoe 26.7.4 (25G429), x86_64.
+The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to 26.7.5 (25G450) after v1.0.30.
 
 | Version | What changed |
 | --- | --- |
@@ -154,6 +156,9 @@ The table follows development order. Build-specific fixes were tested on macOS T
 | [v1.10.25.1](https://github.com/ConradZn/Skalea/releases/tag/v1.10.25.1) | Released an optional CSS workaround for overlapping Zen Browser window controls. The app and kext stayed at v1.0.25. |
 | [v1.0.29](https://github.com/ConradZn/Skalea/releases/tag/v1.0.29) | Restored blur behind the System Settings search field while scrolling. Restored Finder toolbar blur and fixed jumping or stuck drag previews in list view. Moved the Zen window control fix into the kext, so the tested Zen build no longer needs custom CSS. |
 | [v1.0.30](https://github.com/ConradZn/Skalea/releases/tag/v1.0.30) | Fixed clipped checkboxes at fractional scales in OCAuxiliaryTools. The fix targets the legacy macOS checkbox drawing path. |
+| v1.0.31 (test) | Updated patch matching for Tahoe 26.7.5 (25G450). |
+| v1.0.32 (test) | Restored the circular shape of download indicators and improved sidebar blur at fractional scales. |
+| [v1.0.33](https://github.com/ConradZn/Skalea/releases/tag/v1.0.33) | Fixed missing blur behind Search when opening System Settings and reduced the blue line beside the download indicator. |
 
 ---
 

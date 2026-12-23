@@ -31,6 +31,29 @@ namespace {
 // Verified on macOS 26.7.4 (Build 25G429) CoreDisplay.framework
 static constexpr const char *kVerifiedBuild = "25G429";
 
+static constexpr const char *kTahoe2675 = "25G450";
+
+static bool hasKnownLayout(const char *build) {
+	return strcmp(build, kVerifiedBuild) == 0 || strcmp(build, kTahoe2675) == 0;
+}
+
+// 25G450 moves referenced data by one page. Require the exact new
+// RIP displacements on this build and preserve every other signature byte.
+template <size_t N>
+static bool matchesLayout(const uint8_t *site, const uint8_t (&original)[N],
+                          const char *build, size_t first, size_t second = N) {
+	if (site[0] != original[0])
+		return false;
+	if (strcmp(build, kTahoe2675) != 0)
+		return memcmp(site, original, N) == 0;
+	for (size_t i = 0; i < N; ++i) {
+		const auto expected = original[i] - ((i == first || i == second) ? 0x10 : 0);
+		if (site[i] != expected)
+			return false;
+	}
+	return true;
+}
+
 // Zen 162.0.1 x86_64, Cocoa window-button minimum size only.
 // Both variants use 60 app units per CSS pixel. Convert the union of
 // the three button frames to device pixels once, rounding to nearest.
@@ -141,7 +164,7 @@ static constexpr uint8_t zenHeadB[] = {
 static bool fixZenButtons(uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
     // Universal file, x86_64 slice starts at 0x4000.
     if ((offset != 0x12fe000ULL && offset != 0x12ff000ULL) ||
-        strcmp(build, kVerifiedBuild) != 0)
+        !hasKnownLayout(build))
         return false;
     const bool second = offset == 0x12ff000ULL;
     const size_t start = second ? 0x12a : 0xcc3;
@@ -169,7 +192,7 @@ static bool fixZenButtons(uint8_t *page, uint64_t offset, const char *build, vno
 static bool fixFinderDrag(uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
 	// Only skip the synthetic event after updateDraggingItemsForDrag.
 	// Keep the window getter, ownership cleanup and actual drag events.
-	if (offset == 0x6af000ULL && strcmp(build, kVerifiedBuild) == 0) {
+	if (offset == 0x6af000ULL && hasKnownLayout(build)) {
 		static constexpr uint8_t update[] = {
 			0x48, 0x8b, 0x35, 0xbc, 0xaa, 0x4d, 0x00, 0x48, 0x89, 0xdf, 0x4c, 0x89,
 			0xf2, 0x4c, 0x89, 0xf9, 0xff, 0x15, 0x5d, 0x94, 0x38, 0x00, 0x80, 0x7d,
@@ -190,7 +213,7 @@ static bool fixFinderDrag(uint8_t *page, uint64_t offset, const char *build, vno
 		memset(page + 0x6f0, 0x90, 5);
 		return true;
 	}
-	if (offset != 0x4000ULL + 0x4ae000ULL || strcmp(build, kVerifiedBuild) != 0)
+	if (offset != 0x4000ULL + 0x4ae000ULL || !hasKnownLayout(build))
 		return false;
 
 	static constexpr uint8_t expected[] = {
@@ -1281,7 +1304,54 @@ static constexpr uint8_t kSectionMatchOriginal[] = {
 static constexpr uint8_t kSectionMatchPatch[] = {
 	0xf2, 0x0f, 0x10, 0x2d, 0x2d, 0x79, 0x4f, 0x00, 0xeb, 0x89,
 };
+// On first layout the sidebar leading edge can differ by one backing
+// pixel (0.8333 pt at 1.2x). Allow one point on 25G450 via +0x13e07b0.
+// Preserve the strict path and the original vertical bounds checks.
+static constexpr uint8_t kSectionMatch450[] = {
+	0xf2, 0x0f, 0x10, 0x2d, 0x7d, 0x54, 0x4f, 0x00, 0xeb, 0x89,
+};
+static_assert(sizeof(kSectionMatch450) == sizeof(kSectionMatchPatch), "Z10 length");
 static_assert(0x2b6 + sizeof(kSectionMatchOriginal) == 0x37d, "Z10 span");
+
+// AppKit 25G450, NSProgressIndicatorLegacyVisualProvider updateLayer.
+// CoreUI rasterizes the indicator before compositing. Round the maximum
+// transform scale up for kCUIScaleKey, keeping the view frame unchanged.
+// Two MOVAPS copies free two bytes for ROUNDSD. Both RIP loads retain
+// their original targets, as do the NSNumber call and dictionary setter.
+// Snap only the indicator layer size to whole points before setFrame:.
+// Preserve the origin and use MOVUPS stores to fit ROUNDPD in place.
+static constexpr uint8_t kProgressFrameOriginal[] = {
+	0x48, 0x8b, 0x15, 0xc4, 0x29, 0x97, 0x38, 0x48, 0x8d, 0x7d, 0x80, 0x4c,
+	0x89, 0xfe, 0xe8, 0x2c, 0xdc, 0x0f, 0x00, 0x48, 0x8b, 0x35, 0xc9, 0x2e,
+	0x97, 0x38, 0x66, 0x0f, 0x10, 0x45, 0x80, 0x66, 0x0f, 0x10, 0x4d, 0x90,
+	0x66, 0x0f, 0x11, 0x4c, 0x24, 0x10, 0x66, 0x0f, 0x11, 0x04, 0x24, 0x4c,
+	0x89, 0xf7, 0xff, 0x15, 0xeb, 0x70, 0x0d, 0x38, 0x48, 0x89, 0xdf, 0xe8,
+	0x7f, 0xf6, 0xf8, 0xfe,
+};
+static constexpr uint8_t kProgressFrame[] = {
+	0x66, 0x0f, 0x10, 0x45, 0x80, 0x66, 0x0f, 0x3a, 0x09, 0x4d, 0x90, 0x08,
+	0x0f, 0x11, 0x4c, 0x24, 0x10, 0x0f, 0x11, 0x04, 0x24,
+};
+static_assert(sizeof(kProgressFrame) == 0x51c - 0x507, "indicator frame");
+static constexpr uint8_t kProgressOriginal[] = {
+	0xf2, 0x0f, 0x10, 0x45, 0xb8, 0xf2, 0x0f, 0x10, 0x4d, 0xc0, 0xe8, 0xf3,
+	0xd8, 0x0f, 0x00, 0x66, 0x0f, 0x28, 0xc8, 0x66, 0x0f, 0x28, 0xd0, 0x66,
+	0x0f, 0x28, 0x85, 0x70, 0xff, 0xff, 0xff, 0xf2, 0x0f, 0x5f, 0xd0, 0xf2,
+	0x0f, 0xc2, 0xc0, 0x03, 0x66, 0x0f, 0x38, 0x15, 0xd1, 0x48, 0x8b, 0x3d,
+	0x04, 0x86, 0x0a, 0x38, 0x48, 0x8b, 0x35, 0x45, 0x26, 0x97, 0x38, 0x66,
+	0x0f, 0x28, 0xc2, 0xff, 0x15, 0x23, 0x70, 0x0d, 0x38, 0x48, 0x89, 0xc7,
+	0xe8, 0x79, 0xdb, 0x0f, 0x00, 0x49, 0x89, 0xc6, 0x48, 0x8b, 0x05, 0xc1,
+	0x12, 0x0c, 0x38, 0x48, 0x8b, 0x08, 0x4c, 0x8b, 0x2d, 0xff, 0x3d, 0x97,
+	0x38, 0x48, 0x8b, 0x7d, 0xd0, 0x4c, 0x89, 0xee, 0x4c, 0x89, 0xf2, 0xff,
+	0x15, 0xf7, 0x6f, 0x0d, 0x38,
+};
+static constexpr uint8_t kProgressScale[] = {
+	0x0f, 0x28, 0xc8, 0x0f, 0x28, 0xd0, 0x66, 0x0f, 0x28, 0x85, 0x70, 0xff,
+	0xff, 0xff, 0xf2, 0x0f, 0x5f, 0xd0, 0xf2, 0x0f, 0xc2, 0xc0, 0x03, 0x66,
+	0x0f, 0x38, 0x15, 0xd1, 0x48, 0x8b, 0x3d, 0x06, 0x86, 0x0a, 0x38, 0x48,
+	0x8b, 0x35, 0x47, 0x26, 0x97, 0x38, 0x66, 0x0f, 0x3a, 0x0b, 0xc2, 0x02,
+};
+static_assert(sizeof(kProgressScale) == 0x5e7 - 0x5b7, "indicator extent");
 
 static constexpr uint32_t kUplWireFlags = 0x1441;
 static constexpr int kVmKernMemoryTag   = 0x14;
@@ -1401,6 +1471,7 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_Status", status);
 	svc->setProperty("Skalea_Build", matchedBuild[0] ? matchedBuild : "pending");
 	svc->setProperty("Skalea_ZenButtons", patchedZenButtons ? "patched" : "inactive");
+	svc->setProperty("Skalea_Progress", patchedProgress ? "patched" : "inactive");
 	svc->setProperty("Skalea_Checkbox", patchedCheckbox ? "patched" : "inactive");
 	svc->setProperty("Skalea_SectionMatch", patchedSectionMatch ? "patched" : "inactive");
 	svc->setProperty("Skalea_PocketDepth", patchedPocketDepth ? "patched" : "inactive");
@@ -1493,7 +1564,7 @@ bool SkaleaPlugin::checkOsBuild() {
 		matchedBuild[3] >= '0' && matchedBuild[3] <= '9';
 	if (tahoe || betaOverride) {
 		buildMatchState = 1;
-		if (strcmp(matchedBuild, kVerifiedBuild) != 0)
+		if (!hasKnownLayout(matchedBuild))
 			SYSLOG("skalea", "untested build %s; page signatures may only partially match", matchedBuild);
 		DBGLOG("skalea", "build %s accepted (beta=%d)", matchedBuild, betaOverride ? 1 : 0);
 		return true;
@@ -1687,10 +1758,20 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 
 	bool modified = false;
 
+	if (memcmp(page + 0x4ed, kProgressFrameOriginal, sizeof(kProgressFrameOriginal)) == 0 &&
+	    memcmp(page + 0x5a8, kProgressOriginal, sizeof(kProgressOriginal)) == 0 &&
+	    strcmp(skaleaPlugin.matchedBuild, kTahoe2675) == 0) {
+		memcpy(page + 0x507, kProgressFrame, sizeof(kProgressFrame));
+		memcpy(page + 0x5b7, kProgressScale, sizeof(kProgressScale));
+		skaleaPlugin.patchedProgress = true;
+		skaleaPlugin.enqueueWireChunk(vp, pageOffset);
+		return;
+	}
+
 	// CoreUI DrawOnePartElementFromRenditionWithOperation. Leave both
 	// system calls and their original return addresses intact.
-	if (memcmp(page + 0x4d5, kCheckOriginal, sizeof(kCheckOriginal)) == 0 &&
-	    strcmp(skaleaPlugin.matchedBuild, kVerifiedBuild) == 0) {
+	if (matchesLayout(page + 0x4d5, kCheckOriginal, skaleaPlugin.matchedBuild, 0x5d, 0x66) &&
+	    hasKnownLayout(skaleaPlugin.matchedBuild)) {
 		memcpy(page + 0x4d5, kCheckSetup, sizeof(kCheckSetup));
 		memcpy(page + 0x53e, kCheckGeometry, sizeof(kCheckGeometry));
 		skaleaPlugin.patchedCheckbox = true;
@@ -1700,8 +1781,10 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 
 	// Page Z10. Validate both the replacement site and branch destination.
 	if (memcmp(page + 0x2b6, kSectionMatchOriginal, sizeof(kSectionMatchOriginal)) == 0 &&
-	    strcmp(skaleaPlugin.matchedBuild, kVerifiedBuild) == 0) {
-		memcpy(page + 0x32b, kSectionMatchPatch, sizeof(kSectionMatchPatch));
+	    hasKnownLayout(skaleaPlugin.matchedBuild)) {
+		const auto *patch = strcmp(skaleaPlugin.matchedBuild, kTahoe2675) == 0 ?
+			kSectionMatch450 : kSectionMatchPatch;
+		memcpy(page + 0x32b, patch, sizeof(kSectionMatchPatch));
 		skaleaPlugin.patchedSectionMatch = true;
 		skaleaPlugin.enqueueWireChunk(vp, pageOffset);
 		return;
@@ -1709,7 +1792,7 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 
 	// Page Z9. Keep the existing independent Z7 span adjustment.
 	if (memcmp(page + 0xdd6, kPocketDepthPattern, sizeof(kPocketDepthPattern)) == 0 &&
-	    strcmp(skaleaPlugin.matchedBuild, kVerifiedBuild) == 0) {
+	    hasKnownLayout(skaleaPlugin.matchedBuild)) {
 		memcpy(page + 0xdec, kPocketDepthDisp, sizeof(kPocketDepthDisp));
 		skaleaPlugin.patchedPocketDepth = true;
 		skaleaPlugin.enqueueWireChunk(vp, pageOffset);
@@ -1719,7 +1802,7 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 	// Page Z8. Never call a helper before all its hosting pages match.
 	if (skaleaPlugin.patchedAkWinAlign && skaleaPlugin.patchedAkScrAlign &&
 	    skaleaPlugin.patchedAkWinPtInteg && skaleaPlugin.patchedAkViewPtInteg &&
-	    skaleaPlugin.patchedAkSetFrame && strcmp(skaleaPlugin.matchedBuild, kVerifiedBuild) == 0 &&
+	    skaleaPlugin.patchedAkSetFrame && hasKnownLayout(skaleaPlugin.matchedBuild) &&
 	    memcmp(page + 0xbaf, kLiveResizeOriginal, sizeof(kLiveResizeOriginal)) == 0) {
 		memcpy(page + 0xbc3, kLiveResizePatch, sizeof(kLiveResizePatch));
 		skaleaPlugin.patchedLiveResize = true;
@@ -1824,7 +1907,7 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 	}
 
 	// Page J: QuartzCore::CA::OGL::prepare_layer & prepare_layers_roi (occlusion culling + device_scale + ROI union/bounds)
-	if (memcmp(page + kQcPrepRoiOcclPatOff, kQcPrepRoiOcclPat, sizeof(kQcPrepRoiOcclPat)) == 0 &&
+	if (matchesLayout(page + kQcPrepRoiOcclPatOff, kQcPrepRoiOcclPat, skaleaPlugin.matchedBuild, 9) &&
 	    memcmp(page + kQcPrepLayerPatOff, kQcPrepLayerPat, sizeof(kQcPrepLayerPat)) == 0 &&
 	    memcmp(page + kQcPrepRoiUnionPatOff, kQcPrepRoiUnionPat, sizeof(kQcPrepRoiUnionPat)) == 0 &&
 	    memcmp(page + kQcPrepRoiBoundsPatOff, kQcPrepRoiBoundsPat, sizeof(kQcPrepRoiBoundsPat)) == 0) {
@@ -1914,7 +1997,7 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 	}
 
 	// Page T: SkyLight::get_update_display_region (+1.0 pt display dirty-region dilation)
-	if (memcmp(page + kSlUpdDilatePatOff, kSlUpdDilatePat, sizeof(kSlUpdDilatePat)) == 0) {
+	if (matchesLayout(page + kSlUpdDilatePatOff, kSlUpdDilatePat, skaleaPlugin.matchedBuild, 26)) {
 		memcpy(page + kSlUpdDilatePatchOff, kSlUpdDilatePatch, sizeof(kSlUpdDilatePatch));
 		skaleaPlugin.patchedSlUpdDilate = true;
 		modified = true;
