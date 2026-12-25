@@ -887,6 +887,79 @@ static constexpr uint8_t kQcPrepRoiOpaquePatch[79] = {
 	0xe8, 0xe1, 0x72, 0xf4, 0xff, 0x90, 0x90
 };
 
+// Page Q (0x13f000, both 25G429 & 25G450):
+//   CA::OGL::prepare_layers_roi fast dirty-bounds culling (+0x481..+0x54a and +0xb4d..+0xbd8).
+//   At +0x48e, `testl %ecx, %ecx; je 0x13eee1` bailed out whenever integer_scale (0xd0) == 0,
+//   disabling O(1) layer bounding-box culling against the dirty/update shape during window drags.
+//   Fix: NOP the 0xd0==0 bailout (+0x48e, 8B) and replace both integer `imull` bounds-scaling
+//   blocks (+0x4f3, 88B; +0xb7f, 90B) with exact SSE4.1 floor/ceil scaling using Renderer->0x30.
+static constexpr size_t kQcPrepRoiCull1PatOff   = 0x481;
+static constexpr size_t kQcPrepRoiCull1NopOff   = 0x48e;
+static constexpr size_t kQcPrepRoiCull1PatchOff = 0x4f3;
+static constexpr size_t kQcPrepRoiCull2PatOff   = 0xb4d;
+static constexpr size_t kQcPrepRoiCull2PatchOff = 0xb7f;
+static constexpr uint8_t kQcPrepRoiCull1Pat[21] = {
+	0x48, 0x8b, 0x8d, 0x70, 0xff, 0xff, 0xff, 0x8b, 0x89, 0xd0, 0x00, 0x00,
+	0x00, 0x85, 0xc9, 0x0f, 0x84, 0x4b, 0xfa, 0xff, 0xff
+};
+static constexpr uint8_t kQcPrepRoiCull2Pat[22] = {
+	0xf7, 0xc3, 0x00, 0x10, 0x00, 0x04, 0x0f, 0x85, 0x88, 0xf3, 0xff, 0xff,
+	0x48, 0x8b, 0xb2, 0x88, 0x00, 0x00, 0x00, 0x48, 0x89, 0x75
+};
+static constexpr uint8_t kQcPrepRoiCullNop8[8] = {
+	0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90
+};
+static constexpr uint8_t kQcPrepRoiBoundsScale[88] = {
+	0x66, 0x48, 0x0f, 0x6e, 0xce, 0xf3, 0x0f, 0x7e, 0x87, 0xd8, 0x00, 0x00,
+	0x00, 0x66, 0x0f, 0xfe, 0xc1, 0x66, 0x0f, 0xd6, 0x45, 0x90, 0xf6, 0x45,
+	0x9b, 0x40, 0x75, 0x3a, 0xf6, 0x45, 0x9f, 0x40, 0x75, 0x34, 0xf2, 0x0f,
+	0x5a, 0x57, 0x30, 0x0f, 0xc6, 0xd2, 0x00, 0x0f, 0x5b, 0x45, 0x90, 0x0f,
+	0x12, 0xc8, 0x0f, 0x58, 0xc8, 0x0f, 0x59, 0xc2, 0x0f, 0x59, 0xca, 0x66,
+	0x0f, 0x3a, 0x08, 0xc0, 0x09, 0x66, 0x0f, 0x3a, 0x08, 0xc9, 0x0a, 0x0f,
+	0x5c, 0xc8, 0x0f, 0x16, 0xc1, 0xf3, 0x0f, 0x5b, 0xc0, 0xf3, 0x0f, 0x7f,
+	0x45, 0x90, 0x90, 0x90
+};
+
+// QuartzCore __TEXT offset (0x0a7000, shares already-wired 64KB chunk 0x0a0000; both 25G429 & 25G450):
+//   Page Z12: CA::OGL::render_contents_background (+0xede..+0xf9f).
+//   At +0xeeb, `testl %r15d, %r15d; je +0x1cf` skipped CA::Shape::subtract(clip, opaque_contents)
+//   whenever integer_scale (0xd0) == 0, forcing background & backdrop blur redraw behind every
+//   opaque window during drags. Fix: NOP the 0xd0==0 bailout (+0xeeb, 9B) and replace integer
+//   CA::shape_scale at +0xf6c..+0xf9e (51B) with CA::Shape::scale_and_dilate(float(0x30(%rbx)), -2, -2).
+static constexpr size_t kQcBgSubPatOff   = 0xede;
+static constexpr size_t kQcBgSubNopOff   = 0xeeb;
+static constexpr size_t kQcBgSubPatchOff = 0xf6c;
+static constexpr uint8_t kQcBgSubPat[21] = {
+	0x45, 0x8b, 0xb9, 0xd0, 0x00, 0x00, 0x00, 0x49, 0x89, 0xf8, 0x4d, 0x89,
+	0xe6, 0x45, 0x85, 0xff, 0x0f, 0x84, 0xcf, 0x01, 0x00
+};
+static constexpr uint8_t kQcBgSubNop9[9] = {
+	0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90
+};
+static constexpr uint8_t kQcBgSubPatch[51] = {
+	0x50, 0x50, 0x48, 0x97, 0xf2, 0x0f, 0x5a, 0x43, 0x30, 0x6a, 0xfe, 0x5e,
+	0x89, 0xf2, 0xe8, 0x2d, 0x04, 0x24, 0x00, 0x49, 0x89, 0xc5, 0x5f, 0x5f,
+	0xe8, 0xe7, 0xec, 0xfd, 0xff, 0x41, 0x0f, 0xb7, 0x44, 0x24, 0x48, 0xb9,
+	0x00, 0x01, 0x00, 0x00, 0x21, 0xc1, 0x31, 0xd2, 0x8a, 0x75, 0xc9, 0x80,
+	0xe6, 0xfa, 0x90
+};
+
+// QuartzCore __TEXT offset (0x05c000, both 25G429 & 25G450):
+//   Page Z13: CA::OGL::MetalContext::set_surface (+0x44c..+0x48f).
+//   On Intel GPUs (0xe38 == 128), every 128th off-screen surface switch inside a frame jumps
+//   from +0x460 (`je +0x25` -> +0x487) to MetalContext::finish() (synchronous waitUntilCompleted),
+//   stalling WindowServer's main compositor thread for ~10-15 ms per frame during Liquid Glass
+//   window drags while GPU sits at ~18% utilization.
+//   Fix (1 byte at +0x461: 0x25 -> 0x16): jump to +0x478 (MetalContext::flush(true)), which
+//   still splits and submits the Metal command buffer every 128 passes without blocking the CPU.
+static constexpr size_t kQcAsyncFlushPatOff   = 0x44c;
+static constexpr size_t kQcAsyncFlushPatchOff = 0x461;
+static constexpr uint8_t kQcAsyncFlushPat[32] = {
+	0x41, 0x8b, 0xbc, 0x24, 0x38, 0x0e, 0x00, 0x00, 0x85, 0xff, 0x74, 0x0a,
+	0x89, 0xc8, 0x31, 0xd2, 0xf7, 0xf7, 0x85, 0xd2, 0x74, 0x25, 0x41, 0x8b,
+	0xbc, 0x24, 0xf8, 0x03, 0x00, 0x00, 0x85, 0xff
+};
+
 // AppKit __TEXT offsets (Build 25G429):
 //   Page R (0xdbe000): NSViewGetTransformToBacking (+0x5eb, 10B)
 //   Page S (0x35d000): -[NSWindow backingAlignedRect:options:] (+0xa86, 33B)
@@ -1746,6 +1819,9 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_FinderThumb", patchedFinderThumb ? "patched" : "inactive");
 	svc->setProperty("Skalea_CrackAlign", patchedCrackAlign ? "patched" : "inactive");
 	svc->setProperty("Skalea_ThumbScale", patchedQlThumbScale ? "patched" : "inactive");
+	svc->setProperty("Skalea_QcLayerCull", patchedQcLayerCull ? "patched" : "inactive");
+	svc->setProperty("Skalea_QcBgSub", patchedQcBgSub ? "patched" : "inactive");
+	svc->setProperty("Skalea_QcAsyncFlush", patchedQcAsyncFlush ? "patched" : "inactive");
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
 	svc->setProperty("Skalea_PatchedMask", patchedMask, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
@@ -2388,12 +2464,39 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		DBGLOG("skalea", "patched SkyLight Render3DMetal scissor at page 0x%llx", pageOffset);
 	}
 
-	// Page Q: QuartzCore::CA::OGL::prepare_layers_roi opaque_shape fractional scale
+	// Page Q: QuartzCore::CA::OGL::prepare_layers_roi opaque_shape + dirty-bounds layer culling
 	if (memcmp(page + kQcPrepRoiOpaquePatOff, kQcPrepRoiOpaquePat, sizeof(kQcPrepRoiOpaquePat)) == 0) {
 		memcpy(page + kQcPrepRoiOpaquePatchOff, kQcPrepRoiOpaquePatch, sizeof(kQcPrepRoiOpaquePatch));
 		skaleaPlugin.patchedQcPrepRoiOpaque = true;
 		modified = true;
 		DBGLOG("skalea", "patched QuartzCore prepare_layers_roi opaque_shape at page 0x%llx", pageOffset);
+		if (memcmp(page + kQcPrepRoiCull1PatOff, kQcPrepRoiCull1Pat, sizeof(kQcPrepRoiCull1Pat)) == 0 &&
+		    memcmp(page + kQcPrepRoiCull2PatOff, kQcPrepRoiCull2Pat, sizeof(kQcPrepRoiCull2Pat)) == 0) {
+			memcpy(page + kQcPrepRoiCull1NopOff, kQcPrepRoiCullNop8, sizeof(kQcPrepRoiCullNop8));
+			memcpy(page + kQcPrepRoiCull1PatchOff, kQcPrepRoiBoundsScale, sizeof(kQcPrepRoiBoundsScale));
+			memcpy(page + kQcPrepRoiCull2PatchOff, kQcPrepRoiBoundsScale, sizeof(kQcPrepRoiBoundsScale));
+			page[kQcPrepRoiCull2PatchOff + sizeof(kQcPrepRoiBoundsScale)] = 0x90;
+			page[kQcPrepRoiCull2PatchOff + sizeof(kQcPrepRoiBoundsScale) + 1] = 0x90;
+			skaleaPlugin.patchedQcLayerCull = true;
+			DBGLOG("skalea", "patched QuartzCore prepare_layers_roi dirty-bounds culling at page 0x%llx", pageOffset);
+		}
+	}
+
+	// Page Z12: QuartzCore::CA::OGL::render_contents_background opaque contents subtraction
+	if (memcmp(page + kQcBgSubPatOff, kQcBgSubPat, sizeof(kQcBgSubPat)) == 0) {
+		memcpy(page + kQcBgSubNopOff, kQcBgSubNop9, sizeof(kQcBgSubNop9));
+		memcpy(page + kQcBgSubPatchOff, kQcBgSubPatch, sizeof(kQcBgSubPatch));
+		skaleaPlugin.patchedQcBgSub = true;
+		modified = true;
+		DBGLOG("skalea", "patched QuartzCore render_contents_background opaque subtraction at page 0x%llx", pageOffset);
+	}
+
+	// Page Z13: QuartzCore::CA::OGL::MetalContext::set_surface async flush (avoid waitUntilCompleted stall)
+	if (memcmp(page + kQcAsyncFlushPatOff, kQcAsyncFlushPat, sizeof(kQcAsyncFlushPat)) == 0) {
+		page[kQcAsyncFlushPatchOff] = 0x16;
+		skaleaPlugin.patchedQcAsyncFlush = true;
+		modified = true;
+		DBGLOG("skalea", "patched QuartzCore MetalContext::set_surface async flush at page 0x%llx", pageOffset);
 	}
 
 	// Page R: AppKit::_NSViewIntegralizationTransform (1.0 pt AutoLayout integralization)

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.40</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.41</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
   <a href="#known-issues">Known issues</a> ·
@@ -70,7 +70,7 @@ Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** deriv
 
 ## Requirements
 
-- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.40 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The Finder thumbnail CPU loop fix (`Skalea_FinderThumb`), Finder inline-rename fix (`Skalea_CrackAlign`), and QuickLook thumbnail scale fix (`Page Z11`) all match both 25G429 and 25G450; the pixel alignment and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
+- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.41 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The QuartzCore compositor performance fixes (`Skalea_QcAsyncFlush`, `Skalea_QcLayerCull`, `Skalea_QcBgSub`), Finder thumbnail CPU loop fix (`Skalea_FinderThumb`), Finder inline-rename fix (`Skalea_CrackAlign`), and QuickLook thumbnail scale fix (`Page Z11`) all match both 25G429 and 25G450; the pixel alignment and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
 - **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
 - **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
 
@@ -99,9 +99,12 @@ ioreg -rn Skalea | grep Skalea_
 
 Example on macOS 26.7.5 (the build number and patch count can vary):
 ```text
-"Skalea_Version" = "1.0.40"
+"Skalea_Version" = "1.0.41"
 "Skalea_Status" = "active"
 "Skalea_Build" = "25G450"
+"Skalea_QcAsyncFlush" = "patched"
+"Skalea_QcLayerCull" = "patched"
+"Skalea_QcBgSub" = "patched"
 "Skalea_FinderThumb" = "patched"
 "Skalea_CrackAlign" = "patched"
 "Skalea_ThumbScale" = "patched"
@@ -136,7 +139,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 
 ## Known Issues
 
-No known issues currently reported in `v1.0.40`. If you notice a visual or performance issue on a specific macOS Tahoe build or scale factor, please open an [issue](https://github.com/ConradZn/Skalea/issues) with the output of `ioreg -rn Skalea | grep Skalea_`.
+No known issues currently reported in `v1.0.41`. If you notice a visual or performance issue on a specific macOS Tahoe build or scale factor, please open an [issue](https://github.com/ConradZn/Skalea/issues) with the output of `ioreg -rn Skalea | grep Skalea_`.
 
 ## Release history
 
@@ -167,6 +170,7 @@ The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to
 | [v1.0.38](https://github.com/ConradZn/Skalea/releases/tag/v1.0.38) | Fixed high CPU usage in Finder (150%+) and `com.apple.quicklook.ThumbnailsAgent` (80%+, heavy `index.sqlite-wal` writes) at fractional scales (`1.20×`, `1.333×`, `1.429×`, `1.60×`) by removing `QuickLookThumbnailing`'s integer-pixel scale clamp (`Page Z11`, works on both 25G429 and 25G450) so thumbnails render at full native fractional resolution. Restored Finder chunk wiring to prevent `SIGBUS` after sleep. |
 | [v1.0.39](https://github.com/ConradZn/Skalea/releases/tag/v1.0.39) | Fixed Finder failing to relaunch (`SIGKILL` / Code Signature Invalid) after Force Quit or `killall Finder`: removed standalone vnode IOPL wiring on Finder, corrected `onCsValidatePage` pre-validation bitmask (`0xf` / `VMP_CS_ALL_TRUE`), and added a `_cs_validate_range` hook so Finder/Zen patches persist cleanly across page eviction and relaunches. |
 | [v1.0.40](https://github.com/ConradZn/Skalea/releases/tag/v1.0.40) | Fixed the root cause of infinite high CPU usage in Finder, `ThumbnailsAgent`, and `*ThumbnailExtension` at fractional scales on both Tahoe 26.7.4 (25G429) and 26.7.5 (25G450): Finder stores thumbnail cache keys with integer `uint8_t` scale (`1`) and then compared `double` `{1.0}` against fractional `neededScales` (`{1.333...}`), causing endless re-extraction. Also enabled the Finder inline-rename fix (`Skalea_CrackAlign`) on Tahoe 26.7.4 (25G429), resolving Desktop and folder rename failures there. |
+| [v1.0.41](https://github.com/ConradZn/Skalea/releases/tag/v1.0.41) | Fixed FPS drops and stuttering when dragging Finder and Liquid Glass windows on Intel iGPUs (both Tahoe 26.7.4 `25G429` and 26.7.5 `25G450`): replaced `QuartzCore`'s synchronous `MetalContext::finish()` (`waitUntilCompleted`) stall at every 128th render-target switch (`Skalea_QcAsyncFlush`) with non-blocking `MetalContext::flush(true)`, restored O(1) dirty-bounds layer culling in `CA::OGL::prepare_layers_roi` (`Skalea_QcLayerCull`), and restored opaque contents background subtraction in `CA::OGL::render_contents_background` (`Skalea_QcBgSub`). |
 
 ---
 
