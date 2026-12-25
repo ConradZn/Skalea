@@ -100,6 +100,7 @@ private:
 	bool patchedPocketDepth {false};
 	bool patchedLiveResize {false};
 	bool patchedFinderDrag {false};
+	bool patchedFinderThumb {false};
 	bool patchedCrackAlign {false};
 	bool patchedQlThumbScale {false};
 	bool patchedAlloc {false};
