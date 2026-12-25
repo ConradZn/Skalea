@@ -248,10 +248,7 @@
       line-height: 1.03;
       max-width: 860px;
       margin: 0 auto 22px;
-      background: linear-gradient(180deg, #FFFFFF 20%, rgba(244, 244, 242, 0.72) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
+      color: #F5F5F7;}
     .hero-sub {
       font-size: clamp(16.5px, 2vw, 19.5px);
       color: var(--ink-2);
@@ -1106,6 +1103,86 @@
       .desktop-canvas { height: 370px; }
       .section { padding: 84px 0; }
     }
+
+    .lang-wrap { position: relative; }
+    .lang-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 196px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(17, 17, 20, 0.96);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: none;
+      z-index: 120;
+    }
+    .lang-menu.open { display: grid; grid-template-columns: 1fr; gap: 2px; }
+    .lang-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      text-align: left;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .lang-item:hover { background: rgba(255, 255, 255, 0.07); color: #FFF; }
+    .lang-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .lang-code { font-family: var(--font-mono); font-size: 10.5px; opacity: 0.65; }
+
+    /* More Apps grid */
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .app-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 20px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      transition: border-color 220ms ease, transform 240ms var(--ease-out-expo), background 220ms ease;
+    }
+    .app-card:hover {
+      border-color: var(--line-strong);
+      background: var(--surface-2);
+      transform: translateY(-2px);
+    }
+    .app-card img {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: block;
+    }
+    .app-card-body { min-width: 0; }
+    .app-card-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: #FFF;
+      margin-bottom: 4px;
+    }
+    .app-card-desc {
+      font-size: 12.8px;
+      color: var(--ink-2);
+      line-height: 1.5;
+    }
+    @media (max-width: 900px) { .apps-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .apps-grid { grid-template-columns: 1fr; } }
+
   </style>
 </head>
 <body>
@@ -1122,9 +1199,34 @@
         <a href="#pipeline" data-i18n="navPipeline">How it works</a>
         <a href="#compare" data-i18n="navCompare">Compare</a>
         <a href="#features" data-i18n="navFeatures">Features</a>
+        <a href="#apps" data-i18n="navApps">More Apps</a>
       </nav>
       <div class="header-actions">
-        <button class="pill-btn" id="langBtn" title="Switch language">文A <span id="langCode">EN</span></button>
+        <div class="lang-wrap" id="langWrap">
+          <button class="pill-btn" id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false" title="Language">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span id="langCode">EN</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="lang-menu" id="langMenu" role="listbox">
+          <button class="lang-item" type="button" data-set-lang="en"><span class="lang-native">English</span><span class="lang-code">EN</span></button>
+          <button class="lang-item" type="button" data-set-lang="cs"><span class="lang-native">Čeština</span><span class="lang-code">CS</span></button>
+          <button class="lang-item" type="button" data-set-lang="sk"><span class="lang-native">Slovenčina</span><span class="lang-code">SK</span></button>
+          <button class="lang-item" type="button" data-set-lang="de"><span class="lang-native">Deutsch</span><span class="lang-code">DE</span></button>
+          <button class="lang-item" type="button" data-set-lang="fr"><span class="lang-native">Français</span><span class="lang-code">FR</span></button>
+          <button class="lang-item" type="button" data-set-lang="es"><span class="lang-native">Español</span><span class="lang-code">ES</span></button>
+          <button class="lang-item" type="button" data-set-lang="it"><span class="lang-native">Italiano</span><span class="lang-code">IT</span></button>
+          <button class="lang-item" type="button" data-set-lang="pl"><span class="lang-native">Polski</span><span class="lang-code">PL</span></button>
+          <button class="lang-item" type="button" data-set-lang="pt"><span class="lang-native">Português</span><span class="lang-code">PT</span></button>
+          <button class="lang-item" type="button" data-set-lang="nl"><span class="lang-native">Nederlands</span><span class="lang-code">NL</span></button>
+          <button class="lang-item" type="button" data-set-lang="sv"><span class="lang-native">Svenska</span><span class="lang-code">SV</span></button>
+          <button class="lang-item" type="button" data-set-lang="tr"><span class="lang-native">Türkçe</span><span class="lang-code">TR</span></button>
+          <button class="lang-item" type="button" data-set-lang="uk"><span class="lang-native">Українська</span><span class="lang-code">UK</span></button>
+          <button class="lang-item" type="button" data-set-lang="ja"><span class="lang-native">日本語</span><span class="lang-code">JA</span></button>
+          <button class="lang-item" type="button" data-set-lang="ko"><span class="lang-native">한국어</span><span class="lang-code">KO</span></button>
+          <button class="lang-item" type="button" data-set-lang="zh"><span class="lang-native">中文</span><span class="lang-code">ZH</span></button>
+          </div>
+        </div>
         <a class="pill-btn primary" data-dl-btn="nav" href="https://github.com/ConradZn/Skalea/releases/latest" target="_blank" rel="noopener" data-i18n="navDownload">Download</a>
       </div>
     </div>
@@ -1175,6 +1277,7 @@
               <button class="seg-btn active" data-scale="1.429">1.43×</button>
               <button class="seg-btn" data-scale="1.50">1.50×</button>
               <button class="seg-btn" data-scale="1.75">1.75×</button>
+              <button class="seg-btn" data-scale="1.875">1.875×</button>
             </div>
           </div>
 
@@ -1260,7 +1363,7 @@
           <div class="eyebrow"><span data-i18n="dispEyebrow">Every panel, big or small</span></div>
           <h2 data-i18n="dispTitle">Not just 1080p. Built for 2K laptops and desktop monitors too.</h2>
           <p data-i18n="dispSub">
-            Skalea reads your display’s real native resolution dynamically and builds 8 native 1:1 fractional modes on top of it — whether you want comfortable UI on a compact 14" Full HD laptop or on a high-density 2K (2560×1440 / 2560×1600) panel where native 1× macOS looks tiny.
+            Skalea reads your display’s real native resolution dynamically and builds 9 native 1:1 fractional modes on top of it — whether you want comfortable UI on a compact 14" Full HD laptop or on a high-density 2K (2560×1440 / 2560×1600) panel where native 1× macOS looks tiny.
           </p>
         </div>
 
@@ -1575,7 +1678,7 @@
             <div class="step-item">
               <div class="step-num">02 / REBOOT</div>
               <h4 data-i18n="st2Title">Boot macOS</h4>
-              <p data-i18n="st2Desc">Skalea activates automatically on supported builds and unlocks all 8 native 1:1 fractional modes.</p>
+              <p data-i18n="st2Desc">Skalea activates automatically on supported builds and unlocks all 9 native 1:1 fractional modes.</p>
             </div>
             <div class="step-item">
               <div class="step-num">03 / SCALE</div>
@@ -1583,6 +1686,61 @@
               <p data-i18n="st3Desc">Switch scales anytime from the Menu Bar or Studio with automatic 10-second revert safety.</p>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MORE APPS -->
+    <section id="apps">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div class="eyebrow" data-i18n="eyebrowApps">More Apps</div>
+          <h2 class="sec-title" data-i18n="appsTitle">More apps by ConradZn.</h2>
+          <p class="sec-sub" data-i18n="appsSub">Lightweight, native macOS utilities crafted with the same focus on speed and simplicity.</p>
+        </div>
+        <div class="apps-grid">
+          <a class="app-card reveal" data-delay="2" href="https://conradzn.github.io/Aera/" target="_blank" rel="noopener">
+            <img src="https://conradzn.github.io/Aera/apple-touch-icon.png?v=16" alt="Aera icon" loading="lazy" />
+            <div class="app-card-body">
+              <div class="app-card-title">Aera</div>
+              <p class="app-card-desc" data-i18n="app_Aera">0 ms trackpad double-tap drag release on Mac &amp; OpenCore.</p>
+            </div>
+          </a>
+          <a class="app-card reveal" data-delay="3" href="https://conradzn.github.io/Glyph/" target="_blank" rel="noopener">
+            <img src="https://conradzn.github.io/Glyph/apple-touch-icon.png?v=16" alt="Glyph icon" loading="lazy" />
+            <div class="app-card-body">
+              <div class="app-card-title">Glyph</div>
+              <p class="app-card-desc" data-i18n="app_Glyph">Swap app, folder, and system SSV icons in seconds.</p>
+            </div>
+          </a>
+          <a class="app-card reveal" data-delay="1" href="https://conradzn.github.io/LenSMC/" target="_blank" rel="noopener">
+            <img src="https://conradzn.github.io/LenSMC/apple-touch-icon.png?v=16" alt="LenSMC icon" loading="lazy" />
+            <div class="app-card-body">
+              <div class="app-card-title">LenSMC</div>
+              <p class="app-card-desc" data-i18n="app_LenSMC">Lenovo SMC kext &amp; app for thermals, 60% battery cap, and Fn HUDs.</p>
+            </div>
+          </a>
+          <a class="app-card reveal" data-delay="2" href="https://conradzn.github.io/Moshi/" target="_blank" rel="noopener">
+            <img src="https://conradzn.github.io/Moshi/apple-touch-icon.png?v=16" alt="Moshi icon" loading="lazy" />
+            <div class="app-card-body">
+              <div class="app-card-title">Moshi</div>
+              <p class="app-card-desc" data-i18n="app_Moshi">Fast, lightweight floating app launcher for macOS.</p>
+            </div>
+          </a>
+          <a class="app-card reveal" data-delay="3" href="https://conradzn.github.io/Veil/" target="_blank" rel="noopener">
+            <img src="https://conradzn.github.io/Veil/apple-touch-icon.png?v=16" alt="Veil icon" loading="lazy" />
+            <div class="app-card-body">
+              <div class="app-card-title">Veil</div>
+              <p class="app-card-desc" data-i18n="app_Veil">Checkbox menu bar icon hider and true transparent menu bar.</p>
+            </div>
+          </a>
+          <a class="app-card reveal" data-delay="1" href="https://conradzn.github.io/Lenovo-Ideapad-S540-OpenCore-EFI/" target="_blank" rel="noopener">
+            <img src="https://conradzn.github.io/Skalea/apple-touch-icon.png?v=4" alt="IdeaPad S540 EFI icon" loading="lazy" />
+            <div class="app-card-body">
+              <div class="app-card-title">IdeaPad S540 EFI</div>
+              <p class="app-card-desc" data-i18n="app_Lenovo">OpenCore EFI for Lenovo IdeaPad S540-14IWL (Tahoe &amp; Sequoia).</p>
+            </div>
+          </a>
         </div>
       </div>
     </section>
@@ -1629,7 +1787,7 @@
         teleVs2x: "vs classic 2× HiDPI",
         dispEyebrow: "Every panel, big or small",
         dispTitle: "Not just 1080p. Built for 2K laptops and desktop monitors too.",
-        dispSub: "Skalea reads your display’s real native resolution dynamically and builds 8 native 1:1 fractional modes on top of it — whether you want comfortable UI on a compact 14\" Full HD laptop or on a high-density 2K (2560×1440 / 2560×1600) panel where native 1× macOS looks tiny.",
+        dispSub: "Skalea reads your display’s real native resolution dynamically and builds 9 native 1:1 fractional modes on top of it — whether you want comfortable UI on a compact 14\" Full HD laptop or on a high-density 2K (2560×1440 / 2560×1600) panel where native 1× macOS looks tiny.",
         p1Title: "Compact & Full HD Laptops",
         p1Desc: "Turn tiny 13\"–15\" 1080p screens into comfortable 1440×810 or 1344×756 workspaces while keeping Intel UHD / Iris iGPUs cool and silent.",
         pStatFb: "Framebuffer",
@@ -1709,7 +1867,7 @@
         st1Title: "Add Skalea.kext",
         st1Desc: "Copy <code>Skalea.kext</code> into <code>EFI/OC/Kexts/</code> and enable it in <code>config.plist</code> after <code>Lilu.kext</code>.",
         st2Title: "Boot macOS",
-        st2Desc: "Skalea activates automatically on supported builds and unlocks all 8 native 1:1 fractional modes.",
+        st2Desc: "Skalea activates automatically on supported builds and unlocks all 9 native 1:1 fractional modes.",
         st3Title: "Open Skalea.app",
         st3Desc: "Switch scales anytime from the Menu Bar or Studio with automatic 10-second revert safety.",
         ftReleases: "Releases",
@@ -1833,21 +1991,48 @@
       }
     };
 
-    const browserLang = (navigator.language || "en").toLowerCase();
-    let lang = (browserLang.startsWith("cs") || browserLang.startsWith("sk")) ? "cs" : "en";
+    const EXTRA_I18N = {"en": {"navPreview": "Preview", "navFeatures": "Features", "navFaq": "FAQ", "navApps": "More Apps", "navDownload": "Download", "navDownloads": "Downloads", "navBuilds": "Builds", "navHardware": "Hardware", "eyebrowPreview": "Preview", "eyebrowFeatures": "Features", "eyebrowFaq": "Questions & Answers", "eyebrowApps": "More Apps", "featTitle": "Built clean, native, and fast.", "faqTitle": "Common questions.", "appsTitle": "More apps by ConradZn.", "appsSub": "Lightweight, native macOS utilities crafted with the same focus on speed and simplicity.", "ctaGithub": "View on GitHub", "ctaReleases": "All Releases", "supportMe": "Support me", "dlThanks": "<strong>Thank you for downloading!</strong> Free and open-source — built with care for macOS. If it makes your Mac better, you can buy me a coffee.", "ftReleases": "Releases", "ftLicense": "License", "ftIssues": "Issues", "app_Skalea": "True 1:1 native fractional HiDPI scaler for macOS (0% upscaling).", "app_Aera": "0 ms trackpad double-tap drag release on Mac & OpenCore.", "app_Glyph": "Swap app, folder, and system SSV icons in seconds.", "app_LenSMC": "Lenovo SMC kext & app for thermals, 60% battery cap, and Fn HUDs.", "app_Moshi": "Fast, lightweight floating app launcher for macOS.", "app_Veil": "Checkbox menu bar icon hider and true transparent menu bar.", "app_Lenovo": "OpenCore EFI for Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia)."}, "cs": {"navPreview": "Náhled", "navFeatures": "Funkce", "navFaq": "FAQ", "navApps": "Další aplikace", "navDownload": "Stáhnout", "navDownloads": "Ke stažení", "navBuilds": "Buildy", "navHardware": "Hardware", "eyebrowPreview": "Náhled", "eyebrowFeatures": "Funkce", "eyebrowFaq": "Časté dotazy", "eyebrowApps": "Další aplikace", "featTitle": "Čisté, nativní a rychlé.", "faqTitle": "Časté dotazy.", "appsTitle": "Další aplikace od ConradZn.", "appsSub": "Lehké nativní macOS nástroje postavené se stejným důrazem na rychlost a čistotu.", "ctaGithub": "Zobrazit na GitHubu", "ctaReleases": "Všechny verze", "supportMe": "Podpořit mě", "dlThanks": "<strong>Díky za stažení!</strong> Zdarma a open-source — tvořené s péčí pro macOS. Pokud ti pomáhá, můžeš mi koupit kafe.", "ftReleases": "Verze", "ftLicense": "Licence", "ftIssues": "Problémy", "app_Skalea": "Pravý 1:1 nativní frakční HiDPI scaler pro macOS (0 % upscaling).", "app_Aera": "0 ms uvolnění tažení na trackpadu pro Mac i OpenCore.", "app_Glyph": "Změna ikon aplikací, složek i systémových SSV sad za pár sekund.", "app_LenSMC": "Lenovo SMC kext a appka pro teploty, 60% limit baterie a Fn HUD.", "app_Moshi": "Rychlý a lehký plovoucí spouštěč aplikací pro macOS.", "app_Veil": "Skrytí ikon v horní liště zaškrtnutím a pravá průhledná lišta.", "app_Lenovo": "OpenCore EFI pro Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia)."}, "sk": {"navPreview": "Náhľad", "navFeatures": "Funkcie", "navFaq": "FAQ", "navApps": "Ďalšie aplikácie", "navDownload": "Stiahnuť", "navDownloads": "Na stiahnutie", "navBuilds": "Buildy", "navHardware": "Hardvér", "eyebrowPreview": "Náhľad", "eyebrowFeatures": "Funkcie", "eyebrowFaq": "Časté otázky", "eyebrowApps": "Ďalšie aplikácie", "featTitle": "Čisté, natívne a rýchle.", "faqTitle": "Časté otázky.", "appsTitle": "Ďalšie aplikácie od ConradZn.", "appsSub": "Ľahké natívne nástroje pre macOS vytvorené s dôrazom na rýchlosť a jednoduchosť.", "ctaGithub": "Zobraziť na GitHube", "ctaReleases": "Všetky verzie", "supportMe": "Podporiť ma", "dlThanks": "<strong>Ďakujem za stiahnutie!</strong> Zadarmo a open-source pre macOS. Ak ti pomáha, môžeš mi kúpiť kávu.", "ftReleases": "Verzie", "ftLicense": "Licencia", "ftIssues": "Problémy", "app_Skalea": "Pravý 1:1 natívny frakčný HiDPI scaler pre macOS (0 % upscaling).", "app_Aera": "0 ms uvoľnenie ťahania na trackpade pre Mac aj OpenCore.", "app_Glyph": "Zmena ikon aplikácií, priečinkov aj systémových SSV sád.", "app_LenSMC": "Lenovo SMC kext a aplikácia pre teploty, 60% limit batérie a Fn HUD.", "app_Moshi": "Rýchly a ľahký plávajúci spúšťač aplikácií pre macOS.", "app_Veil": "Skrytie ikon v hornej lište a pravá priehľadná lišta.", "app_Lenovo": "OpenCore EFI pre Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia).", "navDisplays": "Displeje", "navPipeline": "Ako to funguje", "navCompare": "Porovnanie", "heroBadge": "Prvý natívny 1:1 frakčný HiDPI scaler pre macOS", "heroTitle": "Väčšie UI. Natívne pixely.<br/>Nulová 2× záťaž GPU.", "heroSub": "Skalea vykresľuje macOS vo frakčnom HiDPI (1.125×–1.875×) priamo do fyzických pixelov displeja — pre 1080p notebooky, 2K 1440p panely aj 3:2 3000×2000 displeje.", "ctaDownload": "Stiahnuť Skalea", "ctaBtn": "Stiahnuť najnovšiu verziu", "ctaRepo": "Zobraziť na GitHube", "dispEyebrow": "Každý panel, malý aj veľký", "pipeEyebrow": "Pod kapotou", "cmpEyebrow": "Porovnanie", "featEyebrow": "Funkcie"}, "de": {"navPreview": "Vorschau", "navFeatures": "Funktionen", "navFaq": "FAQ", "navApps": "Mehr Apps", "navDownload": "Laden", "navDownloads": "Downloads", "navBuilds": "Builds", "navHardware": "Hardware", "eyebrowPreview": "Vorschau", "eyebrowFeatures": "Funktionen", "eyebrowFaq": "Häufige Fragen", "eyebrowApps": "Mehr Apps", "featTitle": "Sauber, nativ und schnell.", "faqTitle": "Häufige Fragen.", "appsTitle": "Weitere Apps von ConradZn.", "appsSub": "Schlanke, native macOS-Tools mit Fokus auf Geschwindigkeit und Klarheit.", "ctaGithub": "Auf GitHub ansehen", "ctaReleases": "Alle Releases", "supportMe": "Unterstützen", "dlThanks": "<strong>Danke für den Download!</strong> Kostenlos und Open Source für macOS. Wenn es dir hilft, spendiere mir gerne einen Kaffee.", "ftReleases": "Releases", "ftLicense": "Lizenz", "ftIssues": "Issues", "app_Skalea": "Echter 1:1 nativer fraktionaler HiDPI-Scaler für macOS (0 % Upscaling).", "app_Aera": "0 ms Trackpad-Drag-Release für Mac & OpenCore.", "app_Glyph": "App-, Ordner- und System-SSV-Icons in Sekunden wechseln.", "app_LenSMC": "Lenovo SMC Kext & App für Temperaturen, 60-%-Akku-Limit & Fn-HUD.", "app_Moshi": "Schneller, leichter Floating-App-Launcher für macOS.", "app_Veil": "Menüleisten-Icons per Checkbox ausblenden & transparente Leiste.", "app_Lenovo": "OpenCore EFI für Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia).", "navDisplays": "Displays", "navPipeline": "Funktionsweise", "navCompare": "Vergleich", "heroBadge": "Erster nativer 1:1 fraktionaler HiDPI-Scaler für macOS", "heroTitle": "Größere UI. Native Pixel.<br/>Keine 2× GPU-Last.", "heroSub": "Skalea rendert macOS mit fraktionaler HiDPI-Dichte (1.125×–1.875×) direkt in die echten physischen Pixel Ihres Displays — 1080p, 2K 1440p, 3:2 3000×2000 oder Ultrawide.", "ctaDownload": "Skalea laden", "ctaBtn": "Neueste Version laden", "ctaRepo": "Auf GitHub ansehen", "dispEyebrow": "Jedes Panel, groß oder klein", "pipeEyebrow": "Unter der Haube", "cmpEyebrow": "Vergleich", "featEyebrow": "Funktionen"}, "fr": {"navPreview": "Aperçu", "navFeatures": "Fonctions", "navFaq": "FAQ", "navApps": "Autres apps", "navDownload": "Télécharger", "navDownloads": "Téléchargements", "navBuilds": "Builds", "navHardware": "Matériel", "eyebrowPreview": "Aperçu", "eyebrowFeatures": "Fonctionnalités", "eyebrowFaq": "Questions fréquentes", "eyebrowApps": "Autres apps", "featTitle": "Propre, natif et rapide.", "faqTitle": "Questions fréquentes.", "appsTitle": "Plus d’apps par ConradZn.", "appsSub": "Des utilitaires macOS légers et natifs pensés pour la vitesse et la simplicité.", "ctaGithub": "Voir sur GitHub", "ctaReleases": "Toutes les versions", "supportMe": "Me soutenir", "dlThanks": "<strong>Merci pour le téléchargement !</strong> Gratuit et open-source pour macOS. Si cela vous aide, vous pouvez m’offrir un café.", "ftReleases": "Versions", "ftLicense": "Licence", "ftIssues": "Problèmes", "app_Skalea": "Vrai scaler HiDPI fractionnaire 1:1 natif pour macOS (0 % upscaling).", "app_Aera": "Relâchement de glisser trackpad en 0 ms sur Mac & OpenCore.", "app_Glyph": "Changez les icônes d’apps, dossiers et packs système SSV.", "app_LenSMC": "Kext & app Lenovo SMC pour températures, limite batterie 60 % et HUD Fn.", "app_Moshi": "Lanceur d’applications flottant rapide et léger pour macOS.", "app_Veil": "Masquez les icônes de la barre de menus et rendez-la transparente.", "app_Lenovo": "EFI OpenCore pour Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia).", "navDisplays": "Écrans", "navPipeline": "Fonctionnement", "navCompare": "Comparer", "heroBadge": "Premier scaler HiDPI fractionnaire 1:1 natif pour macOS", "heroTitle": "Interface plus grande. Pixels natifs.<br/>Zéro surcoût GPU 2×.", "heroSub": "Skalea affiche macOS en HiDPI fractionnaire (1.125×–1.875×) directement sur les pixels physiques de votre écran — 1080p, 2K 1440p, 3:2 3000×2000 ou ultrawide.", "ctaDownload": "Télécharger Skalea", "ctaBtn": "Dernière version", "ctaRepo": "Voir sur GitHub", "dispEyebrow": "Chaque écran, petit ou grand", "pipeEyebrow": "Sous le capot", "cmpEyebrow": "Comparaison", "featEyebrow": "Fonctions"}, "es": {"navPreview": "Vista previa", "navFeatures": "Funciones", "navFaq": "FAQ", "navApps": "Más apps", "navDownload": "Descargar", "navDownloads": "Descargas", "navBuilds": "Compilaciones", "navHardware": "Hardware", "eyebrowPreview": "Vista previa", "eyebrowFeatures": "Funciones", "eyebrowFaq": "Preguntas frecuentes", "eyebrowApps": "Más apps", "featTitle": "Limpio, nativo y rápido.", "faqTitle": "Preguntas frecuentes.", "appsTitle": "Más apps de ConradZn.", "appsSub": "Utilidades nativas y ligeras para macOS centradas en velocidad y sencillez.", "ctaGithub": "Ver en GitHub", "ctaReleases": "Todas las versiones", "supportMe": "Apóyame", "dlThanks": "<strong>¡Gracias por descargar!</strong> Gratis y de código abierto para macOS. Si te resulta útil, puedes invitarme a un café.", "ftReleases": "Versiones", "ftLicense": "Licencia", "ftIssues": "Incidencias", "app_Skalea": "Escalado HiDPI fraccional nativo 1:1 para macOS (0 % reescalado).", "app_Aera": "Suelta el arrastre del trackpad en 0 ms en Mac y OpenCore.", "app_Glyph": "Cambia iconos de apps, carpetas y packs del sistema SSV en segundos.", "app_LenSMC": "Kext y app Lenovo SMC para temperaturas, límite de batería 60 % y HUD Fn.", "app_Moshi": "Lanzador flotante rápido y ligero para macOS.", "app_Veil": "Oculta iconos de la barra de menús y hazla realmente transparente.", "app_Lenovo": "EFI OpenCore para Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia).", "navDisplays": "Pantallas", "navPipeline": "Cómo funciona", "navCompare": "Comparar", "heroBadge": "Primer escalador HiDPI fraccional 1:1 nativo para macOS", "heroTitle": "UI más grande. Píxeles nativos.<br/>Cero sobrecarga GPU 2×.", "heroSub": "Skalea renderiza macOS en HiDPI fraccional (1.125×–1.875×) directamente en los píxeles físicos de tu pantalla — 1080p, 2K 1440p, 3:2 3000×2000 o ultrawide.", "ctaDownload": "Descargar Skalea", "ctaBtn": "Descargar última versión", "ctaRepo": "Ver en GitHub", "dispEyebrow": "Cualquier panel, grande o pequeño", "pipeEyebrow": "Bajo el capó", "cmpEyebrow": "Comparación", "featEyebrow": "Funciones"}, "it": {"navPreview": "Anteprima", "navFeatures": "Funzioni", "navFaq": "FAQ", "navApps": "Altre app", "navDownload": "Scarica", "navDownloads": "Download", "navBuilds": "Build", "navHardware": "Hardware", "eyebrowPreview": "Anteprima", "eyebrowFeatures": "Funzioni", "eyebrowFaq": "Domande frequenti", "eyebrowApps": "Altre app", "featTitle": "Pulito, nativo e veloce.", "faqTitle": "Domande frequenti.", "appsTitle": "Altre app di ConradZn.", "appsSub": "Utility macOS leggere e native progettate per velocità e semplicità.", "ctaGithub": "Vedi su GitHub", "ctaReleases": "Tutte le versioni", "supportMe": "Supportami", "dlThanks": "<strong>Grazie per il download!</strong> Gratuito e open-source per macOS. Se ti è utile, puoi offrirmi un caffè.", "ftReleases": "Versioni", "ftLicense": "Licenza", "ftIssues": "Segnalazioni", "app_Skalea": "Vero scaler HiDPI frazionario nativo 1:1 per macOS (0 % upscaling).", "app_Aera": "Rilascio trascinamento trackpad in 0 ms su Mac e OpenCore.", "app_Glyph": "Cambia icone di app, cartelle e pacchetti di sistema SSV in secondi.", "app_LenSMC": "Kext e app Lenovo SMC per temperature, limite batteria 60 % e HUD Fn.", "app_Moshi": "Launcher flottante veloce e leggero per macOS.", "app_Veil": "Nascondi icone dalla barra dei menu e rendila trasparente.", "app_Lenovo": "EFI OpenCore per Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia).", "navDisplays": "Schermi", "navPipeline": "Come funziona", "navCompare": "Confronto", "heroBadge": "Primo scaler HiDPI frazionario 1:1 nativo per macOS", "heroTitle": "UI più grande. Pixel nativi.<br/>Zero spreco GPU 2×.", "heroSub": "Skalea renderizza macOS in HiDPI frazionario (1.125×–1.875×) direttamente nei pixel fisici del pannello — 1080p, 2K 1440p, 3:2 3000×2000 o ultrawide.", "ctaDownload": "Scarica Skalea", "ctaBtn": "Scarica ultima versione", "ctaRepo": "Vedi su GitHub", "dispEyebrow": "Ogni pannello, grande o piccolo", "pipeEyebrow": "Sotto il cofano", "cmpEyebrow": "Confronto", "featEyebrow": "Funzioni"}, "pl": {"navPreview": "Podgląd", "navFeatures": "Funkcje", "navFaq": "FAQ", "navApps": "Więcej aplikacji", "navDownload": "Pobierz", "navDownloads": "Pobieranie", "navBuilds": "Kompilacje", "navHardware": "Sprzęt", "eyebrowPreview": "Podgląd", "eyebrowFeatures": "Funkcje", "eyebrowFaq": "Częste pytania", "eyebrowApps": "Więcej aplikacji", "featTitle": "Czyste, natywne i szybkie.", "faqTitle": "Częste pytania.", "appsTitle": "Więcej aplikacji od ConradZn.", "appsSub": "Lekkie, natywne narzędzia dla macOS skupione na szybkości i prostocie.", "ctaGithub": "Zobacz na GitHubie", "ctaReleases": "Wszystkie wydania", "supportMe": "Wesprzyj mnie", "dlThanks": "<strong>Dzięki za pobranie!</strong> Darmowe i open-source dla macOS. Jeśli pomaga, możesz postawić mi kawę.", "ftReleases": "Wydania", "ftLicense": "Licencja", "ftIssues": "Zgłoszenia", "app_Skalea": "Prawdziwy natywny skaler HiDPI 1:1 dla macOS (0 % skalowania).", "app_Aera": "Zwolnienie przeciągania gładzikiem w 0 ms na Mac i OpenCore.", "app_Glyph": "Zmieniaj ikony aplikacji, folderów i paczek systemowych SSV.", "app_LenSMC": "Kext i aplikacja Lenovo SMC do temperatur, limitu 60 % baterii i Fn HUD.", "app_Moshi": "Szybki i lekki pływający launcher aplikacji dla macOS.", "app_Veil": "Ukrywanie ikon paska menu i prawdziwie przezroczysty pasek.", "app_Lenovo": "OpenCore EFI dla Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia).", "navDisplays": "Ekrany", "navPipeline": "Jak to działa", "navCompare": "Porównanie", "heroBadge": "Pierwszy natywny ułamkowy skaler HiDPI 1:1 dla macOS", "heroTitle": "Większy interfejs. Natywne piksele.<br/>Zero narzutu GPU 2×.", "heroSub": "Skalea renderuje macOS w ułamkowym HiDPI (1.125×–1.875×) bezpośrednio w fizycznych pikselach matrycy — 1080p, 2K 1440p, 3:2 3000×2000 i ultrawide.", "ctaDownload": "Pobierz Skalea", "ctaBtn": "Pobierz najnowszą wersję", "ctaRepo": "Zobacz na GitHubie", "dispEyebrow": "Każdy ekran, mały i duży", "pipeEyebrow": "Pod maską", "cmpEyebrow": "Porównanie", "featEyebrow": "Funkcje"}, "pt": {"navPreview": "Prévia", "navFeatures": "Recursos", "navFaq": "FAQ", "navApps": "Mais apps", "navDownload": "Baixar", "navDownloads": "Downloads", "navBuilds": "Compilações", "navHardware": "Hardware", "eyebrowPreview": "Prévia", "eyebrowFeatures": "Recursos", "eyebrowFaq": "Perguntas frequentes", "eyebrowApps": "Mais apps", "featTitle": "Limpo, nativo e rápido.", "faqTitle": "Perguntas frequentes.", "appsTitle": "Mais apps de ConradZn.", "appsSub": "Utilitários nativos e leves para macOS focados em velocidade e simplicidade.", "ctaGithub": "Ver no GitHub", "ctaReleases": "Todas as versões", "supportMe": "Apoiar", "dlThanks": "<strong>Obrigado por baixar!</strong> Grátis e open-source para macOS. Se ajudar no seu dia a dia, pode me pagar um café.", "ftReleases": "Versões", "ftLicense": "Licença", "ftIssues": "Problemas", "app_Skalea": "Escalador HiDPI fracionário nativo 1:1 para macOS (0 % upscaling).", "app_Aera": "Liberação de arraste do trackpad em 0 ms no Mac e OpenCore.", "app_Glyph": "Troque ícones de apps, pastas e pacotes SSV do sistema.", "app_LenSMC": "Kext e app Lenovo SMC para temperaturas, limite de 60 % e HUD Fn.", "app_Moshi": "Lançador flutuante rápido e leve para macOS.", "app_Veil": "Oculte ícones da barra de menus e deixe-a transparente.", "app_Lenovo": "OpenCore EFI para Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia).", "navDisplays": "Telas", "navPipeline": "Como funciona", "navCompare": "Comparar", "heroBadge": "Primeiro escalador HiDPI fracionário 1:1 nativo para macOS", "heroTitle": "UI maior. Pixels nativos.<br/>Zero peso de GPU 2×.", "heroSub": "Skalea renderiza o macOS em HiDPI fracionário (1.125×–1.875×) diretamente nos pixels físicos da sua tela — 1080p, 2K 1440p, 3:2 3000×2000 ou ultrawide.", "ctaDownload": "Baixar Skalea", "ctaBtn": "Baixar última versão", "ctaRepo": "Ver no GitHub", "dispEyebrow": "Qualquer tela, pequena ou grande", "pipeEyebrow": "Por dentro", "cmpEyebrow": "Comparação", "featEyebrow": "Recursos"}, "nl": {"navPreview": "Voorbeeld", "navFeatures": "Functies", "navFaq": "FAQ", "navApps": "Meer apps", "navDownload": "Downloaden", "navDownloads": "Downloads", "navBuilds": "Builds", "navHardware": "Hardware", "eyebrowPreview": "Voorbeeld", "eyebrowFeatures": "Functies", "eyebrowFaq": "Veelgestelde vragen", "eyebrowApps": "Meer apps", "featTitle": "Strak, native en snel.", "faqTitle": "Veelgestelde vragen.", "appsTitle": "Meer apps van ConradZn.", "appsSub": "Lichte, native macOS-tools met focus op snelheid en eenvoud.", "ctaGithub": "Bekijk op GitHub", "ctaReleases": "Alle releases", "supportMe": "Steun mij", "dlThanks": "<strong>Bedankt voor het downloaden!</strong> Gratis en open-source voor macOS. Als het bevalt, kun je een kop koffie trakteren.", "ftReleases": "Releases", "ftLicense": "Licentie", "ftIssues": "Issues", "app_Skalea": "Echte 1:1 native fractionele HiDPI-scaler voor macOS (0 % upscaling).", "app_Aera": "0 ms trackpad sleep-release voor Mac en OpenCore.", "app_Glyph": "Wissel app-, map- en systeem-SSV-iconen in seconden.", "app_LenSMC": "Lenovo SMC kext & app voor temperaturen, 60 % batterijlimiet en Fn HUD.", "app_Moshi": "Snelle, lichte zwevende app-launcher voor macOS.", "app_Veil": "Verberg menubalk-iconen en maak de balk echt transparant.", "app_Lenovo": "OpenCore EFI voor Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia).", "navDisplays": "Schermen", "navPipeline": "Werking", "navCompare": "Vergelijk", "heroBadge": "Eerste native 1:1 fractionele HiDPI-scaler voor macOS", "heroTitle": "Grotere UI. Native pixels.<br/>Geen 2× GPU-last.", "heroSub": "Skalea rendert macOS op fractionele HiDPI-dichtheid (1.125×–1.875×) direct in de fysieke pixels van je scherm — 1080p, 2K 1440p, 3:2 3000×2000 of ultrawide.", "ctaDownload": "Download Skalea", "ctaBtn": "Download nieuwste versie", "ctaRepo": "Bekijk op GitHub", "dispEyebrow": "Elk scherm, groot of klein", "pipeEyebrow": "Onder de motorkap", "cmpEyebrow": "Vergelijking", "featEyebrow": "Functies"}, "sv": {"navPreview": "Förhandsvisning", "navFeatures": "Funktioner", "navFaq": "FAQ", "navApps": "Fler appar", "navDownload": "Ladda ner", "navDownloads": "Nedladdningar", "navBuilds": "Byggen", "navHardware": "Hårdvara", "eyebrowPreview": "Förhandsvisning", "eyebrowFeatures": "Funktioner", "eyebrowFaq": "Vanliga frågor", "eyebrowApps": "Fler appar", "featTitle": "Rent, inbyggt och snabbt.", "faqTitle": "Vanliga frågor.", "appsTitle": "Fler appar av ConradZn.", "appsSub": "Lätta, inbyggda macOS-verktyg skapade med fokus på snabbhet och enkelhet.", "ctaGithub": "Visa på GitHub", "ctaReleases": "Alla versioner", "supportMe": "Stöd mig", "dlThanks": "<strong>Tack för nedladdningen!</strong> Gratis och öppen källkod för macOS. Om du gillar den kan du bjuda på en kaffe.", "ftReleases": "Versioner", "ftLicense": "Licens", "ftIssues": "Ärenden", "app_Skalea": "Äkta 1:1 inbyggd fraktionell HiDPI-skalning för macOS (0 % uppskalning).", "app_Aera": "0 ms släpp vid styrplattedragning på Mac & OpenCore.", "app_Glyph": "Byt app-, mapp- och system-SSV-ikoner på sekunder.", "app_LenSMC": "Lenovo SMC kext & app för temperaturer, 60 % batterigräns och Fn HUD.", "app_Moshi": "Snabb, lätt flytande appstartare för macOS.", "app_Veil": "Dölj menyradikoner och gör menyraden helt transparent.", "app_Lenovo": "OpenCore EFI för Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia).", "navDisplays": "Skärmar", "navPipeline": "Hur det fungerar", "navCompare": "Jämför", "heroBadge": "Första inbyggda 1:1 fraktionella HiDPI-skalaren för macOS", "heroTitle": "Större UI. Inbyggda pixlar.<br/>Noll 2× GPU-skatt.", "heroSub": "Skalea renderar macOS med fraktionell HiDPI (1.125×–1.875×) direkt i skärmens fysiska pixlar — 1080p, 2K 1440p, 3:2 3000×2000 eller ultrawide.", "ctaDownload": "Ladda ner Skalea", "ctaBtn": "Ladda ner senaste", "ctaRepo": "Visa på GitHub", "dispEyebrow": "Varje panel, stor som liten", "pipeEyebrow": "Under huven", "cmpEyebrow": "Jämförelse", "featEyebrow": "Funktioner"}, "tr": {"navPreview": "Önizleme", "navFeatures": "Özellikler", "navFaq": "SSS", "navApps": "Diğer uygulamalar", "navDownload": "İndir", "navDownloads": "İndirmeler", "navBuilds": "Sürümler", "navHardware": "Donanım", "eyebrowPreview": "Önizleme", "eyebrowFeatures": "Özellikler", "eyebrowFaq": "Sık sorulan sorular", "eyebrowApps": "Diğer uygulamalar", "featTitle": "Temiz, yerel ve hızlı.", "faqTitle": "Sık sorulan sorular.", "appsTitle": "ConradZn’den diğer uygulamalar.", "appsSub": "Hız ve sadelik odaklı hafif, yerel macOS araçları.", "ctaGithub": "GitHub’da görüntüle", "ctaReleases": "Tüm sürümler", "supportMe": "Destek ol", "dlThanks": "<strong>İndirdiğiniz için teşekkürler!</strong> Ücretsiz ve açık kaynaklı. İşinize yaradıysa bir kahve ısmarlayabilirsiniz.", "ftReleases": "Sürümler", "ftLicense": "Lisans", "ftIssues": "Sorunlar", "app_Skalea": "macOS için gerçek 1:1 yerel kesirli HiDPI ölçekleyici (%0 yükseltme).", "app_Aera": "Mac ve OpenCore’da 0 ms izleme dörtgeni sürükleme bırakma.", "app_Glyph": "Uygulama, klasör ve sistem SSV simgelerini saniyeler içinde değiştirin.", "app_LenSMC": "Sıcaklık, %60 pil sınırı ve Fn HUD için Lenovo SMC kext ve uygulama.", "app_Moshi": "macOS için hızlı ve hafif yüzen uygulama başlatıcı.", "app_Veil": "Menü çubuğu simgelerini gizleyin ve çubuğu şeffaf yapın.", "app_Lenovo": "Lenovo IdeaPad S540-14IWL için OpenCore EFI (Tahoe & Sequoia).", "navDisplays": "Ekranlar", "navPipeline": "Nasıl çalışır", "navCompare": "Karşılaştır", "heroBadge": "macOS için ilk yerel 1:1 kesirli HiDPI ölçekleyici", "heroTitle": "Daha büyük arayüz. Yerel pikseller.<br/>Sıfır 2× GPU yükü.", "heroSub": "Skalea, macOS arayüzünü kesirli HiDPI (1.125×–1.875×) olarak doğrudan ekranınızın fiziksel piksellerine işler — 1080p, 2K 1440p, 3:2 3000×2000 veya ultrawide.", "ctaDownload": "Skalea’yı İndir", "ctaBtn": "Son Sürümü İndir", "ctaRepo": "GitHub’da Görüntüle", "dispEyebrow": "Büyük veya küçük her panel", "pipeEyebrow": "Kaputun altında", "cmpEyebrow": "Karşılaştırma", "featEyebrow": "Özellikler"}, "uk": {"navPreview": "Огляд", "navFeatures": "Функції", "navFaq": "FAQ", "navApps": "Інші додатки", "navDownload": "Завантажити", "navDownloads": "Завантаження", "navBuilds": "Збірки", "navHardware": "Залізо", "eyebrowPreview": "Огляд", "eyebrowFeatures": "Функції", "eyebrowFaq": "Часті запитання", "eyebrowApps": "Інші додатки", "featTitle": "Чисто, нативно і швидко.", "faqTitle": "Часті запитання.", "appsTitle": "Інші додатки від ConradZn.", "appsSub": "Легкі нативні утиліти для macOS з акцентом на швидкість і простоту.", "ctaGithub": "Переглянути на GitHub", "ctaReleases": "Усі релізи", "supportMe": "Підтримати", "dlThanks": "<strong>Дякуємо за завантаження!</strong> Безкоштовно й відкрито для macOS. Якщо корисно — пригостіть кавою.", "ftReleases": "Релізи", "ftLicense": "Ліцензія", "ftIssues": "Проблеми", "app_Skalea": "Справжній 1:1 нативний дробовий HiDPI-скейлер для macOS (0 % апскейлу).", "app_Aera": "0 мс відпускання перетягування трекпадом на Mac та OpenCore.", "app_Glyph": "Зміна іконок програм, папок і системних SSV-паків за секунди.", "app_LenSMC": "Lenovo SMC kext і додаток для температур, ліміту 60 % та Fn HUD.", "app_Moshi": "Швидкий легкий плаваючий лаунчер додатків для macOS.", "app_Veil": "Приховування іконок панелі меню та справжня прозора панель.", "app_Lenovo": "OpenCore EFI для Lenovo IdeaPad S540-14IWL (Tahoe & Sequoia).", "navDisplays": "Дисплеї", "navPipeline": "Як це працює", "navCompare": "Порівняння", "heroBadge": "Перший нативний 1:1 дробовий HiDPI-скейлер для macOS", "heroTitle": "Більший UI. Нативні пікселі.<br/>Нульове 2× навантаження GPU.", "heroSub": "Skalea рендерить macOS із дробовим HiDPI (1.125×–1.875×) напряму у фізичні пікселі дисплея — 1080p, 2K 1440p, 3:2 3000×2000 або ultrawide.", "ctaDownload": "Завантажити Skalea", "ctaBtn": "Завантажити останню версію", "ctaRepo": "На GitHub", "dispEyebrow": "Будь-який дисплей", "pipeEyebrow": "Під капотом", "cmpEyebrow": "Порівняння", "featEyebrow": "Функції"}, "ja": {"navPreview": "プレビュー", "navFeatures": "機能", "navFaq": "FAQ", "navApps": "他のアプリ", "navDownload": "ダウンロード", "navDownloads": "ダウンロード", "navBuilds": "ビルド", "navHardware": "ハードウェア", "eyebrowPreview": "プレビュー", "eyebrowFeatures": "機能", "eyebrowFaq": "よくある質問", "eyebrowApps": "他のアプリ", "featTitle": "クリーン、ネイティブ、高速。", "faqTitle": "よくある質問。", "appsTitle": "ConradZn の他のアプリ", "appsSub": "速さとシンプルさを追求した軽量のネイティブ macOS ユーティリティ。", "ctaGithub": "GitHub で見る", "ctaReleases": "すべてのリリース", "supportMe": "サポートする", "dlThanks": "<strong>ダウンロードありがとうございます！</strong> macOS 向けの無料・オープンソースツールです。気に入ったらコーヒーで応援できます。", "ftReleases": "リリース", "ftLicense": "ライセンス", "ftIssues": "Issue", "app_Skalea": "macOS 向けネイティブ 1:1 小数倍率 HiDPI スケーラー（2倍拡大なし）。", "app_Aera": "Mac・OpenCore のトラックパッドドラッグを 0 ms で解放。", "app_Glyph": "アプリ、フォルダ、システム SSV アイコンを数秒で変更。", "app_LenSMC": "温度管理・60% 充電制限・Fn HUD 対応の Lenovo SMC kext＆アプリ。", "app_Moshi": "高速で軽量なフローティング macOS アプリランチャー。", "app_Veil": "メニューバーアイコンの非表示と完全な透明メニューバー。", "app_Lenovo": "Lenovo IdeaPad S540-14IWL 用 OpenCore EFI（Tahoe & Sequoia）。", "navDisplays": "ディスプレイ", "navPipeline": "仕組み", "navCompare": "比較", "heroBadge": "macOS 初のネイティブ 1:1 小数倍率 HiDPI スケーラー", "heroTitle": "大きく見やすく。ネイティブ解像度。<br/>2× GPU 負荷ゼロ。", "heroSub": "Skalea は macOS を小数倍率 HiDPI（1.125×–1.875×）でパネルの実ピクセルへ直接描画します。1080p、2K 1440p、3:2 3000×2000、ウルトラワイド対応。", "ctaDownload": "Skalea をダウンロード", "ctaBtn": "最新リリースを入手", "ctaRepo": "GitHub で見る", "dispEyebrow": "あらゆるパネルに対応", "pipeEyebrow": "仕組み", "cmpEyebrow": "比較", "featEyebrow": "機能"}, "ko": {"navPreview": "미리보기", "navFeatures": "기능", "navFaq": "FAQ", "navApps": "더 많은 앱", "navDownload": "다운로드", "navDownloads": "다운로드", "navBuilds": "빌드", "navHardware": "하드웨어", "eyebrowPreview": "미리보기", "eyebrowFeatures": "기능", "eyebrowFaq": "자주 묻는 질문", "eyebrowApps": "더 많은 앱", "featTitle": "깔끔하고 네이티브하며 빠릅니다.", "faqTitle": "자주 묻는 질문.", "appsTitle": "ConradZn의 다른 앱", "appsSub": "속도와 간결함에 집중해 만든 가벼운 네이티브 macOS 유틸리티입니다.", "ctaGithub": "GitHub에서 보기", "ctaReleases": "모든 릴리스", "supportMe": "후원하기", "dlThanks": "<strong>다운로드해 주셔서 감사합니다!</strong> macOS를 위한 무료 오픈소스 앱입니다. 도움이 되었다면 커피 한 잔으로 응원해 주세요.", "ftReleases": "릴리스", "ftLicense": "라이선스", "ftIssues": "이슈", "app_Skalea": "macOS용 네이티브 1:1 소수점 HiDPI 스케일러 (업스케일링 0%).", "app_Aera": "Mac 및 OpenCore 트랙패드 드래그 0 ms 즉시 해제.", "app_Glyph": "앱, 폴더, 시스템 SSV 아이콘을 몇 초 만에 변경.", "app_LenSMC": "온도, 60% 배터리 제한, Fn HUD용 Lenovo SMC kext 및 앱.", "app_Moshi": "빠르고 가벼운 macOS 플로팅 앱 런처.", "app_Veil": "메뉴 막대 아이콘 숨기기 및 완전 투명 메뉴 막대.", "app_Lenovo": "Lenovo IdeaPad S540-14IWL용 OpenCore EFI (Tahoe & Sequoia).", "navDisplays": "디스플레이", "navPipeline": "작동 방식", "navCompare": "비교", "heroBadge": "macOS 최초의 네이티브 1:1 소수점 HiDPI 스케일러", "heroTitle": "더 큰 UI. 네이티브 픽셀.<br/>2× GPU 낭비 제로.", "heroSub": "Skalea는 1080p, 2K 1440p, 3:2 3000×2000, 울트라와이드 패널의 실제 물리 픽셀에 1.125×–1.875× HiDPI UI를 직접 렌더링합니다.", "ctaDownload": "Skalea 다운로드", "ctaBtn": "최신 릴리스 다운로드", "ctaRepo": "GitHub에서 보기", "dispEyebrow": "모든 패널 지원", "pipeEyebrow": "내부 구조", "cmpEyebrow": "비교", "featEyebrow": "기능"}, "zh": {"navPreview": "预览", "navFeatures": "功能", "navFaq": "常见问题", "navApps": "更多应用", "navDownload": "下载", "navDownloads": "下载", "navBuilds": "版本", "navHardware": "硬件", "eyebrowPreview": "预览", "eyebrowFeatures": "功能", "eyebrowFaq": "常见问题", "eyebrowApps": "更多应用", "featTitle": "简洁、原生、快速。", "faqTitle": "常见问题。", "appsTitle": "ConradZn 的更多应用", "appsSub": "同样注重速度与简洁的轻量级原生 macOS 工具。", "ctaGithub": "在 GitHub 查看", "ctaReleases": "所有版本", "supportMe": "支持作者", "dlThanks": "<strong>感谢下载！</strong> 免费开源的 macOS 工具。如果它让你的 Mac 更好用，欢迎请我喝杯咖啡。", "ftReleases": "版本", "ftLicense": "许可证", "ftIssues": "问题反馈", "app_Skalea": "真正的 macOS 原生 1:1 分数倍 HiDPI 缩放（零 2× 超采样）。", "app_Aera": "Mac 与 OpenCore 触控板 0 ms 拖放即时释放。", "app_Glyph": "几秒内替换应用、文件夹及系统 SSV 图标包。", "app_LenSMC": "联想温度、60% 电池保护与 Fn HUD 的 SMC 驱动及应用。", "app_Moshi": "快速轻量的 macOS 悬浮应用启动器。", "app_Veil": "勾选隐藏菜单栏图标并实现真正透明的菜单栏。", "app_Lenovo": "Lenovo IdeaPad S540-14IWL OpenCore EFI（Tahoe 与 Sequoia）。", "navDisplays": "显示器", "navPipeline": "原理", "navCompare": "对比", "heroBadge": "首个 macOS 原生 1:1 分数倍 HiDPI 缩放方案", "heroTitle": "更大界面。原生像素。<br/>零 2× GPU 开销。", "heroSub": "Skalea 将 macOS 以分数倍 HiDPI（1.125×–1.875×）直接渲染到屏幕真实物理像素 — 支持 1080p、2K 1440p、3:2 3000×2000 与带鱼屏。", "ctaDownload": "下载 Skalea", "ctaBtn": "下载最新版本", "ctaRepo": "在 GitHub 查看", "dispEyebrow": "适配各类屏幕", "pipeEyebrow": "底层原理", "cmpEyebrow": "方案对比", "featEyebrow": "功能特性"}};
+    Object.keys(EXTRA_I18N).forEach((code) => {
+      I18N[code] = Object.assign({}, I18N.en, I18N[code] || {}, EXTRA_I18N[code]);
+    });
 
-    function applyLang(next) {
-      lang = next;
+    const savedLang = localStorage.getItem("conradzn_lang");
+    let lang = (savedLang && I18N[savedLang]) ? savedLang : "en";
+
+    function applyLang(l) {
+      lang = I18N[l] ? l : "en";
+      localStorage.setItem("conradzn_lang", lang);
       document.documentElement.lang = lang;
-      document.getElementById("langCode").textContent = lang.toUpperCase();
       const dict = I18N[lang];
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         const key = el.getAttribute("data-i18n");
         if (dict[key] !== undefined) el.innerHTML = dict[key];
       });
+      document.getElementById("langCode").textContent = lang.toUpperCase();
+      document.querySelectorAll(".lang-item").forEach((b) => {
+        b.classList.toggle("active", b.dataset.setLang === lang);
+      });
       renderStage();
     }
-    document.getElementById("langBtn").addEventListener("click", () => applyLang(lang === "cs" ? "en" : "cs"));
+
+    const langBtn = document.getElementById("langBtn");
+    const langMenu = document.getElementById("langMenu");
+    langBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = langMenu.classList.toggle("open");
+      langBtn.setAttribute("aria-expanded", String(open));
+    });
+    document.querySelectorAll(".lang-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyLang(btn.dataset.setLang);
+        langMenu.classList.remove("open");
+        langBtn.setAttribute("aria-expanded", "false");
+      });
+    });
+    document.addEventListener("click", () => {
+      langMenu.classList.remove("open");
+      langBtn.setAttribute("aria-expanded", "false");
+    });
 
     // =========================================================================
     // 2. Interactive Live Scaling Stage (Multi-Panel + Live Scale)
@@ -1875,10 +2060,10 @@
       const savedPct = s <= 1.01 ? 0 : Math.round((1 - nativePx / hiPx) * 100);
 
       // Map physical scale (1.00..1.75) smoothly onto visual window scale (0.88..1.44)
-      const vis = 0.88 + (s - 1.0) * 0.74;
+      const vis = 0.88 + (s - 1.0) * 0.64;
       document.getElementById("desktopCanvas").style.setProperty("--ui-scale", vis.toFixed(3));
 
-      const sLabel = s === 1 ? "1.00×" : (s === 1.333 ? "1.33×" : (s === 1.429 ? "1.43×" : s.toFixed(2) + "×"));
+      const sLabel = s === 1 ? "1.00×" : (s === 1.333 ? "1.33×" : (s === 1.429 ? "1.43×" : (s === 1.875 ? "1.88×" : s.toFixed(2) + "×")));
       document.getElementById("stageScalePill").textContent = s <= 1.01
         ? (lang === "cs" ? "1.00× Nativní 1×" : "1.00× Native 1×")
         : `${sLabel} Native 1:1`;
