@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>The first and only native 1:1 fractional HiDPI Lilu kext in the Hackintosh community.</strong><br/>
-  Open-source kernel extension (`Skalea.kext`) enabling true 1:1 native framebuffer fractional scaling (1.125× – 1.75×) for any display (1080p, native 2K 1440p/1600p laptops, 27" QHD, Ultrawide) · Zero 2× supersampling iGPU waste · Companion PrismUI 3 Studio &amp; Menu Bar App (16 languages) · macOS 26 Tahoe (x86_64).
+  Open-source kernel extension (`Skalea.kext`) enabling true 1:1 native framebuffer fractional scaling (1.125× – 1.875×) for any display (1080p, native 2K 1440p/1600p laptops, 3:2 3000×2000 / 2160×1440 Huawei MateBook &amp; Surface panels, 27" QHD, Ultrawide, 4K) · Zero 2× supersampling iGPU waste · Companion PrismUI 3 Studio &amp; Menu Bar App (16 languages) · macOS 26 Tahoe (x86_64).
 </p>
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.36</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.37</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
   <a href="#known-issues">Known issues</a> ·
@@ -39,37 +39,38 @@ Classic macOS 2× HiDPI (and tools like **BetterDisplay** or **Crisp**) produces
 
 **Skalea** takes a fundamentally different approach — for **smaller and larger displays alike**:
 
-- **True 1:1 Native Pixel Rendering** — macOS renders text, vectors, and UI natively at fractional density (`1.125×` to `1.75×`) straight into your panel's **exact native physical pixels** (`1920×1080`, `1920×1200`, `2560×1440`, `2560×1600`, `3440×1440`, and more — `100%` native 1:1 pixels, `0%` 2× supersampling overhead, Pipe Scaler **OFF**).
+- **True 1:1 Native Pixel Rendering** — macOS renders text, vectors, and UI natively at fractional density (`1.125×` to `1.875×`) straight into your panel's **exact native physical pixels** (`1920×1080`, `1920×1200`, `2160×1440`, `2560×1440`, `2560×1600`, `2880×1800`, `3000×2000`, `3440×1440`, `3840×2160`, and more — `100%` native 1:1 pixels, `0%` 2× supersampling overhead, Pipe Scaler **OFF**).
 - **Up to 68% Fewer GPU Pixels vs BetterDisplay / Crisp / 2× HiDPI** — Ideal for Intel UHD / Iris iGPUs (`UHD 620`, `UHD 630`, `Iris Plus`) on both Full HD and native 2K laptops or desktop monitors.
 - **Full Compositor & AppKit Compatibility** — Full native support across `WindowServer`, `Metal`, `QuartzCore` (Liquid Glass, Dock, Control Center, backdrop blur, Genie minimize), `CoreDisplay`, `CoreGraphics`, `AppKit` AutoLayout, and Chromium/Electron apps (Chrome, VS Code, Electron).
-- **Universal Panel Auto-Detection (`Skalea.app`)** — Automatically detects your Mac/Hackintosh model and physical panel resolution (`1080p`, `1200p`, `1440p`, `1600p`, `21:9`, `4K`), activates matching native fractional presets, includes a **10-second confirmation popup with automatic revert**, and displays live kext & iGPU telemetry in the Menu Bar popover and Studio window.
+- **Universal Panel Auto-Detection (`Skalea.app`)** — Automatically detects your Mac/Hackintosh model and physical panel resolution (`1080p`, `1200p`, `1440p`, `1600p`, `3:2 3000×2000` / `2160×1440`, `2.8K`, `21:9`, `4K`), activates matching native fractional presets, includes a **10-second confirmation popup with automatic revert**, and displays live kext & iGPU telemetry in the Menu Bar popover and Studio window.
 - **Built-in safeguards** — Shared-cache page wiring with clean shutdown release (no separate `SharedCacheWire.kext` required), a Tahoe version check, per-page byte checks, and an instant `-skaleaoff` kill-switch.
 
 ---
 
 ## Supported Modes
 
-Skalea dynamically injects **8 native-framebuffer fractional HiDPI modes** derived from your panel's physical native `1×` resolution:
+Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** derived from your panel's physical native `1×` resolution:
 
-| Scale Factor | On `1920×1080` Panel | Framebuffer Pixels | Savings vs Classic 2× HiDPI |
+| Scale Factor | On `1920×1080` Panel | On `3000×2000` (3:2) Panel | Savings vs Classic 2× HiDPI |
 | :---: | :---: | :---: | :---: |
-| **`1.00×`** | `1920×1080` *(Native 1×)* | `1920×1080` (1:1) | — |
-| **`1.125×`** | `1707×960` | `1920×1080` (1:1) | **~68% fewer pixels** |
-| **`1.20×`** | `1600×900` | `1920×1080` (1:1) | **~64% fewer pixels** |
-| **`1.25×`** | `1536×864` | `1920×1080` (1:1) | **~61% fewer pixels** |
-| **`1.333×`** | `1440×810` | `1920×1080` (1:1) | **~56% fewer pixels** |
-| **`1.429×`** | `1344×756` | `1920×1080` (1:1) | **~49% fewer pixels** |
-| **`1.50×`** | `1280×720` | `1920×1080` (1:1) | **~44% fewer pixels** |
-| **`1.60×`** | `1200×675` | `1920×1080` (1:1) | **~36% fewer pixels** |
-| **`1.75×`** | `1097×617` | `1920×1080` (1:1) | **~23% fewer pixels** |
+| **`1.00×`** | `1920×1080` *(Native 1×)* | `3000×2000` *(Native 1×)* | — |
+| **`1.125×`** | `1707×960` | `2667×1778` | **~68% fewer pixels** |
+| **`1.20×`** | `1600×900` | `2500×1667` | **~64% fewer pixels** |
+| **`1.25×`** | `1536×864` | `2400×1600` | **~61% fewer pixels** |
+| **`1.333×`** | `1440×810` | `2250×1500` | **~56% fewer pixels** |
+| **`1.429×`** | `1344×756` | `2100×1400` | **~49% fewer pixels** |
+| **`1.50×`** | `1280×720` | `2000×1333` | **~44% fewer pixels** |
+| **`1.60×`** | `1200×675` | `1875×1250` | **~36% fewer pixels** |
+| **`1.75×`** | `1097×617` | `1714×1143` | **~23% fewer pixels** |
+| **`1.875×`** | `1024×576` | `1600×1067` | **~12% fewer pixels** |
 
-> Also scales automatically on `1920×1200`, `2560×1440`, `2560×1600`, `3440×1440`, and `3840×2160` displays.
+> Also scales automatically on `1920×1200`, `2160×1440`, `2560×1440`, `2560×1600`, `2880×1800`, `3440×1440`, and `3840×2160` displays.
 
 ---
 
 ## Requirements
 
-- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.36 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The pixel alignment and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
+- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.37 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The pixel alignment, Spotlight, and Finder inline-rename fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
 - **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
 - **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
 
@@ -98,9 +99,10 @@ ioreg -rn Skalea | grep Skalea_
 
 Example on macOS 26.7.5 (the build number and patch count can vary):
 ```text
-"Skalea_Version" = "1.0.36"
+"Skalea_Version" = "1.0.37"
 "Skalea_Status" = "active"
 "Skalea_Build" = "25G450"
+"Skalea_CrackAlign" = "patched"
 "Skalea_PatchedPages" = 30
 ```
 
@@ -160,6 +162,7 @@ The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to
 | v1.0.34 (test) | Improved battery percentage sharpness and removed the remaining blue line on the wallpaper download indicator. |
 | v1.0.35 (test) | Corrected Spotlight clipping when starting at 1.25×. Switching scales could still clip the icon. |
 | [v1.0.36](https://github.com/ConradZn/Skalea/releases/tag/v1.0.36) | Fixed Spotlight clipping after switching to 1.25×. |
+| [v1.0.37](https://github.com/ConradZn/Skalea/releases/tag/v1.0.37) | Fixed Finder crash (stack overflow) when renaming files/folders at fractional scales. Eliminated `vn_getpath()` cache thrashing across split dyld shared-cache subfiles and app binaries, and raised the wired-chunk table from 32 to 64 so all patched chunks stay wired under memory pressure. Added `1.875×` mode plus dedicated `3000×2000` (3:2 Huawei MateBook / Surface), `2160×1440`, and `2880×1800` panel profiles in `Skalea.app`. |
 
 ---
 

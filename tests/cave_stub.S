@@ -41,9 +41,9 @@ L_found:
     testq   %r9, %r9
     je      L_done
 
-    /* Append 8 fractional native-pixel HiDPI modes starting at modes[r15d] */
+    /* Append 9 fractional native-pixel HiDPI modes starting at modes[r15d] */
     leaq    L_scales(%rip), %r10
-    movl    $8, %r8d
+    movl    $9, %r8d
 L_inject:
     movslq  %r15d, %rdx
     imulq   $0x68, %rdx, %rdx
@@ -96,4 +96,5 @@ L_scales:
     .long   0x3fc00000  /* 1.500f      -> 1280x720  @ 1920x1080 */
     .long   0x3fcccccc  /* 1.600f -1u  -> 1200x675  @ 1920x1080 (ceil <= 1920x1080) */
     .long   0x3fe00000  /* 1.750f      -> 1097x617  @ 1920x1080 */
+    .long   0x3ff00000  /* 1.875f      -> 1024x576  @ 1920x1080, 1600x1067 @ 3000x2000 */
 _skalea_cave_end:

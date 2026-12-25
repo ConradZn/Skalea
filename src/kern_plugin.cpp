@@ -291,10 +291,10 @@ static constexpr uint8_t kCaveAnchor[78] = {
 	0x74, 0x68, 0x22, 0x64, 0x22, 0x68, 0x65, 0x69, 0x67, 0x68, 0x74, 0x22, 0x64, 0x7d
 };
 
-// Unit-tested 220-byte x86-64 injector stub (see tests/cave_stub.S & tests/test_cave.c)
-// Appends 8 native-pixel fractional HiDPI modes cloned from the panel's native 1x mode:
-//   1.125x, 1.20x, 1.25x, 1.333x, 1.429x, 1.50x, 1.60x, 1.75x
-static constexpr uint8_t kCaveCode[220] = {
+// Unit-tested 224-byte x86-64 injector stub (see tests/cave_stub.S & tests/test_cave.c)
+// Appends 9 native-pixel fractional HiDPI modes cloned from the panel's native 1x mode:
+//   1.125x, 1.20x, 1.25x, 1.333x, 1.429x, 1.50x, 1.60x, 1.75x, 1.875x
+static constexpr uint8_t kCaveCode[224] = {
 	0x53, 0x52, 0x56, 0x57, 0x41, 0x50, 0x41, 0x51, 0x41, 0x52, 0x44, 0x8b,
 	0x85, 0x04, 0xfe, 0xff, 0xff, 0x45, 0x85, 0xc0, 0x0f, 0x8e, 0x87, 0x00,
 	0x00, 0x00, 0x48, 0x89, 0xcb, 0x4d, 0x31, 0xc9, 0x4d, 0x31, 0xd2, 0x44,
@@ -302,7 +302,7 @@ static constexpr uint8_t kCaveCode[220] = {
 	0x85, 0xd2, 0x4c, 0x0f, 0x44, 0xd3, 0xf7, 0x43, 0x14, 0x00, 0x00, 0x00,
 	0x02, 0x74, 0x05, 0x49, 0x89, 0xd9, 0xeb, 0x0b, 0x48, 0x83, 0xc3, 0x68,
 	0xff, 0xca, 0x75, 0xda, 0x4d, 0x89, 0xd1, 0x4d, 0x85, 0xc9, 0x74, 0x4d,
-	0x4c, 0x8d, 0x15, 0x61, 0x00, 0x00, 0x00, 0x41, 0xb8, 0x08, 0x00, 0x00,
+	0x4c, 0x8d, 0x15, 0x61, 0x00, 0x00, 0x00, 0x41, 0xb8, 0x09, 0x00, 0x00,
 	0x00, 0x49, 0x63, 0xd7, 0x48, 0x6b, 0xd2, 0x68, 0x48, 0x8d, 0x3c, 0x11,
 	0x4c, 0x89, 0xce, 0x48, 0x89, 0xfb, 0x51, 0xb9, 0x68, 0x00, 0x00, 0x00,
 	0xfc, 0xf3, 0xa4, 0x59, 0x8b, 0x53, 0x14, 0x81, 0xe2, 0xfb, 0xff, 0xff,
@@ -313,8 +313,9 @@ static constexpr uint8_t kCaveCode[220] = {
 	0xb8, 0x84, 0x01, 0x00, 0x00, 0xc3, 0x66, 0x90, 0x00, 0x00, 0x90, 0x3f,
 	0x99, 0x99, 0x99, 0x3f, 0x00, 0x00, 0xa0, 0x3f, 0xaa, 0xaa, 0xaa, 0x3f,
 	0x6d, 0xdb, 0xb6, 0x3f, 0x00, 0x00, 0xc0, 0x3f, 0xcc, 0xcc, 0xcc, 0x3f,
-	0x00, 0x00, 0xe0, 0x3f
+	0x00, 0x00, 0xe0, 0x3f, 0x00, 0x00, 0xf0, 0x3f
 };
+static_assert(kCaveCodeOff + sizeof(kCaveCode) <= 0xf20, "cave code fits before ext");
 
 // CoreDisplay __TEXT tail cave extension at +0xf20..+0xfba (155 bytes, 16-byte aligned).
 // Companion helpers for Page V (CoreDisplay::CGRegionCreateByScalingRegion) replacing
@@ -1024,6 +1025,37 @@ static constexpr uint8_t kAkViewPtIntegPatch[19] = {
 	0x41, 0x00, 0xe9, 0xad, 0x90, 0x23, 0x01
 };
 
+// Page Y (0x0a8000, macOS 26.7.5 / Build 25G450):
+//   -[NSView _crackPoint:] (+0x47f, +0x4f0) and -[NSView _crackRect:] (+0x828, +0x90c).
+//   Redirect convert{Point,Rect}{To,From}Backing: selref loads to
+//   _convert{Point,Rect}{To,From}IntegralizationSpace: (1.0 pt grid, identical ABI) so
+//   NSClipView frame/bounds cracking agrees with Page Z5 backingAlignedRect:options:
+//   and prevents infinite sizeToFit recursion (stack overflow) during Finder inline rename.
+static constexpr size_t kAkCrackPtToOff    = 0x47f;
+static constexpr size_t kAkCrackPtFromOff  = 0x4f0;
+static constexpr size_t kAkCrackRectToOff  = 0x828;
+static constexpr size_t kAkCrackRectFromOff = 0x90c;
+static constexpr uint8_t kAkCrackPtToPat[16] = {
+	0x48, 0x8b, 0x35, 0x0a, 0x7b, 0xab, 0x39, 0xf2,
+	0x0f, 0x10, 0x02, 0xf2, 0x0f, 0x10, 0x4a, 0x08
+};
+static constexpr uint8_t kAkCrackPtFromPat[16] = {
+	0x48, 0x8b, 0x35, 0xa1, 0x7a, 0xab, 0x39, 0x66,
+	0x0f, 0x28, 0xc8, 0x66, 0x0f, 0x15, 0xc8, 0x48
+};
+static constexpr uint8_t kAkCrackRectToPat[16] = {
+	0x48, 0x8b, 0x15, 0x09, 0x6a, 0xab, 0x39, 0x41,
+	0x0f, 0x10, 0x06, 0x41, 0x0f, 0x10, 0x4e, 0x10
+};
+static constexpr uint8_t kAkCrackRectFromPat[16] = {
+	0x48, 0x8b, 0x15, 0x2d, 0x69, 0xab, 0x39, 0x66,
+	0x0f, 0x28, 0x45, 0xa0, 0x66, 0x0f, 0x28, 0x4d
+};
+static constexpr uint8_t kAkCrackPtToDisp[4]    = {0xba, 0xf9, 0xac, 0x39};
+static constexpr uint8_t kAkCrackPtFromDisp[4]  = {0x69, 0xf8, 0xac, 0x39};
+static constexpr uint8_t kAkCrackRectToDisp[4]  = {0x79, 0xf4, 0xac, 0x39};
+static constexpr uint8_t kAkCrackRectFromDisp[4] = {0xd5, 0xf3, 0xac, 0x39};
+
 // AppKit __TEXT offsets (Build 25G429):
 //   Pages Z1 (0x088000: -[NSWindow _setFrameCommon:display:fromServer:]) and
 //   Z2 (0x050000: -[NSWindow _initContent:styleMask:backing:defer:contentView:])
@@ -1480,10 +1512,11 @@ void SkaleaPlugin::init() {
 	betaOverride = checkKernelArgument("-skaleabeta");
 	wireLock = IOLockAlloc();
 	queueLock = IOSimpleLockAlloc();
-	if (wireLock && queueLock) {
+	vnodeCacheLock = IOSimpleLockAlloc();
+	if (wireLock && queueLock && vnodeCacheLock) {
 		wireCall = thread_call_allocate(wireThreadCall, this);
 	}
-	if (!wireLock || !queueLock || !wireCall) {
+	if (!wireLock || !queueLock || !vnodeCacheLock || !wireCall) {
 		SYSLOG("skalea", "failed to allocate locks or wiring thread_call");
 		return;
 	}
@@ -1597,10 +1630,11 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_PocketDepth", patchedPocketDepth ? "patched" : "inactive");
 	svc->setProperty("Skalea_LiveResize", patchedLiveResize ? "patched" : "inactive");
 	svc->setProperty("Skalea_FinderDrag", patchedFinderDrag ? "patched" : "inactive");
+	svc->setProperty("Skalea_CrackAlign", patchedCrackAlign ? "patched" : "inactive");
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
 	svc->setProperty("Skalea_PatchedMask", patchedMask, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
-	svc->setProperty("Skalea_Scales", "1.125,1.20,1.25,1.333,1.429,1.50,1.60,1.75");
+	svc->setProperty("Skalea_Scales", "1.125,1.20,1.25,1.333,1.429,1.50,1.60,1.75,1.875");
 }
 
 void SkaleaPlugin::onPatcherLoad(KernelPatcher &patcher) {
@@ -1699,21 +1733,53 @@ bool SkaleaPlugin::isSharedCacheVnode(vnode_t vp) {
 	if (!vp)
 		return false;
 
-	uint32_t vid = vnode_vid(vp);
-	if (cachedScVnode == vp && cachedScVid == vid)
-		return true;
+	const uint32_t vid = vnode_vid(vp);
+	const size_t negIdx = (reinterpret_cast<uintptr_t>(vp) >> 6) & (NonScVnodeCacheSize - 1);
+
+	if (vnodeCacheLock) {
+		IOSimpleLockLock(vnodeCacheLock);
+		for (size_t i = 0; i < scVnodeCount; ++i) {
+			if (scVnodes[i].vp == vp && scVnodes[i].vid == vid) {
+				IOSimpleLockUnlock(vnodeCacheLock);
+				return true;
+			}
+		}
+		if (nonScVnodes[negIdx].vp == vp && nonScVnodes[negIdx].vid == vid) {
+			IOSimpleLockUnlock(vnodeCacheLock);
+			return false;
+		}
+		IOSimpleLockUnlock(vnodeCacheLock);
+	}
 
 	char path[256];
 	int len = static_cast<int>(sizeof(path));
 	if (vn_getpath(vp, path, &len) != 0)
 		return false;
 
-	if (UserPatcher::matchSharedCachePath(path)) {
-		cachedScVnode = vp;
-		cachedScVid = vid;
-		return true;
+	const bool matched = UserPatcher::matchSharedCachePath(path);
+	if (vnodeCacheLock) {
+		IOSimpleLockLock(vnodeCacheLock);
+		if (matched) {
+			bool present = false;
+			for (size_t i = 0; i < scVnodeCount; ++i) {
+				if (scVnodes[i].vp == vp && scVnodes[i].vid == vid) {
+					present = true;
+					break;
+				}
+			}
+			if (!present) {
+				if (scVnodeCount < ScVnodeCacheSize) {
+					scVnodes[scVnodeCount++] = {vp, vid};
+				} else {
+					scVnodes[0] = {vp, vid};
+				}
+			}
+		} else {
+			nonScVnodes[negIdx] = {vp, vid};
+		}
+		IOSimpleLockUnlock(vnodeCacheLock);
 	}
-	return false;
+	return matched;
 }
 
 void SkaleaPlugin::enqueueWireChunk(vnode_t vp, uint64_t pageOffset) {
@@ -1723,6 +1789,7 @@ void SkaleaPlugin::enqueueWireChunk(vnode_t vp, uint64_t pageOffset) {
 	uint64_t chunkOff = pageOffset & ~(ChunkSize - 1ULL);
 	uint32_t vid = vnode_vid(vp);
 	bool added = false;
+	bool overflow = false;
 
 	IOSimpleLockLock(queueLock);
 	bool exists = false;
@@ -1732,19 +1799,25 @@ void SkaleaPlugin::enqueueWireChunk(vnode_t vp, uint64_t pageOffset) {
 			break;
 		}
 	}
-	if (!exists && chunkCount < MaxWiredChunks) {
-		auto &c = chunks[chunkCount++];
-		c.vp = vp;
-		c.vid = vid;
-		c.offset = chunkOff;
-		c.state = ChunkPending;
-		c.attempts = 0;
-		c.upl = nullptr;
-		added = true;
+	if (!exists) {
+		if (chunkCount < MaxWiredChunks) {
+			auto &c = chunks[chunkCount++];
+			c.vp = vp;
+			c.vid = vid;
+			c.offset = chunkOff;
+			c.state = ChunkPending;
+			c.attempts = 0;
+			c.upl = nullptr;
+			added = true;
+		} else {
+			overflow = true;
+		}
 	}
 	IOSimpleLockUnlock(queueLock);
 
-	if (added || wireCall) {
+	if (overflow) {
+		SYSLOG("skalea", "wired chunk table full (%zu); chunk 0x%llx not wired", MaxWiredChunks, chunkOff);
+	} else if (added) {
 		thread_call_enter(wireCall);
 	}
 }
@@ -1866,6 +1939,7 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
         if (validated && *validated && tainted && !*tainted && nx && !*nx &&
             fixZenButtons(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
             skaleaPlugin.patchedZenButtons = true;
+            skaleaPlugin.enqueueWireChunk(vp, pageOffset);
             return;
         }
 		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
@@ -2181,11 +2255,24 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 	}
 
 	// Page Y: AppKit::-[NSView _nsib_usesPointIntegralizationForLayout] (return YES + NSWindow._frame tail)
+	//         + -[NSView _crackPoint:] / -[NSView _crackRect:] 1.0 pt integralization alignment (25G450)
 	if (memcmp(page + kAkViewPtIntegPatOff, kAkViewPtIntegPat, sizeof(kAkViewPtIntegPat)) == 0) {
 		memcpy(page + kAkViewPtIntegPatchOff, kAkViewPtIntegPatch, sizeof(kAkViewPtIntegPatch));
 		skaleaPlugin.patchedAkViewPtInteg = true;
 		modified = true;
 		DBGLOG("skalea", "patched AppKit NSView _nsib_usesPointIntegralizationForLayout at page 0x%llx", pageOffset);
+		if (strcmp(skaleaPlugin.matchedBuild, kTahoe2675) == 0 &&
+		    memcmp(page + kAkCrackPtToOff, kAkCrackPtToPat, sizeof(kAkCrackPtToPat)) == 0 &&
+		    memcmp(page + kAkCrackPtFromOff, kAkCrackPtFromPat, sizeof(kAkCrackPtFromPat)) == 0 &&
+		    memcmp(page + kAkCrackRectToOff, kAkCrackRectToPat, sizeof(kAkCrackRectToPat)) == 0 &&
+		    memcmp(page + kAkCrackRectFromOff, kAkCrackRectFromPat, sizeof(kAkCrackRectFromPat)) == 0) {
+			memcpy(page + kAkCrackPtToOff + 3, kAkCrackPtToDisp, sizeof(kAkCrackPtToDisp));
+			memcpy(page + kAkCrackPtFromOff + 3, kAkCrackPtFromDisp, sizeof(kAkCrackPtFromDisp));
+			memcpy(page + kAkCrackRectToOff + 3, kAkCrackRectToDisp, sizeof(kAkCrackRectToDisp));
+			memcpy(page + kAkCrackRectFromOff + 3, kAkCrackRectFromDisp, sizeof(kAkCrackRectFromDisp));
+			skaleaPlugin.patchedCrackAlign = true;
+			DBGLOG("skalea", "patched AppKit NSView _crackPoint/_crackRect alignment at page 0x%llx", pageOffset);
+		}
 	}
 
 	// Page Z1: AppKit::-[NSWindow _setFrameCommon:display:fromServer:] (snap window dims for round==ceil)
