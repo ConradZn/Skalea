@@ -162,7 +162,7 @@ The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to
 | v1.0.34 (test) | Improved battery percentage sharpness and removed the remaining blue line on the wallpaper download indicator. |
 | v1.0.35 (test) | Corrected Spotlight clipping when starting at 1.25×. Switching scales could still clip the icon. |
 | [v1.0.36](https://github.com/ConradZn/Skalea/releases/tag/v1.0.36) | Fixed Spotlight clipping after switching to 1.25×. |
-| [v1.0.37](https://github.com/ConradZn/Skalea/releases/tag/v1.0.37) | Fixed Finder crash (stack overflow) when renaming files/folders at fractional scales. Eliminated `vn_getpath()` cache thrashing across split dyld shared-cache subfiles and app binaries, and raised the wired-chunk table from 32 to 64 so all patched chunks stay wired under memory pressure. Added `1.875×` mode plus dedicated `3000×2000` (3:2 Huawei MateBook / Surface), `2160×1440`, and `2880×1800` panel profiles in `Skalea.app`. |
+| [v1.0.37](https://github.com/ConradZn/Skalea/releases/tag/v1.0.37) | Fixed Finder crash (stack overflow) when renaming files/folders at fractional scales and fixed Finder/Zen Browser failing to relaunch with `SIGKILL (Code Signature Invalid)` after being quit. Eliminated `vn_getpath()` cache thrashing across split dyld shared-cache subfiles and app binaries, and raised the wired-chunk table from 32 to 64. Added `1.875×` mode plus dedicated `3000×2000` (3:2 Huawei MateBook / Surface), `2160×1440`, and `2880×1800` panel profiles in `Skalea.app`. |
 
 ---
 
