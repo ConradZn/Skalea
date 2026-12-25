@@ -56,10 +56,13 @@ private:
 
 	static void onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset,
 	                             const void *data, int *validated, int *tainted, int *nx);
+	static int onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffset,
+	                             const void *data, size_t size, unsigned *tainted);
 	static void onSystemShutdown(uint32_t messageType, uint32_t reason);
 	static void wireThreadCall(thread_call_param_t param0, thread_call_param_t param1);
 
 	using CsValidatePageFn = void (*)(vnode_t, void *, uint64_t, const void *, int *, int *, int *);
+	using CsValidateRangeFn = int (*)(vnode_t, void *, uint64_t, const void *, size_t, unsigned *);
 	using ShutdownFn = void (*)(uint32_t, uint32_t);
 	using UbcGetObjectFn = void *(*)(vnode_t, int);
 	using VmObjectIoplRequestFn = int (*)(void *object, uint64_t offset, uint32_t size,
@@ -67,6 +70,7 @@ private:
 	                                      uint32_t cntrlFlags, int tag);
 
 	mach_vm_address_t orgCsValidatePage {0};
+	mach_vm_address_t orgCsValidateRange {0};
 	mach_vm_address_t orgSystemShutdown {0};
 	const char *osVersionPtr {nullptr};
 	UbcGetObjectFn ubcGetObject {nullptr};
