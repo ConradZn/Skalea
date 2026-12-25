@@ -201,6 +201,23 @@ static_assert(0xe27 + sizeof(kFinderDragOrig) == 0xf34, "Finder drag signature e
 static constexpr uint8_t kFinderNop5[5] = { 0x90, 0x90, 0x90, 0x90, 0x90 };
 static constexpr uint8_t kFinderNoWindow[3] = { 0x45, 0x31, 0xc0 }; // xor r8d, r8d
 
+// Finder 1828.6.1 x86_64 (+0x239237..+0x239266, universal file offset 0x4000 + 0x239000):
+// After confirming every scale in neededScales already has a non-placeholder thumbnail in
+// Finder's cache (keyed by uint8_t intScale = max(1, (int)scale)), Finder subtracts
+// cachedScales ({1.0}) from neededScales ({1.333...}). Because double 1.0 != 1.333...,
+// neededScales stays non-empty and re-queues thumbnail extraction in an infinite CPU loop.
+// Change jne 0x10023916f (0f 85 12 ff ff ff) at +0x257 -> jmp 0x10023916f; nop.
+static constexpr uint8_t kFinderThumbOrig[48] = {
+	0x48, 0x83, 0x7d, 0xb8, 0x00, 0x41, 0x0f, 0x94,
+	0xc6, 0x48, 0x8d, 0x7d, 0x80, 0x48, 0x8b, 0x77,
+	0x08, 0xe8, 0xeb, 0xba, 0xdc, 0xff, 0x44, 0x0a,
+	0x75, 0xd7, 0xb3, 0x01, 0x41, 0xf6, 0xc6, 0x01,
+	0x0f, 0x85, 0x12, 0xff, 0xff, 0xff, 0x45, 0x89,
+	0xfc, 0x31, 0xc0, 0x4c, 0x8b, 0x75, 0xc8, 0x4c,
+};
+static_assert(0x237 + sizeof(kFinderThumbOrig) == 0x267, "Finder thumb loop signature extent");
+static constexpr uint8_t kFinderThumbJmp[6] = { 0xe9, 0x13, 0xff, 0xff, 0xff, 0x90 };
+
 static bool isPatchedZenButtons(const uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
 	if ((offset != 0x12fe000ULL && offset != 0x12ff000ULL) || !hasKnownLayout(build))
 		return false;
@@ -246,6 +263,21 @@ static bool isPatchedFinderDrag(const uint8_t *page, uint64_t offset, const char
 		       strcmp(path, "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder") == 0;
 	}
 	return false;
+}
+
+static bool isPatchedFinderThumb(const uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
+	if (offset != 0x4000ULL + 0x239000ULL || !hasKnownLayout(build))
+		return false;
+	constexpr size_t pOff = 0x257 - 0x237;
+	if (memcmp(page + 0x237, kFinderThumbOrig, pOff) != 0 ||
+	    memcmp(page + 0x257, kFinderThumbJmp, sizeof(kFinderThumbJmp)) != 0 ||
+	    memcmp(page + 0x257 + sizeof(kFinderThumbJmp), kFinderThumbOrig + pOff + sizeof(kFinderThumbJmp),
+	           sizeof(kFinderThumbOrig) - pOff - sizeof(kFinderThumbJmp)) != 0)
+		return false;
+	char path[256];
+	int len = sizeof(path);
+	return vn_getpath(vp, path, &len) == 0 &&
+	       strcmp(path, "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder") == 0;
 }
 
 static bool fixZenButtons(uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
@@ -301,6 +333,19 @@ static bool fixFinderDrag(uint8_t *page, uint64_t offset, const char *build, vno
 
 	// Finder +0x4aeef5. Pass windowNumber:0 without changing the screen point.
 	memcpy(page + 0xef5, kFinderNoWindow, sizeof(kFinderNoWindow));
+	return true;
+}
+
+static bool fixFinderThumb(uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
+	if (offset != 0x4000ULL + 0x239000ULL || !hasKnownLayout(build))
+		return false;
+	char path[256];
+	int len = sizeof(path);
+	if (memcmp(page + 0x237, kFinderThumbOrig, sizeof(kFinderThumbOrig)) != 0 ||
+	    vn_getpath(vp, path, &len) != 0 ||
+	    strcmp(path, "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder") != 0)
+		return false;
+	memcpy(page + 0x257, kFinderThumbJmp, sizeof(kFinderThumbJmp));
 	return true;
 }
 
@@ -1074,7 +1119,7 @@ static constexpr uint8_t kAkViewPtIntegPatch[19] = {
 	0x41, 0x00, 0xe9, 0xad, 0x90, 0x23, 0x01
 };
 
-// Page Y (0x0a8000, macOS 26.7.5 / Build 25G450):
+// Page Y (0x0a8000, macOS 26.7.4 / 26.7.5 — Builds 25G429 & 25G450):
 //   -[NSView _crackPoint:] (+0x47f, +0x4f0) and -[NSView _crackRect:] (+0x828, +0x90c).
 //   Redirect convert{Point,Rect}{To,From}Backing: selref loads to
 //   _convert{Point,Rect}{To,From}IntegralizationSpace: (1.0 pt grid, identical ABI) so
@@ -1698,6 +1743,7 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_PocketDepth", patchedPocketDepth ? "patched" : "inactive");
 	svc->setProperty("Skalea_LiveResize", patchedLiveResize ? "patched" : "inactive");
 	svc->setProperty("Skalea_FinderDrag", patchedFinderDrag ? "patched" : "inactive");
+	svc->setProperty("Skalea_FinderThumb", patchedFinderThumb ? "patched" : "inactive");
 	svc->setProperty("Skalea_CrackAlign", patchedCrackAlign ? "patched" : "inactive");
 	svc->setProperty("Skalea_ThumbScale", patchedQlThumbScale ? "patched" : "inactive");
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
@@ -2011,7 +2057,8 @@ static inline bool isStandalonePatchRange(uint64_t start, size_t size) {
 	const uint64_t end = start + size;
 	if (end < start)
 		return false;
-	return (start <= 0x4b2000ULL && end >= 0x4b3000ULL) ||
+	return (start <= 0x23d000ULL && end >= 0x23e000ULL) ||
+	       (start <= 0x4b2000ULL && end >= 0x4b3000ULL) ||
 	       (start <= 0x6af000ULL && end >= 0x6b0000ULL) ||
 	       (start <= 0x12fe000ULL && end >= 0x12ff000ULL) ||
 	       (start <= 0x12ff000ULL && end >= 0x1300000ULL);
@@ -2025,6 +2072,8 @@ int SkaleaPlugin::onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffse
 			const auto *roPage = static_cast<const uint8_t *>(data);
 			if ((skaleaPlugin.patchedFinderDrag &&
 			     isPatchedFinderDrag(roPage, rangeOffset, skaleaPlugin.matchedBuild, vp)) ||
+			    (skaleaPlugin.patchedFinderThumb &&
+			     isPatchedFinderThumb(roPage, rangeOffset, skaleaPlugin.matchedBuild, vp)) ||
 			    (skaleaPlugin.patchedZenButtons &&
 			     isPatchedZenButtons(roPage, rangeOffset, skaleaPlugin.matchedBuild, vp))) {
 				if (tainted) *tainted = 0;
@@ -2038,7 +2087,10 @@ int SkaleaPlugin::onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffse
 			auto *base = const_cast<uint8_t *>(static_cast<const uint8_t *>(data));
 			for (size_t off = 0; off + 0x1000ULL <= size; off += 0x1000ULL) {
 				const uint64_t pgOff = rangeOffset + off;
-				if (pgOff == 0x4b2000ULL || pgOff == 0x6af000ULL) {
+				if (pgOff == 0x23d000ULL) {
+					if (fixFinderThumb(base + off, pgOff, skaleaPlugin.matchedBuild, vp))
+						skaleaPlugin.patchedFinderThumb = true;
+				} else if (pgOff == 0x4b2000ULL || pgOff == 0x6af000ULL) {
 					if (fixFinderDrag(base + off, pgOff, skaleaPlugin.matchedBuild, vp))
 						skaleaPlugin.patchedFinderDrag = true;
 				} else if (pgOff == 0x12fe000ULL || pgOff == 0x12ff000ULL) {
@@ -2064,6 +2116,8 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		const auto *roPage = static_cast<const uint8_t *>(data);
 		if ((skaleaPlugin.patchedFinderDrag &&
 		     isPatchedFinderDrag(roPage, pageOffset, skaleaPlugin.matchedBuild, vp)) ||
+		    (skaleaPlugin.patchedFinderThumb &&
+		     isPatchedFinderThumb(roPage, pageOffset, skaleaPlugin.matchedBuild, vp)) ||
 		    (skaleaPlugin.patchedZenButtons &&
 		     isPatchedZenButtons(roPage, pageOffset, skaleaPlugin.matchedBuild, vp))) {
 			if (validated) *validated = 0xf;
@@ -2089,6 +2143,11 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
 		    fixZenButtons(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
 			skaleaPlugin.patchedZenButtons = true;
+			return;
+		}
+		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
+		    fixFinderThumb(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
+			skaleaPlugin.patchedFinderThumb = true;
 			return;
 		}
 		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
@@ -2403,13 +2462,13 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 	}
 
 	// Page Y: AppKit::-[NSView _nsib_usesPointIntegralizationForLayout] (return YES + NSWindow._frame tail)
-	//         + -[NSView _crackPoint:] / -[NSView _crackRect:] 1.0 pt integralization alignment (25G450)
+	//         + -[NSView _crackPoint:] / -[NSView _crackRect:] 1.0 pt integralization alignment (25G429 & 25G450)
 	if (memcmp(page + kAkViewPtIntegPatOff, kAkViewPtIntegPat, sizeof(kAkViewPtIntegPat)) == 0) {
 		memcpy(page + kAkViewPtIntegPatchOff, kAkViewPtIntegPatch, sizeof(kAkViewPtIntegPatch));
 		skaleaPlugin.patchedAkViewPtInteg = true;
 		modified = true;
 		DBGLOG("skalea", "patched AppKit NSView _nsib_usesPointIntegralizationForLayout at page 0x%llx", pageOffset);
-		if (strcmp(skaleaPlugin.matchedBuild, kTahoe2675) == 0 &&
+		if (hasKnownLayout(skaleaPlugin.matchedBuild) &&
 		    memcmp(page + kAkCrackPtToOff, kAkCrackPtToPat, sizeof(kAkCrackPtToPat)) == 0 &&
 		    memcmp(page + kAkCrackPtFromOff, kAkCrackPtFromPat, sizeof(kAkCrackPtFromPat)) == 0 &&
 		    memcmp(page + kAkCrackRectToOff, kAkCrackRectToPat, sizeof(kAkCrackRectToPat)) == 0 &&
