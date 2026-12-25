@@ -1552,6 +1552,25 @@ static constexpr uint8_t kDrawingAlign[] = {
 };
 static_assert(sizeof(kDrawingAlign) == 0xc15 - 0xb92, "SwiftUI drawing alignment");
 
+// Page Z11: QuickLookThumbnailing::-[QLThumbnailGenerationRequest initWithSize:scale:representationTypes:]
+//   Checks whether round(size * scale * 1000) / 1000 is an exact integer; when not (e.g.
+//   64 * 1.333333 = 85.333, or 1.20x/1.429x/1.60x), Apple logs an os_log_fault and clobbers
+//   req.scale = round(scale) (1.333 -> 1.0, 1.60 -> 2.0). Finder then sees a wrong-scale
+//   thumbnail and re-requests it in an infinite loop (150%+ Finder CPU, 80%+ ThumbnailsAgent
+//   CPU, and gigabytes of index.sqlite-wal writes). Skip the integer-pixel clamp (je -> jmp).
+//   Zero RIP-relative operands in pattern: matches both 25G429 and 25G450 identically.
+static constexpr size_t kQlThumbScalePatOff   = 0x298;
+static constexpr size_t kQlThumbScalePatchOff = 0x2b7;
+static constexpr uint8_t kQlThumbScalePat[37] = {
+	0x66, 0x0f, 0x58, 0xd4, 0x66, 0x0f, 0x3a, 0x09, 0xe2, 0x0b, 0x66, 0x0f,
+	0x5e, 0xe3, 0x66, 0x0f, 0x3a, 0x09, 0xd4, 0x0a, 0x66, 0x0f, 0xc2, 0xd4,
+	0x04, 0x66, 0x0f, 0x50, 0xc2, 0x85, 0xc0, 0x0f, 0x84, 0xaa, 0x00, 0x00,
+	0x00
+};
+static constexpr uint8_t kQlThumbScalePatch[6] = {
+	0xe9, 0xab, 0x00, 0x00, 0x00, 0x90
+};
+
 static constexpr uint32_t kUplWireFlags = 0x1441;
 static constexpr int kVmKernMemoryTag   = 0x14;
 
@@ -1680,6 +1699,7 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_LiveResize", patchedLiveResize ? "patched" : "inactive");
 	svc->setProperty("Skalea_FinderDrag", patchedFinderDrag ? "patched" : "inactive");
 	svc->setProperty("Skalea_CrackAlign", patchedCrackAlign ? "patched" : "inactive");
+	svc->setProperty("Skalea_ThumbScale", patchedQlThumbScale ? "patched" : "inactive");
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
 	svc->setProperty("Skalea_PatchedMask", patchedMask, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
@@ -2013,6 +2033,7 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
 		    fixFinderDrag(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
 			skaleaPlugin.patchedFinderDrag = true;
+			skaleaPlugin.enqueueWireChunk(vp, pageOffset);
 		}
 		return;
 	}
@@ -2396,6 +2417,14 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		skaleaPlugin.patchedAkPocketSpan = true;
 		modified = true;
 		DBGLOG("skalea", "patched AppKit NSScrollPocket span tolerance (-8.0 pt) at page 0x%llx", pageOffset);
+	}
+
+	// Page Z11: QuickLookThumbnailing::-[QLThumbnailGenerationRequest initWithSize:scale:representationTypes:]
+	if (memcmp(page + kQlThumbScalePatOff, kQlThumbScalePat, sizeof(kQlThumbScalePat)) == 0) {
+		memcpy(page + kQlThumbScalePatchOff, kQlThumbScalePatch, sizeof(kQlThumbScalePatch));
+		skaleaPlugin.patchedQlThumbScale = true;
+		modified = true;
+		DBGLOG("skalea", "patched QuickLookThumbnailing fractional scale clamp at page 0x%llx", pageOffset);
 	}
 
 	if (modified) {
