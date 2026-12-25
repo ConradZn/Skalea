@@ -135,7 +135,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 ## Known Issues
 
 - **Photos** — Video duration badges can flicker or disappear while scrolling in a window. The same grid appeared stable in full screen during testing.
-- **Google Chrome** — Hovering over a tab’s close button can briefly change page brightness on some sites. The cause is under investigation.
+- **Google Chrome** — Hovering over a tab’s close button can briefly shift dark-page brightness when macOS uses an EDID-generated `gamma 2.2` display profile (Chrome falls back from `CALayerOverlay` to its root render pass on the fractional hover animation). Fix: set the display color profile to **`sRGB IEC61966-2.1`** in *System Settings → Displays*, or set `chrome://flags/#force-color-profile` to **`sRGB`**.
 
 ## Release history
 
