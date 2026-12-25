@@ -78,26 +78,6 @@
       transition: width 60ms linear;
     }
 
-    /* Ambient lighting */
-    .ambient-orb {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      overflow: hidden;
-    }
-    .ambient-orb::before {
-      content: "";
-      position: absolute;
-      top: -220px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 980px;
-      height: 540px;
-      background: radial-gradient(ellipse at center, rgba(57, 217, 138, 0.11) 0%, rgba(57, 217, 138, 0.03) 45%, transparent 72%);
-      filter: blur(20px);
-    }
-
     /* Sticky Minimal Header */
     .site-header {
       position: sticky;
@@ -231,29 +211,13 @@
 
     /* Typography */
     .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 13px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      border: 1px solid rgba(57, 217, 138, 0.24);
-      color: var(--accent);
-      font-size: 12.5px;
-      font-weight: 550;
-      letter-spacing: -0.01em;
-      margin-bottom: 22px;
-    }
-    .eyebrow .dot {
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
-      animation: pulse 2.2s ease-in-out infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.8); }
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
     }
 
     .hero {
@@ -1071,7 +1035,6 @@
       border-radius: 30px;
       text-align: center;
       background:
-        radial-gradient(ellipse at top, rgba(57, 217, 138, 0.14), transparent 62%),
         var(--surface);
       border: 1px solid rgba(57, 217, 138, 0.22);
       box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
@@ -1147,7 +1110,6 @@
 </head>
 <body>
   <div class="scroll-progress"><div class="scroll-progress-bar" id="scrollBar"></div></div>
-  <div class="ambient-orb" aria-hidden="true"></div>
 
   <header class="site-header">
     <div class="header-inner">
@@ -1176,7 +1138,6 @@
           <img src="./apple-touch-icon.png?v=4" alt="Skalea icon" />
         </div>
         <div class="eyebrow reveal" data-delay="1">
-          <span class="dot"></span>
           <span data-i18n="heroBadge">First-ever native 1:1 fractional HiDPI scaler for macOS</span>
         </div>
         <h1 class="hero-title reveal" data-delay="2" data-i18n="heroTitle">Bigger UI. Native pixels.<br/>Zero 2× GPU tax.</h1>
@@ -1296,7 +1257,7 @@
     <section class="section" id="displays">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow"><span class="dot"></span><span data-i18n="dispEyebrow">Every panel, big or small</span></div>
+          <div class="eyebrow"><span data-i18n="dispEyebrow">Every panel, big or small</span></div>
           <h2 data-i18n="dispTitle">Not just 1080p. Built for 2K laptops and desktop monitors too.</h2>
           <p data-i18n="dispSub">
             Skalea reads your display’s real native resolution dynamically and builds 8 native 1:1 fractional modes on top of it — whether you want comfortable UI on a compact 14" Full HD laptop or on a high-density 2K (2560×1440 / 2560×1600) panel where native 1× macOS looks tiny.
@@ -1352,7 +1313,7 @@
     <section class="section" id="pipeline">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow"><span class="dot"></span><span data-i18n="pipeEyebrow">Under the hood</span></div>
+          <div class="eyebrow"><span data-i18n="pipeEyebrow">Under the hood</span></div>
           <h2 data-i18n="pipeTitle">2× HiDPI is sharp too — it just burns your iGPU to get there.</h2>
           <p data-i18n="pipeSub">
             Classic macOS HiDPI achieves crisp scaling by rendering a massive 2× virtual framebuffer (like 2880×1620 on 1080p, or 3840×2160 4K on a 2K 1440p panel) and downscaling it back to your screen on every frame. Skalea renders directly at your panel’s exact 1:1 physical pixels instead.
@@ -1424,7 +1385,7 @@
     <section class="section" id="compare">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow"><span class="dot"></span><span data-i18n="cmpEyebrow">Comparison</span></div>
+          <div class="eyebrow"><span data-i18n="cmpEyebrow">Comparison</span></div>
           <h2 data-i18n="cmpTitle">BetterDisplay &amp; Crisp vs. Skalea</h2>
           <p data-i18n="cmpSub">
             BetterDisplay and Crisp unlock scaled HiDPI resolutions by feeding macOS virtual 2× modes. Skalea is the only solution that enables true native 1:1 fractional scaling without 2× supersampling.
@@ -1525,7 +1486,7 @@
     <section class="section" id="features">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow"><span class="dot"></span><span data-i18n="featEyebrow">Crafted details</span></div>
+          <div class="eyebrow"><span data-i18n="featEyebrow">Crafted details</span></div>
           <h2 data-i18n="featTitle">Designed to disappear into macOS.</h2>
           <p data-i18n="featSub">
             Every detail — from automatic panel detection to 10-second revert protection — is built to feel like Apple shipped native fractional DPI scaling out of the box.
