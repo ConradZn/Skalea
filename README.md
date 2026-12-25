@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.37</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.38</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
   <a href="#known-issues">Known issues</a> ·
@@ -70,7 +70,7 @@ Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** deriv
 
 ## Requirements
 
-- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.37 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The pixel alignment, Spotlight, and Finder inline-rename fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
+- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.38 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The pixel alignment, Spotlight, and Finder inline-rename fixes target 25G450; the QuickLook thumbnail scale fix (`Page Z11`) matches both 25G429 and 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
 - **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
 - **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
 
@@ -99,10 +99,11 @@ ioreg -rn Skalea | grep Skalea_
 
 Example on macOS 26.7.5 (the build number and patch count can vary):
 ```text
-"Skalea_Version" = "1.0.37"
+"Skalea_Version" = "1.0.38"
 "Skalea_Status" = "active"
 "Skalea_Build" = "25G450"
 "Skalea_CrackAlign" = "patched"
+"Skalea_ThumbScale" = "patched"
 "Skalea_PatchedPages" = 30
 ```
 
@@ -135,6 +136,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 ## Known Issues
 
 - **Photos** — Video duration badges can flicker or disappear while scrolling in a window. The same grid appeared stable in full screen during testing.
+- **Finder Force Quit / Relaunch** — Because the Finder drag-preview fix patches and wires two pages of Finder's standalone binary in UBC, manually force-quitting or running `killall Finder` after dragging can prevent Finder from relaunching (`SIGKILL`) until reboot. Normal operation and sleep/wake are unaffected.
 
 ## Release history
 
@@ -161,7 +163,8 @@ The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to
 | v1.0.34 (test) | Improved battery percentage sharpness and removed the remaining blue line on the wallpaper download indicator. |
 | v1.0.35 (test) | Corrected Spotlight clipping when starting at 1.25×. Switching scales could still clip the icon. |
 | [v1.0.36](https://github.com/ConradZn/Skalea/releases/tag/v1.0.36) | Fixed Spotlight clipping after switching to 1.25×. |
-| [v1.0.37](https://github.com/ConradZn/Skalea/releases/tag/v1.0.37) | Fixed Finder crash (stack overflow) when renaming files/folders at fractional scales and fixed Finder/Zen Browser failing to relaunch with `SIGKILL (Code Signature Invalid)` after being quit. Eliminated `vn_getpath()` cache thrashing across split dyld shared-cache subfiles and app binaries, and raised the wired-chunk table from 32 to 64. Added `1.875×` mode plus dedicated `3000×2000` (3:2 Huawei MateBook / Surface), `2160×1440`, and `2880×1800` panel profiles and 1-click EDID `gamma 2.2` → `sRGB` ColorSync profile switching in `Skalea.app` (resolving Chrome dark-page brightness shift on tab close hover). |
+| [v1.0.37](https://github.com/ConradZn/Skalea/releases/tag/v1.0.37) | Fixed Finder crash (stack overflow) when renaming files/folders at fractional scales. Eliminated `vn_getpath()` cache thrashing across split dyld shared-cache subfiles and app binaries, and raised the wired-chunk table from 32 to 64. Added `1.875×` mode plus dedicated `3000×2000` (3:2 Huawei MateBook / Surface), `2160×1440`, and `2880×1800` panel profiles and 1-click EDID `gamma 2.2` → `sRGB` ColorSync profile switching in `Skalea.app`. |
+| [v1.0.38](https://github.com/ConradZn/Skalea/releases/tag/v1.0.38) | Fixed high CPU usage in Finder (150%+) and `com.apple.quicklook.ThumbnailsAgent` (80%+, heavy `index.sqlite-wal` writes) at fractional scales (`1.20×`, `1.333×`, `1.429×`, `1.60×`) by removing `QuickLookThumbnailing`'s integer-pixel scale clamp (`Page Z11`, works on both 25G429 and 25G450) so thumbnails render at full native fractional resolution. Restored Finder chunk wiring to prevent `SIGBUS` after sleep. |
 
 ---
 

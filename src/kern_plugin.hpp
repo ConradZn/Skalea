@@ -97,6 +97,7 @@ private:
 	bool patchedLiveResize {false};
 	bool patchedFinderDrag {false};
 	bool patchedCrackAlign {false};
+	bool patchedQlThumbScale {false};
 	bool patchedAlloc {false};
 	bool patchedCall {false};
 	bool patchedCave {false};
