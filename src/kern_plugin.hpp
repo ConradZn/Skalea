@@ -21,9 +21,16 @@ public:
 	void publishTelemetry();
 
 private:
-	static constexpr size_t MaxWiredChunks = 32;
+	static constexpr size_t MaxWiredChunks = 64;
+	static constexpr size_t ScVnodeCacheSize = 16;
+	static constexpr size_t NonScVnodeCacheSize = 64;
 	static constexpr uint64_t ChunkSize = 0x10000ULL;
 	static constexpr uint32_t MaxWireAttempts = 30;
+
+	struct VnodeCacheEntry {
+		vnode_t vp {nullptr};
+		uint32_t vid {0};
+	};
 
 	enum ChunkState : uint8_t {
 		ChunkPending = 0,
@@ -68,6 +75,7 @@ private:
 	IOService *serviceInstance {nullptr};
 	IOLock *wireLock {nullptr};
 	IOSimpleLock *queueLock {nullptr};
+	IOSimpleLock *vnodeCacheLock {nullptr};
 	thread_call_t wireCall {nullptr};
 
 	bool shuttingDown {false};
@@ -75,8 +83,9 @@ private:
 	int buildMatchState {0}; // 0 = unknown, 1 = matched, 2 = mismatched
 	char matchedBuild[32] {};
 
-	vnode_t cachedScVnode {nullptr};
-	uint32_t cachedScVid {0};
+	VnodeCacheEntry scVnodes[ScVnodeCacheSize] {};
+	size_t scVnodeCount {0};
+	VnodeCacheEntry nonScVnodes[NonScVnodeCacheSize] {};
 
 	bool patchedZenButtons {false};
 	bool patchedDrawing {false};
@@ -87,6 +96,7 @@ private:
 	bool patchedPocketDepth {false};
 	bool patchedLiveResize {false};
 	bool patchedFinderDrag {false};
+	bool patchedCrackAlign {false};
 	bool patchedAlloc {false};
 	bool patchedCall {false};
 	bool patchedCave {false};
