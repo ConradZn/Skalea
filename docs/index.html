@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Skalea — True 1:1 fractional HiDPI scaling for macOS</title>
-  <meta name="description" content="True 1:1 native framebuffer fractional HiDPI scaling for macOS (1.125×–1.75×). Crisp scaled UI on any display — 1080p, 2K 1440p, 16:10, or Ultrawide — without 2× supersampling iGPU waste." />
+  <meta name="description" content="True 1:1 native framebuffer fractional HiDPI scaling for macOS (1.125×–1.875×). Crisp scaled UI on any display — 1080p, 2K 1440p, 3:2 3000×2000, 16:10, or Ultrawide — without 2× supersampling iGPU waste." />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=4" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=4" />
@@ -1181,7 +1181,7 @@
         </div>
         <h1 class="hero-title reveal" data-delay="2" data-i18n="heroTitle">Bigger UI. Native pixels.<br/>Zero 2× GPU tax.</h1>
         <p class="hero-sub reveal" data-delay="3" data-i18n="heroSub">
-          Skalea renders macOS at fractional HiDPI density (1.125×–1.75×) directly into your display’s exact physical pixels — whether it’s a 1080p laptop, a native 2K 1440p notebook, or a 27" desktop monitor.
+          Skalea renders macOS at fractional HiDPI density (1.125×–1.875×) directly into your display’s exact physical pixels — whether it’s a 1080p laptop, a native 2K 1440p notebook, a 3:2 3000×2000 panel, or a 27" desktop monitor.
         </p>
         <div class="hero-ctas reveal" data-delay="4">
           <a class="btn btn-primary" data-dl-btn="hero" href="https://github.com/ConradZn/Skalea/releases/latest" target="_blank" rel="noopener">
@@ -1196,7 +1196,7 @@
         <div class="dl-thanks" data-dl-thanks data-i18n="dlThanks">
           <strong>Thank you for downloading Skalea!</strong> It’s the first &amp; only open-source 1:1 HiDPI kext in the Hackintosh community — built with love and free forever. If it keeps your iGPU cool, you can buy me a coffee.
         </div>
-        <div class="hero-meta reveal" data-delay="5">macOS Tahoe 26.x (x86_64) · Patches verified on 26.7.4 (25G429) · OpenCore / Lilu · Built by ConradZn</div>
+        <div class="hero-meta reveal" data-delay="5">macOS Tahoe 26.x (x86_64) · Verified on 26.7.4 (25G429) &amp; 26.7.5 (25G450) · OpenCore / Lilu · Built by ConradZn</div>
 
         <!-- INTERACTIVE LIVE SCALING STAGE -->
         <div class="stage-shell reveal" id="heroStage" data-delay="3">
@@ -1395,7 +1395,7 @@
             </div>
             <h3 data-i18n="pipeSkTitle">Skalea Fractional 1:1</h3>
             <p class="pipe-desc" data-i18n="pipeSkDesc">
-              AppKit, Metal, QuartzCore, and Chromium render text and vector UI natively at fractional scale (1.125×–1.75×) straight into your panel’s real pixels. Same sharp result, zero oversized buffer, Pipe Scaler completely OFF.
+              AppKit, Metal, QuartzCore, and Chromium render text and vector UI natively at fractional scale (1.125×–1.875×) straight into your panel’s real pixels. Same sharp result, zero oversized buffer, Pipe Scaler completely OFF.
             </p>
             <div class="fb-visual">
               <div class="fb-exact">
@@ -1538,7 +1538,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
             </div>
             <h3 data-i18n="f1Title">8 Precision Fractional Steps</h3>
-            <p data-i18n="f1Desc">Choose smoothly between 1.125×, 1.20×, 1.25×, 1.33×, 1.43×, 1.50×, 1.60×, and 1.75× — automatically calculated from whatever native panel is connected.</p>
+            <p data-i18n="f1Desc">Choose smoothly between 1.125×, 1.20×, 1.25×, 1.33×, 1.43×, 1.50×, 1.60×, 1.75×, and 1.875× — automatically calculated from whatever native panel is connected.</p>
           </div>
 
           <div class="bento-card reveal" data-delay="2">
@@ -1592,7 +1592,7 @@
         <div class="cta-box reveal">
           <h2 data-i18n="ctaTitle">Ready for native 1:1 scaling?</h2>
           <p data-i18n="ctaDesc">
-            Download the latest signed Skalea release containing <code>Skalea.kext</code> and <code>Skalea.app</code>. Always test on a USB EFI first.
+            Download the latest Skalea release containing <code>Skalea.kext</code> and <code>Skalea.app</code>. Always test on a USB EFI first.
           </p>
           <div class="hero-ctas" style="margin-bottom:0">
             <a class="btn btn-primary" data-dl-btn="cta" href="https://github.com/ConradZn/Skalea/releases/latest" target="_blank" rel="noopener">
@@ -1648,7 +1648,7 @@
         navDownload: "Download",
         heroBadge: "First-ever native 1:1 fractional HiDPI scaler for macOS",
         heroTitle: "Bigger UI. Native pixels.<br/>Zero 2× GPU tax.",
-        heroSub: "Skalea renders macOS at fractional HiDPI density (1.125×–1.75×) directly into your display’s exact physical pixels — whether it’s a 1080p laptop, a native 2K 1440p notebook, or a 27\" desktop monitor.",
+        heroSub: "Skalea renders macOS at fractional HiDPI density (1.125×–1.875×) directly into your display’s exact physical pixels — whether it’s a 1080p laptop, a native 2K 1440p notebook, a 3:2 3000×2000 panel, or a 27\" desktop monitor.",
         ctaDownload: "Download Skalea",
         mbFile: "File",
         mbView: "View",
@@ -1693,7 +1693,7 @@
         mLoad: "GPU Fill-Rate & VRAM Cost",
         pipeSkBadge: "Direct 1:1 Native Framebuffer",
         pipeSkTitle: "Skalea Fractional 1:1",
-        pipeSkDesc: "AppKit, Metal, QuartzCore, and Chromium render text and vector UI natively at fractional scale (1.125×–1.75×) straight into your panel’s real pixels. Same sharp result, zero oversized buffer, Pipe Scaler completely OFF.",
+        pipeSkDesc: "AppKit, Metal, QuartzCore, and Chromium render text and vector UI natively at fractional scale (1.125×–1.875×) straight into your panel’s real pixels. Same sharp result, zero oversized buffer, Pipe Scaler completely OFF.",
         fbExactTitle: "100% Native 1:1 Pixels",
         fbExactSub: "Zero 2× buffer · Pipe Scaler OFF",
         cmpEyebrow: "Comparison",
@@ -1730,7 +1730,7 @@
         featTitle: "Designed to disappear into macOS.",
         featSub: "Every detail — from automatic panel detection to 10-second revert protection — is built to feel like Apple shipped native fractional DPI scaling out of the box.",
         f1Title: "8 Precision Fractional Steps",
-        f1Desc: "Choose smoothly between 1.125×, 1.20×, 1.25×, 1.33×, 1.43×, 1.50×, 1.60×, and 1.75× — automatically calculated from whatever native panel is connected.",
+        f1Desc: "Choose smoothly between 1.125×, 1.20×, 1.25×, 1.33×, 1.43×, 1.50×, 1.60×, 1.75×, and 1.875× — automatically calculated from whatever native panel is connected.",
         f2Title: "10s Auto-Revert HUD",
         f2Desc: "Every resolution switch shows a clean countdown confirmation and safely reverts if unconfirmed.",
         f3Title: "Full System Polish",
@@ -1742,7 +1742,7 @@
         f6Title: "Self-Contained & Safe by Design",
         f6Desc: "Strict macOS build verification, automatic clean shutdown handling with zero companion kexts required, and an instant <code>-skaleaoff</code> OpenCore boot-arg kill-switch.",
         ctaTitle: "Ready for native 1:1 scaling?",
-        ctaDesc: "Download the latest signed Skalea release containing <code>Skalea.kext</code> and <code>Skalea.app</code>. Always test on a USB EFI first.",
+        ctaDesc: "Download the latest Skalea release containing <code>Skalea.kext</code> and <code>Skalea.app</code>. Always test on a USB EFI first.",
         ctaBtn: "Download Latest Release",
         ctaRepo: "View on GitHub",
         st1Title: "Add Skalea.kext",
@@ -1763,7 +1763,7 @@
         navDownload: "Stáhnout",
         heroBadge: "První nativní 1:1 frakční HiDPI scaler pro macOS",
         heroTitle: "Větší UI. Nativní pixely.<br/>Bez zátěže 2× HiDPI.",
-        heroSub: "Skalea vykresluje macOS ve frakčním HiDPI měřítku (1.125×–1.75×) přímo do přesných fyzických pixelů tvého panelu — ať už máš 1080p notebook, nativní 2K (1440p) displej nebo 27\" monitor.",
+        heroSub: "Skalea vykresluje macOS ve frakčním HiDPI měřítku (1.125×–1.875×) přímo do přesných fyzických pixelů tvého panelu — ať už máš 1080p notebook, nativní 2K (1440p) displej, 3:2 3000×2000 panel nebo 27\" monitor.",
         ctaDownload: "Stáhnout Skalea",
         mbFile: "Soubor",
         mbView: "Zobrazení",
@@ -1808,7 +1808,7 @@
         mLoad: "Zátěž iGPU a VRAM",
         pipeSkBadge: "Přímý 1:1 nativní framebuffer",
         pipeSkTitle: "Skalea Frakční 1:1",
-        pipeSkDesc: "AppKit, Metal, QuartzCore i Chromium kreslí text a vektorové UI nativně ve frakčním měřítku (1.125×–1.75×) přímo do fyzických pixelů panelu. Stejná ostrost, nulový 2× buffer, Pipe Scaler zcela vypnutý.",
+        pipeSkDesc: "AppKit, Metal, QuartzCore i Chromium kreslí text a vektorové UI nativně ve frakčním měřítku (1.125×–1.875×) přímo do fyzických pixelů panelu. Stejná ostrost, nulový 2× buffer, Pipe Scaler zcela vypnutý.",
         fbExactTitle: "100 % nativní 1:1 pixely",
         fbExactSub: "Žádný 2× buffer · Pipe Scaler OFF",
         cmpEyebrow: "Srovnání",
@@ -1845,7 +1845,7 @@
         featTitle: "Navrženo tak, aby splynulo s macOS.",
         featSub: "Každý detail — od automatické detekce panelu po 10sekundovou ochranu vrácení — působí, jako by nativní frakční DPI škálování dodal přímo Apple.",
         f1Title: "8 přesných frakčních kroků",
-        f1Desc: "Plynulá volba mezi 1.125×, 1.20×, 1.25×, 1.33×, 1.43×, 1.50×, 1.60× a 1.75× — automaticky dopočítaná podle připojeného panelu.",
+        f1Desc: "Plynulá volba mezi 1.125×, 1.20×, 1.25×, 1.33×, 1.43×, 1.50×, 1.60×, 1.75× a 1.875× — automaticky dopočítaná podle připojeného panelu.",
         f2Title: "10s ochranný návrat",
         f2Desc: "Každá změna rozlišení zobrazí přehledné potvrzení s odpočtem a bez potvrzení se bezpečně vrátí zpět.",
         f3Title: "Plná systémová podpora",
@@ -1857,7 +1857,7 @@
         f6Title: "Soběstačné a bezpečné",
         f6Desc: "Přísná kontrola buildu macOS, čisté vypínání bez potřeby dalších kextů a okamžitý nouzový přepínač <code>-skaleaoff</code> v OpenCore.",
         ctaTitle: "Připraven na nativní 1:1 škálování?",
-        ctaDesc: "Stáhni nejnovější podepsaný release Skalea obsahující <code>Skalea.kext</code> a <code>Skalea.app</code>. Nový build vždy otestuj nejdřív na USB EFI.",
+        ctaDesc: "Stáhni nejnovější release Skalea obsahující <code>Skalea.kext</code> a <code>Skalea.app</code>. Nový build vždy otestuj nejdřív na USB EFI.",
         ctaBtn: "Stáhnout nejnovější verzi",
         ctaRepo: "Zobrazit na GitHubu",
         st1Title: "Přidej Skalea.kext",
