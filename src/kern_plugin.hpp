@@ -120,6 +120,9 @@ private:
 	bool patchedSlRenderAffine {false};
 	bool patchedSlRender3D {false};
 	bool patchedQcPrepRoiOpaque {false};
+	bool patchedQcLayerCull {false};
+	bool patchedQcBgSub {false};
+	bool patchedQcAsyncFlush {false};
 	bool patchedAkViewInteg {false};
 	bool patchedAkWinAlign {false};
 	bool patchedSlUpdDilate {false};
