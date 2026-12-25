@@ -1758,6 +1758,16 @@ void SkaleaPlugin::onPatcherLoad(KernelPatcher &patcher) {
 		return;
 	}
 
+	KernelPatcher::RouteRequest csRangeReq {
+		"_cs_validate_range",
+		onCsValidateRange,
+		orgCsValidateRange
+	};
+	if (!patcher.routeMultipleLong(KernelPatcher::KernelID, &csRangeReq, 1, 0, 0, true, false)) {
+		patcher.clearError();
+		SYSLOG("skalea", "failed to route _cs_validate_range (non-fatal)");
+	}
+
 	DBGLOG("skalea", "hooks installed (verified build %s, beta=%d)", kVerifiedBuild, betaOverride ? 1 : 0);
 }
 
@@ -1995,18 +2005,68 @@ void SkaleaPlugin::onSystemShutdown(uint32_t messageType, uint32_t reason) {
 	FunctionCast(onSystemShutdown, skaleaPlugin.orgSystemShutdown)(messageType, reason);
 }
 
+static inline bool isStandalonePatchRange(uint64_t start, size_t size) {
+	if (size < 0x1000ULL)
+		return false;
+	const uint64_t end = start + size;
+	if (end < start)
+		return false;
+	return (start <= 0x4b2000ULL && end >= 0x4b3000ULL) ||
+	       (start <= 0x6af000ULL && end >= 0x6b0000ULL) ||
+	       (start <= 0x12fe000ULL && end >= 0x12ff000ULL) ||
+	       (start <= 0x12ff000ULL && end >= 0x1300000ULL);
+}
+
+int SkaleaPlugin::onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffset,
+                                    const void *data, size_t size, unsigned *tainted) {
+	if (vp && data && isStandalonePatchRange(rangeOffset, size) &&
+	    skaleaPlugin.checkOsBuild() && !skaleaPlugin.isSharedCacheVnode(vp)) {
+		if (size == 0x1000ULL) {
+			const auto *roPage = static_cast<const uint8_t *>(data);
+			if ((skaleaPlugin.patchedFinderDrag &&
+			     isPatchedFinderDrag(roPage, rangeOffset, skaleaPlugin.matchedBuild, vp)) ||
+			    (skaleaPlugin.patchedZenButtons &&
+			     isPatchedZenButtons(roPage, rangeOffset, skaleaPlugin.matchedBuild, vp))) {
+				if (tainted) *tainted = 0;
+				return 1;
+			}
+		}
+
+		const int ok = FunctionCast(onCsValidateRange, skaleaPlugin.orgCsValidateRange)(
+			vp, pager, rangeOffset, data, size, tainted);
+		if (ok && (!tainted || (*tainted & 3u) == 0)) {
+			auto *base = const_cast<uint8_t *>(static_cast<const uint8_t *>(data));
+			for (size_t off = 0; off + 0x1000ULL <= size; off += 0x1000ULL) {
+				const uint64_t pgOff = rangeOffset + off;
+				if (pgOff == 0x4b2000ULL || pgOff == 0x6af000ULL) {
+					if (fixFinderDrag(base + off, pgOff, skaleaPlugin.matchedBuild, vp))
+						skaleaPlugin.patchedFinderDrag = true;
+				} else if (pgOff == 0x12fe000ULL || pgOff == 0x12ff000ULL) {
+					if (fixZenButtons(base + off, pgOff, skaleaPlugin.matchedBuild, vp))
+						skaleaPlugin.patchedZenButtons = true;
+				}
+			}
+		}
+		return ok;
+	}
+
+	return FunctionCast(onCsValidateRange, skaleaPlugin.orgCsValidateRange)(
+		vp, pager, rangeOffset, data, size, tainted);
+}
+
 void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset,
                                     const void *data, int *validated, int *tainted, int *nx) {
 	// If XNU re-validates a standalone Finder/Zen page already patched by Skalea in UBC
 	// (e.g. after relaunching Finder), accept our exact patched signature BEFORE calling
 	// orgCsValidatePage so XNU never hashes our patch bytes and taints the vnode's cs_blob.
+	// Return 0xf (VMP_CS_ALL_TRUE) for *validated to match _cs_validate_page on Tahoe x86_64.
 	if (vp && data && skaleaPlugin.checkOsBuild() && !skaleaPlugin.isSharedCacheVnode(vp)) {
 		const auto *roPage = static_cast<const uint8_t *>(data);
 		if ((skaleaPlugin.patchedFinderDrag &&
 		     isPatchedFinderDrag(roPage, pageOffset, skaleaPlugin.matchedBuild, vp)) ||
 		    (skaleaPlugin.patchedZenButtons &&
 		     isPatchedZenButtons(roPage, pageOffset, skaleaPlugin.matchedBuild, vp))) {
-			if (validated) *validated = 1;
+			if (validated) *validated = 0xf;
 			if (tainted) *tainted = 0;
 			if (nx) *nx = 0;
 			return;
@@ -2023,8 +2083,9 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 	if (!skaleaPlugin.isSharedCacheVnode(vp)) {
 		// Never wire standalone executable vnodes (Finder/Zen) with vm_object_iopl_request:
 		// holding an uncommitted IO-wired UPL + vnode_ref on a platform executable poisons
-		// subsequent relaunches with SIGKILL (Code Signature Invalid). If evicted, the clean
-		// page faults back in and is re-patched on demand.
+		// subsequent relaunches with SIGKILL (Code Signature Invalid) at base+0x0.
+		// If a clean Finder/Zen page is ever evicted, macOS re-reads it from disk and
+		// onCsValidatePage / onCsValidateRange re-applies the self-contained patch cleanly.
 		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
 		    fixZenButtons(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
 			skaleaPlugin.patchedZenButtons = true;
@@ -2033,7 +2094,6 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
 		    fixFinderDrag(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
 			skaleaPlugin.patchedFinderDrag = true;
-			skaleaPlugin.enqueueWireChunk(vp, pageOffset);
 		}
 		return;
 	}
