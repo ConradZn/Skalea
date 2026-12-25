@@ -136,7 +136,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 
 ## Known Issues
 
-- **Photos** — Video duration badges can flicker or disappear while scrolling in a window. The same grid appeared stable in full screen during testing.
+No known issues currently reported in `v1.0.40`. If you notice a visual or performance issue on a specific macOS Tahoe build or scale factor, please open an [issue](https://github.com/ConradZn/Skalea/issues) with the output of `ioreg -rn Skalea | grep Skalea_`.
 
 ## Release history
 
