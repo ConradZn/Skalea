@@ -16,6 +16,21 @@
 
 class __attribute__((visibility("hidden"))) SkaleaPlugin {
 public:
+	static constexpr size_t VerifyScratchSize = 0x10000ULL;
+
+	struct SkaleaVnopVerifyArgs {
+		void *a_desc;
+		vnode_t a_vp;
+		int64_t a_foffset;
+		uint8_t *a_buf;
+		size_t a_bufsize;
+		size_t *a_verifyblksize;
+		void **a_verify_ctxp;
+		uint32_t a_flags;
+		void *a_context;
+		void *a_verifykind;
+	};
+
 	void init();
 	void setServiceInstance(IOService *service);
 	void publishTelemetry();
@@ -48,6 +63,7 @@ private:
 	};
 
 	void onPatcherLoad(KernelPatcher &patcher);
+	void onApfsLoad(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size);
 	bool checkOsBuild();
 	bool isSharedCacheVnode(vnode_t vp);
 	void enqueueWireChunk(vnode_t vp, uint64_t pageOffset);
@@ -58,11 +74,13 @@ private:
 	                             const void *data, int *validated, int *tainted, int *nx);
 	static int onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffset,
 	                             const void *data, size_t size, unsigned *tainted);
+	static int onApfsVnopVerify(SkaleaVnopVerifyArgs *ap);
 	static void onSystemShutdown(uint32_t messageType, uint32_t reason);
 	static void wireThreadCall(thread_call_param_t param0, thread_call_param_t param1);
 
 	using CsValidatePageFn = void (*)(vnode_t, void *, uint64_t, const void *, int *, int *, int *);
 	using CsValidateRangeFn = int (*)(vnode_t, void *, uint64_t, const void *, size_t, unsigned *);
+	using ApfsVnopVerifyFn = int (*)(SkaleaVnopVerifyArgs *);
 	using ShutdownFn = void (*)(uint32_t, uint32_t);
 	using UbcGetObjectFn = void *(*)(vnode_t, int);
 	using VmObjectIoplRequestFn = int (*)(void *object, uint64_t offset, uint32_t size,
@@ -71,6 +89,7 @@ private:
 
 	mach_vm_address_t orgCsValidatePage {0};
 	mach_vm_address_t orgCsValidateRange {0};
+	mach_vm_address_t orgApfsVnopVerify {0};
 	mach_vm_address_t orgSystemShutdown {0};
 	const char *osVersionPtr {nullptr};
 	UbcGetObjectFn ubcGetObject {nullptr};
@@ -78,18 +97,22 @@ private:
 
 	IOService *serviceInstance {nullptr};
 	IOLock *wireLock {nullptr};
+	IOLock *verifyLock {nullptr};
 	IOSimpleLock *queueLock {nullptr};
 	IOSimpleLock *vnodeCacheLock {nullptr};
 	thread_call_t wireCall {nullptr};
 
 	bool shuttingDown {false};
 	bool betaOverride {false};
+	bool hookedApfsVerify {false};
 	int buildMatchState {0}; // 0 = unknown, 1 = matched, 2 = mismatched
 	char matchedBuild[32] {};
 
 	VnodeCacheEntry scVnodes[ScVnodeCacheSize] {};
 	size_t scVnodeCount {0};
 	VnodeCacheEntry nonScVnodes[NonScVnodeCacheSize] {};
+	vnode_t finderVp {nullptr};
+	uint32_t finderVid {0};
 
 	bool patchedZenButtons {false};
 	bool patchedDrawing {false};
@@ -142,6 +165,7 @@ private:
 	size_t chunkCount {0};
 	uint32_t wiredCount {0};
 	uint8_t readScratch[ChunkSize] {};
+	uint8_t verifyScratch[VerifyScratchSize] {};
 };
 
 extern __attribute__((visibility("hidden"))) SkaleaPlugin skaleaPlugin;

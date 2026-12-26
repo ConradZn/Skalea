@@ -217,42 +217,45 @@ static bool isPatchedZenButtons(const uint8_t *page, uint64_t offset, const char
 	return isGeckoXulPath(vp);
 }
 
-static bool isPatchedFinderDrag(const uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
+static bool isPatchedFinderDragBytes(const uint8_t *page, uint64_t offset, const char *build) {
 	if (offset == 0x6af000ULL && hasKnownLayout(build)) {
 		constexpr size_t pOff = 0x6f0 - 0x6ad;
-		if (memcmp(page + 0x6ad, kFinderUpdateOrig, pOff) != 0 ||
-		    memcmp(page + 0x6f0, kFinderNop5, sizeof(kFinderNop5)) != 0 ||
-		    memcmp(page + 0x6f5, kFinderUpdateOrig + pOff + sizeof(kFinderNop5),
-		           sizeof(kFinderUpdateOrig) - pOff - sizeof(kFinderNop5)) != 0)
-			return false;
-		char path[256];
-		int len = sizeof(path);
-		return vn_getpath(vp, path, &len) == 0 &&
-		       strcmp(path, "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder") == 0;
+		return memcmp(page + 0x6ad, kFinderUpdateOrig, pOff) == 0 &&
+		       memcmp(page + 0x6f0, kFinderNop5, sizeof(kFinderNop5)) == 0 &&
+		       memcmp(page + 0x6f5, kFinderUpdateOrig + pOff + sizeof(kFinderNop5),
+		              sizeof(kFinderUpdateOrig) - pOff - sizeof(kFinderNop5)) == 0;
 	}
 	if (offset == 0x4000ULL + 0x4ae000ULL && hasKnownLayout(build)) {
 		constexpr size_t pOff = 0xef5 - 0xe27;
-		if (memcmp(page + 0xe27, kFinderDragOrig, pOff) != 0 ||
-		    memcmp(page + 0xef5, kFinderNoWindow, sizeof(kFinderNoWindow)) != 0 ||
-		    memcmp(page + 0xef8, kFinderDragOrig + pOff + sizeof(kFinderNoWindow),
-		           sizeof(kFinderDragOrig) - pOff - sizeof(kFinderNoWindow)) != 0)
-			return false;
-		char path[256];
-		int len = sizeof(path);
-		return vn_getpath(vp, path, &len) == 0 &&
-		       strcmp(path, "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder") == 0;
+		return memcmp(page + 0xe27, kFinderDragOrig, pOff) == 0 &&
+		       memcmp(page + 0xef5, kFinderNoWindow, sizeof(kFinderNoWindow)) == 0 &&
+		       memcmp(page + 0xef8, kFinderDragOrig + pOff + sizeof(kFinderNoWindow),
+		              sizeof(kFinderDragOrig) - pOff - sizeof(kFinderNoWindow)) == 0;
 	}
 	return false;
 }
 
-static bool isPatchedFinderThumb(const uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
+static bool isPatchedFinderDrag(const uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
+	if (!isPatchedFinderDragBytes(page, offset, build))
+		return false;
+	char path[256];
+	int len = sizeof(path);
+	return vn_getpath(vp, path, &len) == 0 &&
+	       strcmp(path, "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder") == 0;
+}
+
+static bool isPatchedFinderThumbBytes(const uint8_t *page, uint64_t offset, const char *build) {
 	if (offset != 0x4000ULL + 0x239000ULL || !hasKnownLayout(build))
 		return false;
 	constexpr size_t pOff = 0x257 - 0x237;
-	if (memcmp(page + 0x237, kFinderThumbOrig, pOff) != 0 ||
-	    memcmp(page + 0x257, kFinderThumbJmp, sizeof(kFinderThumbJmp)) != 0 ||
-	    memcmp(page + 0x257 + sizeof(kFinderThumbJmp), kFinderThumbOrig + pOff + sizeof(kFinderThumbJmp),
-	           sizeof(kFinderThumbOrig) - pOff - sizeof(kFinderThumbJmp)) != 0)
+	return memcmp(page + 0x237, kFinderThumbOrig, pOff) == 0 &&
+	       memcmp(page + 0x257, kFinderThumbJmp, sizeof(kFinderThumbJmp)) == 0 &&
+	       memcmp(page + 0x257 + sizeof(kFinderThumbJmp), kFinderThumbOrig + pOff + sizeof(kFinderThumbJmp),
+	              sizeof(kFinderThumbOrig) - pOff - sizeof(kFinderThumbJmp)) == 0;
+}
+
+static bool isPatchedFinderThumb(const uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
+	if (!isPatchedFinderThumbBytes(page, offset, build))
 		return false;
 	char path[256];
 	int len = sizeof(path);
@@ -1695,23 +1698,47 @@ static constexpr uint8_t kQlThumbScalePatch[6] = {
 static constexpr uint32_t kUplWireFlags = 0x1441;
 static constexpr int kVmKernMemoryTag   = 0x14;
 
+static_assert(offsetof(SkaleaPlugin::SkaleaVnopVerifyArgs, a_vp) == 0x08, "vnop_verify a_vp");
+static_assert(offsetof(SkaleaPlugin::SkaleaVnopVerifyArgs, a_foffset) == 0x10, "vnop_verify a_foffset");
+static_assert(offsetof(SkaleaPlugin::SkaleaVnopVerifyArgs, a_buf) == 0x18, "vnop_verify a_buf");
+static_assert(offsetof(SkaleaPlugin::SkaleaVnopVerifyArgs, a_bufsize) == 0x20, "vnop_verify a_bufsize");
+static_assert(offsetof(SkaleaPlugin::SkaleaVnopVerifyArgs, a_verifykind) == 0x48, "vnop_verify a_verifykind");
+
+static const char *kPathApfs[] {
+	"/System/Library/Extensions/apfs.kext/Contents/MacOS/apfs"
+};
+static KernelPatcher::KextInfo kKextApfs {
+	"com.apple.filesystems.apfs",
+	kPathApfs,
+	arrsize(kPathApfs),
+	{true}, // Loaded = true (already loaded in BootKernelExtensions.kc)
+	{},
+	KernelPatcher::KextInfo::Unloaded
+};
+
 } // namespace
 
 void SkaleaPlugin::init() {
 	betaOverride = checkKernelArgument("-skaleabeta");
 	wireLock = IOLockAlloc();
+	verifyLock = IOLockAlloc();
 	queueLock = IOSimpleLockAlloc();
 	vnodeCacheLock = IOSimpleLockAlloc();
-	if (wireLock && queueLock && vnodeCacheLock) {
+	if (wireLock && verifyLock && queueLock && vnodeCacheLock) {
 		wireCall = thread_call_allocate(wireThreadCall, this);
 	}
-	if (!wireLock || !queueLock || !vnodeCacheLock || !wireCall) {
+	if (!wireLock || !verifyLock || !queueLock || !vnodeCacheLock || !wireCall) {
 		SYSLOG("skalea", "failed to allocate locks or wiring thread_call");
 		return;
 	}
 
 	lilu.onPatcherLoadForce([](void *user, KernelPatcher &patcher) {
 		static_cast<SkaleaPlugin *>(user)->onPatcherLoad(patcher);
+	}, this);
+
+	lilu.onKextLoad(&kKextApfs, 1, [](void *user, KernelPatcher &patcher, size_t index,
+	                                  mach_vm_address_t address, size_t size) {
+		static_cast<SkaleaPlugin *>(user)->onApfsLoad(patcher, index, address, size);
 	}, this);
 }
 
@@ -1820,6 +1847,7 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_LiveResize", patchedLiveResize ? "patched" : "inactive");
 	svc->setProperty("Skalea_FinderDrag", patchedFinderDrag ? "patched" : "inactive");
 	svc->setProperty("Skalea_FinderThumb", patchedFinderThumb ? "patched" : "inactive");
+	svc->setProperty("Skalea_ApfsVerify", hookedApfsVerify ? "hooked" : "inactive");
 	svc->setProperty("Skalea_CrackAlign", patchedCrackAlign ? "patched" : "inactive");
 	svc->setProperty("Skalea_ThumbScale", patchedQlThumbScale ? "patched" : "inactive");
 	svc->setProperty("Skalea_QcLayerCull", patchedQcLayerCull ? "patched" : "inactive");
@@ -1894,6 +1922,25 @@ void SkaleaPlugin::onPatcherLoad(KernelPatcher &patcher) {
 	}
 
 	DBGLOG("skalea", "hooks installed (verified build %s, beta=%d)", kVerifiedBuild, betaOverride ? 1 : 0);
+}
+
+void SkaleaPlugin::onApfsLoad(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size) {
+	if (index != kKextApfs.loadIndex || hookedApfsVerify)
+		return;
+
+	KernelPatcher::RouteRequest verifyReq {
+		"_apfs_vnop_verify",
+		onApfsVnopVerify,
+		orgApfsVnopVerify
+	};
+	if (patcher.routeMultipleLong(index, &verifyReq, 1, address, size, true, false)) {
+		hookedApfsVerify = true;
+		DBGLOG("skalea", "hooked _apfs_vnop_verify for SSV compressed executable verification");
+	} else {
+		patcher.clearError();
+		SYSLOG("skalea", "failed to route _apfs_vnop_verify (non-fatal)");
+	}
+	publishTelemetry();
 }
 
 bool SkaleaPlugin::checkOsBuild() {
@@ -2130,6 +2177,80 @@ void SkaleaPlugin::onSystemShutdown(uint32_t messageType, uint32_t reason) {
 	FunctionCast(onSystemShutdown, skaleaPlugin.orgSystemShutdown)(messageType, reason);
 }
 
+static inline bool overlapsFinderPatch(int64_t foffset, size_t bufsize) {
+	if (foffset < 0 || bufsize < 0x1000ULL || bufsize > SkaleaPlugin::VerifyScratchSize)
+		return false;
+	if ((static_cast<uint64_t>(foffset) & 0xfffULL) != 0 || (bufsize & 0xfffULL) != 0)
+		return false;
+	const uint64_t start = static_cast<uint64_t>(foffset);
+	const uint64_t end = start + bufsize;
+	if (end < start)
+		return false;
+	return (start <= 0x23d000ULL && end >= 0x23e000ULL) ||
+	       (start <= 0x4b2000ULL && end >= 0x4b3000ULL) ||
+	       (start <= 0x6af000ULL && end >= 0x6b0000ULL);
+}
+
+// Finder is an APFS-compressed (UF_COMPRESSED / decmpfs) executable on the Sealed System Volume.
+// When macOS evicts a neighboring clean page (e.g. 0x4b3000 during sleep/memory pressure) while
+// a Skalea-patched page in the same 16 KB verification block (0x4b2000) stays resident in UBC,
+// decmpfs_pagein_compressed calls apfs_vnop_verify over the full 16 KB UPL buffer. Without this
+// hook, APFS SSV SHA-256 verification fails with EBADMSG (94) and kills Finder with SIGBUS.
+// We copy the buffer into a private scratch buffer, restore ONLY our exact verified patch bytes
+// in that private copy (never touching live UBC RAM), and let Apple's full cryptographic SSV
+// verification run on the restored block.
+int SkaleaPlugin::onApfsVnopVerify(SkaleaVnopVerifyArgs *ap) {
+	if (ap && ap->a_vp && ap->a_buf && skaleaPlugin.verifyLock &&
+	    (skaleaPlugin.patchedFinderDrag || skaleaPlugin.patchedFinderThumb) &&
+	    ap->a_vp == skaleaPlugin.finderVp &&
+	    vnode_vid(ap->a_vp) == skaleaPlugin.finderVid &&
+	    overlapsFinderPatch(ap->a_foffset, ap->a_bufsize) &&
+	    skaleaPlugin.checkOsBuild()) {
+		const uint64_t start = static_cast<uint64_t>(ap->a_foffset);
+		bool hasPatchedPage = false;
+		for (size_t off = 0; off + 0x1000ULL <= ap->a_bufsize; off += 0x1000ULL) {
+			const uint64_t pgOff = start + off;
+			const uint8_t *pg = ap->a_buf + off;
+			if ((pgOff == 0x23d000ULL && skaleaPlugin.patchedFinderThumb &&
+			     isPatchedFinderThumbBytes(pg, pgOff, skaleaPlugin.matchedBuild)) ||
+			    ((pgOff == 0x4b2000ULL || pgOff == 0x6af000ULL) && skaleaPlugin.patchedFinderDrag &&
+			     isPatchedFinderDragBytes(pg, pgOff, skaleaPlugin.matchedBuild))) {
+				hasPatchedPage = true;
+				break;
+			}
+		}
+
+		if (hasPatchedPage) {
+			IOLockLock(skaleaPlugin.verifyLock);
+			memcpy(skaleaPlugin.verifyScratch, ap->a_buf, ap->a_bufsize);
+			for (size_t off = 0; off + 0x1000ULL <= ap->a_bufsize; off += 0x1000ULL) {
+				const uint64_t pgOff = start + off;
+				uint8_t *pg = skaleaPlugin.verifyScratch + off;
+				if (pgOff == 0x23d000ULL && skaleaPlugin.patchedFinderThumb &&
+				    isPatchedFinderThumbBytes(pg, pgOff, skaleaPlugin.matchedBuild)) {
+					constexpr size_t pOff = 0x257 - 0x237;
+					memcpy(pg + 0x257, kFinderThumbOrig + pOff, sizeof(kFinderThumbJmp));
+				} else if (pgOff == 0x4b2000ULL && skaleaPlugin.patchedFinderDrag &&
+				           isPatchedFinderDragBytes(pg, pgOff, skaleaPlugin.matchedBuild)) {
+					constexpr size_t pOff = 0xef5 - 0xe27;
+					memcpy(pg + 0xef5, kFinderDragOrig + pOff, sizeof(kFinderNoWindow));
+				} else if (pgOff == 0x6af000ULL && skaleaPlugin.patchedFinderDrag &&
+				           isPatchedFinderDragBytes(pg, pgOff, skaleaPlugin.matchedBuild)) {
+					constexpr size_t pOff = 0x6f0 - 0x6ad;
+					memcpy(pg + 0x6f0, kFinderUpdateOrig + pOff, sizeof(kFinderNop5));
+				}
+			}
+			SkaleaVnopVerifyArgs copyArgs = *ap;
+			copyArgs.a_buf = skaleaPlugin.verifyScratch;
+			const int err = FunctionCast(onApfsVnopVerify, skaleaPlugin.orgApfsVnopVerify)(&copyArgs);
+			IOLockUnlock(skaleaPlugin.verifyLock);
+			return err;
+		}
+	}
+
+	return FunctionCast(onApfsVnopVerify, skaleaPlugin.orgApfsVnopVerify)(ap);
+}
+
 static inline bool isStandalonePatchRange(uint64_t start, const void *data, size_t size) {
 	if (size < 0x1000ULL)
 		return false;
@@ -2188,11 +2309,17 @@ int SkaleaPlugin::onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffse
 
 			if (step == 0x1000ULL) {
 				if (pgOff == 0x23d000ULL) {
-					if (fixFinderThumb(pg, pgOff, skaleaPlugin.matchedBuild, vp))
+					if (fixFinderThumb(pg, pgOff, skaleaPlugin.matchedBuild, vp)) {
+						skaleaPlugin.finderVp = vp;
+						skaleaPlugin.finderVid = vnode_vid(vp);
 						skaleaPlugin.patchedFinderThumb = true;
+					}
 				} else if (pgOff == 0x4b2000ULL || pgOff == 0x6af000ULL) {
-					if (fixFinderDrag(pg, pgOff, skaleaPlugin.matchedBuild, vp))
+					if (fixFinderDrag(pg, pgOff, skaleaPlugin.matchedBuild, vp)) {
+						skaleaPlugin.finderVp = vp;
+						skaleaPlugin.finderVid = vnode_vid(vp);
 						skaleaPlugin.patchedFinderDrag = true;
+					}
 				} else if (isGeckoXulWindow(pgOff)) {
 					if (fixZenButtons(pg, pgOff, skaleaPlugin.matchedBuild, vp))
 						skaleaPlugin.patchedZenButtons = true;
@@ -2249,11 +2376,15 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		}
 		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
 		    fixFinderThumb(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
+			skaleaPlugin.finderVp = vp;
+			skaleaPlugin.finderVid = vnode_vid(vp);
 			skaleaPlugin.patchedFinderThumb = true;
 			return;
 		}
 		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
 		    fixFinderDrag(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
+			skaleaPlugin.finderVp = vp;
+			skaleaPlugin.finderVid = vnode_vid(vp);
 			skaleaPlugin.patchedFinderDrag = true;
 		}
 		return;

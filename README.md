@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.44</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.45</a> ·
   <a href="#reporting-issues--diagnostics">Report an Issue</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
@@ -191,6 +191,7 @@ The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to
 | [v1.0.42](https://github.com/ConradZn/Skalea/releases/tag/v1.0.42) | Added full multi-refresh-rate support (e.g. 50 / 60 / 100 / 120 / 144 / 240 Hz) for fractional HiDPI modes (fixes [#3](https://github.com/ConradZn/Skalea/issues/3)): updated the `CoreDisplay` injector (`Page A` allocation raised to `+118` extra slots, `Page C` 2-pass injector clones all 9 fractional scales for every non-interlaced native-resolution refresh rate up to 12 rates) and updated `Skalea.app` with adaptive Light/Dark PrismUI V3, refresh-rate preservation/highest-Hz preference, and an inline Refresh Rate selector on multi-Hz displays. Superseded by `v1.0.43.1`. |
 | [v1.0.43.1](https://github.com/ConradZn/Skalea/releases/tag/v1.0.43.1) | Hotfix for intermittent Finder `SIGBUS` (`KERN_MEMORY_ERROR` at `Finder +0x4af102`) during multi-page XNU code-signature cluster validation: updated `onCsValidateRange` to validate standalone Finder/Zen ranges per individual 4 KB CodeDirectory page so already-patched pages (`0x23d000`, `0x4b2000`, `0x6af000`, `0x12fe000`, `0x12ff000`) are accepted cleanly without failing neighboring pages in a 16 KB cluster. Includes all `v1.0.42` multi-refresh-rate kext and app changes. |
 | [v1.0.44](https://github.com/ConradZn/Skalea/releases/tag/v1.0.44) | Made the Zen Browser / Gecko (`XUL`) traffic-light window-button fix completely version-, offset-, and install-path-independent: replaced hardcoded single-build `XUL` offsets (`0x12fe000`/`0x12ff000`) with structural pattern matching + dynamic `sel_frame(%rip)` relocation across any `*/Contents/MacOS/XUL` binary, so window controls stay aligned across Zen Browser (verified on `1.28b`) and Firefox updates without breaking. |
+| [v1.0.45](https://github.com/ConradZn/Skalea/releases/tag/v1.0.45) | Fixed Finder crashing with `SIGBUS` (`KERN_MEMORY_ERROR` / `apfs_pagein` `error 94` `EBADMSG`) after waking from sleep or memory pressure: Finder is an APFS-compressed (`UF_COMPRESSED` / `decmpfs`) executable on the Sealed System Volume, so re-paging a neighboring page in a 16 KB verification block containing a Skalea patch failed APFS SSV SHA-256 verification. Added a zero-race `_apfs_vnop_verify` hook (`Skalea_ApfsVerify`) that restores only Skalea's exact verified bytes in a private scratch copy so Apple's full SSV hash check succeeds without touching live UBC memory. Also updated `Skalea.app` with automatic update notifications ("New Update Available") and 1-click download + OpenCore EFI `Skalea.kext` & app auto-installer. |
 
 ---
 
