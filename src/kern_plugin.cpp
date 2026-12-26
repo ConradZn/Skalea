@@ -967,20 +967,29 @@ static constexpr uint8_t kQcAsyncFlushPat[32] = {
 };
 
 // QuartzCore __TEXT offset (0x13d000, shares already-wired 64KB chunk 0x130000 with Pages J & Q):
-//   Page Z15: CA::OGL::prepare_layer (+0xa23..+0xa57).
+//   Page Z15: CA::OGL::prepare_layer (+0x9d2..+0xa4e).
 //   For axis-aligned layers with edgeAntialiasingMask != 0 (every rounded macOS window
-//   NSThemeFrame, card, and ScrollView), Apple transforms layer.bounds by device_scale and
-//   checks |x-round(x)| + |y-round(y)| + |w-round(w)| + |h-round(h)| < 4e-6 (+0xa3b..+0xa44).
+//   NSThemeFrame, card, ScrollView, and icon), Apple transforms layer.bounds by device_scale
+//   and checks |x-round(x)| + |y-round(y)| + |w-round(w)| + |h-round(h)| < 4e-6 (+0xa3b..+0xa44).
 //   At 1.0x/2.0x integer-point windows have remainder 0.0 and take the in-place MaskCorners
 //   fast path. At fractional scales (e.g. 571 * 1.3333 = 761.3333), the check fails on ~95%
 //   of windows, setting bit 0 (+0xa46: orq $0x1, %rbx) which disables MaskCorners and wraps
 //   the entire window in an off-screen MaskNode -> ImagingNode::retain_surface, forcing every
 //   vibrant layer inside onto capture_in_place_backdrop + 128-pass MetalContext::flush (~4x
-//   GPU & ~2.5x WindowServer CPU). Rotated/skewed layers already set bit 0 before +0x963.
-//   Fix (1 byte at +0xa44: 0x77 -> 0xeb): skip subpixel edge-AA off-screen promotion (ja -> jmp).
+//   GPU & ~2.5x WindowServer CPU). However, unconditionally clearing bit 0 on small subpixel
+//   continuous-corner icons (such as 58x58 px System Settings Appearance "Default" weather
+//   icon) triggers a 9-part corner triangulation glitch (missing 45-deg top-left triangle
+//   flashing on specific fractional scroll Y coordinates).
+//   Fix (125 bytes in-place at +0x9d2..+0xa4e, zero RIP-rel constants): keep Apple's exact
+//   sum_frac < 4e-6 fast path (via SSE4.1 roundpd $0x8), and when sum_frac >= 4e-6 only
+//   bypass MaskNode for large surfaces (area w*h >= 24576 px^2: windows, scroll views, Form
+//   cards) while leaving small icons/buttons/badges on Apple's exact MaskNode path.
+static constexpr size_t kQcMaskEdgeStartOff = 0x9d2;
 static constexpr size_t kQcMaskEdgePreOff   = 0xa23;
 static constexpr size_t kQcMaskEdgePostOff  = 0xa3b;
-static constexpr size_t kQcMaskEdgePatchOff = 0xa44;
+static constexpr uint8_t kQcMaskEdgeStartPat[9] = {
+	0x66, 0x0f, 0x28, 0x03, 0x66, 0x0f, 0x28, 0x4b, 0x10
+};
 static constexpr uint8_t kQcMaskEdgePrePat[16] = {
 	0x66, 0x0f, 0x54, 0xc4, 0x66, 0x0f, 0x54, 0xcc,
 	0x66, 0x0f, 0x7c, 0xc8, 0x66, 0x0f, 0x7c, 0xc9
@@ -989,6 +998,19 @@ static constexpr uint8_t kQcMaskEdgePostPat[29] = {
 	0x66, 0x0f, 0x2e, 0xc1, 0x49, 0x8b, 0x5c, 0x24, 0x20, 0x77, 0x09, 0x48,
 	0x83, 0xcb, 0x01, 0x49, 0x89, 0x5c, 0x24, 0x20, 0xb2, 0x01, 0x89, 0xd8,
 	0x83, 0xe0, 0x11, 0x83, 0xf8
+};
+static constexpr uint8_t kQcMaskEdgePatch[125] = {
+	0x66, 0x0f, 0x28, 0x03, 0x66, 0x0f, 0x28, 0x4b, 0x10, 0xf2, 0x0f, 0x10,
+	0x63, 0x10, 0xf2, 0x0f, 0x59, 0x63, 0x18, 0x66, 0x0f, 0x3a, 0x09, 0xd8,
+	0x08, 0x66, 0x0f, 0x3a, 0x09, 0xd1, 0x08, 0x66, 0x0f, 0x5c, 0xc3, 0x66,
+	0x0f, 0x5c, 0xca, 0x66, 0x0f, 0x76, 0xdb, 0x66, 0x0f, 0x73, 0xd3, 0x01,
+	0x66, 0x0f, 0x54, 0xc3, 0x66, 0x0f, 0x54, 0xcb, 0x66, 0x0f, 0x7c, 0xc8,
+	0x66, 0x0f, 0x7c, 0xc9, 0x49, 0x8b, 0x5c, 0x24, 0x20, 0x48, 0xb8, 0x8d,
+	0xed, 0xb5, 0xa0, 0xf7, 0xc6, 0xd0, 0x3e, 0x66, 0x48, 0x0f, 0x6e, 0xc0,
+	0x66, 0x0f, 0x2e, 0xc1, 0x77, 0x1e, 0x48, 0xb8, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0xd8, 0x40, 0x66, 0x48, 0x0f, 0x6e, 0xc0, 0x66, 0x0f, 0x2e,
+	0xe0, 0x73, 0x09, 0x48, 0x83, 0xcb, 0x01, 0x49, 0x89, 0x5c, 0x24, 0x20,
+	0x90, 0x90, 0x90, 0x90, 0x90
 };
 
 // SwiftUICore __TEXT offset (0x1ad000):
@@ -1016,6 +1038,29 @@ static constexpr uint8_t kSuicRectPostPat[28] = {
 	0x66, 0x0f, 0x5c, 0xc8
 };
 static constexpr uint8_t kSuicRectNop4[4] = { 0x90, 0x90, 0x90, 0x90 };
+
+// SwiftUI __TEXT offset (0xf2a000):
+//   Page Z17: SwiftUI's inlined CGRect.roundCoordinatesToPixels(pixelLength:) (+0xf40 & +0xf64).
+//   Even with SwiftUICore Page Z16 on 1.0 pt, SwiftUI's own copy rounds HostingScrollView's
+//   PlatformContainer to the fractional 1/scale grid (e.g. (0.25, 0.25, W-0.25, H-0.25) at 1.333x)
+//   while AppKit aligns NSClipView/DocumentView to 1.0 pt ((0, 0, W, H)). That 0.25 pt mismatch
+//   causes unwanted slight horizontal scrolling in vertical ScrollViews AND fails ViewBridge's
+//   exact equality check (NSViewServiceMarshal scrollViewSeparatorTrackingAdapter:qualifiesForWindow:)
+//   so remote System Settings panes lose their top titlebar NSScrollPocket blur.
+//   Fix (2 x 4-byte NOPs at +0xf40 and +0xf64, zero RIP-rel): skip `mulsd %xmm4, %xmm3` (keeps 0.5)
+//   and the `pixelLength != 1.0` branch (`jne/jp`) so SwiftUI uses Apple's native 1.0 pt rounding path.
+static constexpr size_t kSuiRectPreOff    = 0xf40;
+static constexpr size_t kSuiRectPostOff   = 0xf64;
+static constexpr uint8_t kSuiRectPrePat[28] = {
+	0xf2, 0x0f, 0x59, 0xdc, 0x66, 0x0f, 0x28, 0xc3, 0xf2, 0x0f, 0x58, 0xc1,
+	0x66, 0x0f, 0x15, 0xc9, 0xf2, 0x0f, 0x58, 0xcb, 0xf2, 0x0f, 0x12, 0xdb,
+	0x66, 0x0f, 0x58, 0xda
+};
+static constexpr uint8_t kSuiRectPostPat[28] = {
+	0x75, 0x3c, 0x7a, 0x3a, 0x66, 0x0f, 0x14, 0xc1, 0x66, 0x0f, 0x3a, 0x09,
+	0xc0, 0x09, 0x66, 0x0f, 0x3a, 0x0b, 0xc9, 0x09, 0x66, 0x0f, 0x3a, 0x09,
+	0xd3, 0x09, 0x66, 0x0f
+};
 
 // AppKit __TEXT offsets (Build 25G429):
 //   Page R (0xdbe000): NSViewGetTransformToBacking (+0x5eb, 10B)
@@ -1943,6 +1988,7 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_QcAsyncFlush", patchedQcAsyncFlush ? "patched" : "inactive");
 	svc->setProperty("Skalea_QcMaskEdge", patchedQcMaskEdge ? "patched" : "inactive");
 	svc->setProperty("Skalea_SuicRectSize", patchedSuicRectSize ? "patched" : "inactive");
+	svc->setProperty("Skalea_SuiRectSize", patchedSuiRectSize ? "patched" : "inactive");
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
 	svc->setProperty("Skalea_PatchedMask", patchedMask, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
@@ -2747,13 +2793,14 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		DBGLOG("skalea", "patched QuartzCore MetalContext::set_surface async flush at page 0x%llx", pageOffset);
 	}
 
-	// Page Z15: QuartzCore::CA::OGL::prepare_layer skip fractional edge-AA MaskNode promotion (preserve MaskCorners)
-	if (memcmp(page + kQcMaskEdgePreOff, kQcMaskEdgePrePat, sizeof(kQcMaskEdgePrePat)) == 0 &&
+	// Page Z15: QuartzCore::CA::OGL::prepare_layer area-guarded MaskCorners fast-path (large surfaces >= 24576 px^2)
+	if (memcmp(page + kQcMaskEdgeStartOff, kQcMaskEdgeStartPat, sizeof(kQcMaskEdgeStartPat)) == 0 &&
+	    memcmp(page + kQcMaskEdgePreOff, kQcMaskEdgePrePat, sizeof(kQcMaskEdgePrePat)) == 0 &&
 	    memcmp(page + kQcMaskEdgePostOff, kQcMaskEdgePostPat, sizeof(kQcMaskEdgePostPat)) == 0) {
-		page[kQcMaskEdgePatchOff] = 0xeb; // ja +9 -> jmp +9
+		memcpy(page + kQcMaskEdgeStartOff, kQcMaskEdgePatch, sizeof(kQcMaskEdgePatch));
 		skaleaPlugin.patchedQcMaskEdge = true;
 		modified = true;
-		DBGLOG("skalea", "patched QuartzCore prepare_layer MaskCorners fast-path at page 0x%llx", pageOffset);
+		DBGLOG("skalea", "patched QuartzCore prepare_layer area-guarded MaskCorners at page 0x%llx", pageOffset);
 	}
 
 	// Page Z16: SwiftUICore::CGRect.roundCoordinatesToPixels use native 1.0 pt rounding grid
@@ -2764,6 +2811,16 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		skaleaPlugin.patchedSuicRectSize = true;
 		modified = true;
 		DBGLOG("skalea", "patched SwiftUICore CGRect.roundCoordinatesToPixels 1.0 pt grid at page 0x%llx", pageOffset);
+	}
+
+	// Page Z17: SwiftUI::CGRect.roundCoordinatesToPixels use native 1.0 pt rounding grid
+	if (memcmp(page + kSuiRectPreOff, kSuiRectPrePat, sizeof(kSuiRectPrePat)) == 0 &&
+	    memcmp(page + kSuiRectPostOff, kSuiRectPostPat, sizeof(kSuiRectPostPat)) == 0) {
+		memcpy(page + kSuiRectPreOff, kSuicRectNop4, sizeof(kSuicRectNop4));
+		memcpy(page + kSuiRectPostOff, kSuicRectNop4, sizeof(kSuicRectNop4));
+		skaleaPlugin.patchedSuiRectSize = true;
+		modified = true;
+		DBGLOG("skalea", "patched SwiftUI CGRect.roundCoordinatesToPixels 1.0 pt grid at page 0x%llx", pageOffset);
 	}
 
 	// Page R: AppKit::_NSViewIntegralizationTransform (1.0 pt AutoLayout integralization)

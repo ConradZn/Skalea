@@ -163,6 +163,7 @@ private:
 	bool patchedAkPocketSpan {false};
 	bool patchedAkBaseline {false};
 	bool patchedSuicRectSize {false};
+	bool patchedSuiRectSize {false};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};
