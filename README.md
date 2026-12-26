@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.43.1</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.44</a> ·
   <a href="#reporting-issues--diagnostics">Report an Issue</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
@@ -87,7 +87,7 @@ Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** deriv
 
 ## Requirements
 
-- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.43.1 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The multi-refresh-rate mode injector (`Page A` / `Page C`), per-4KB `onCsValidateRange` Finder/Zen validation fix, QuartzCore compositor performance fixes (`Skalea_QcAsyncFlush`, `Skalea_QcLayerCull`, `Skalea_QcBgSub`), Finder thumbnail CPU loop fix (`Skalea_FinderThumb`), Finder inline-rename fix (`Skalea_CrackAlign`), and QuickLook thumbnail scale fix (`Page Z11`) all match both 25G429 and 25G450; the pixel alignment and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
+- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.44 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The multi-refresh-rate mode injector (`Page A` / `Page C`), universal Gecko/Zen Browser (`XUL`) window-button scaling fix, per-4KB `onCsValidateRange` Finder/Zen validation fix, QuartzCore compositor performance fixes (`Skalea_QcAsyncFlush`, `Skalea_QcLayerCull`, `Skalea_QcBgSub`), Finder thumbnail CPU loop fix (`Skalea_FinderThumb`), Finder inline-rename fix (`Skalea_CrackAlign`), and QuickLook thumbnail scale fix (`Page Z11`) all match both 25G429 and 25G450; the pixel alignment and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
 - **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
 - **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
 
@@ -95,7 +95,7 @@ Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** deriv
 
 ## Installation
 
-**Zen Browser** — The kext now corrects overlapping window controls on the tested Zen build. If you installed the [previous CSS workaround](extras/zen/README.md), remove only the Skalea rules from your profile after updating.
+**Zen Browser & Firefox** — `Skalea.kext` (`v1.0.44+`) automatically fixes overlapping macOS window controls across Zen Browser and Firefox updates (version- and path-independent `XUL` patch). If you installed the [previous CSS workaround](extras/zen/README.md), remove the Skalea rules from your profile after updating.
 
 1. Download the latest release from **[Releases](https://github.com/ConradZn/Skalea/releases/latest)**.
 2. Copy **`Skalea.kext`** into `EFI/OC/Kexts/`.
@@ -156,7 +156,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 
 ## Known Issues
 
-No known issues currently reported in `v1.0.43.1`. If you notice a visual, refresh-rate, or performance issue on a specific macOS Tahoe build, GPU, or display, please open an [issue](https://github.com/ConradZn/Skalea/issues) using the [diagnostics command](#reporting-issues--diagnostics) at the top of this README.
+No known issues currently reported in `v1.0.44`. If you notice a visual, refresh-rate, or performance issue on a specific macOS Tahoe build, GPU, or display, please open an [issue](https://github.com/ConradZn/Skalea/issues) using the [diagnostics command](#reporting-issues--diagnostics) at the top of this README.
 
 ## Release history
 
@@ -190,6 +190,7 @@ The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to
 | [v1.0.41](https://github.com/ConradZn/Skalea/releases/tag/v1.0.41) | Fixed FPS drops and stuttering when dragging Finder and Liquid Glass windows on Intel iGPUs (both Tahoe 26.7.4 `25G429` and 26.7.5 `25G450`): replaced `QuartzCore`'s synchronous `MetalContext::finish()` (`waitUntilCompleted`) stall at every 128th render-target switch (`Skalea_QcAsyncFlush`) with non-blocking `MetalContext::flush(true)`, restored O(1) dirty-bounds layer culling in `CA::OGL::prepare_layers_roi` (`Skalea_QcLayerCull`), and restored opaque contents background subtraction in `CA::OGL::render_contents_background` (`Skalea_QcBgSub`). |
 | [v1.0.42](https://github.com/ConradZn/Skalea/releases/tag/v1.0.42) | Added full multi-refresh-rate support (e.g. 50 / 60 / 100 / 120 / 144 / 240 Hz) for fractional HiDPI modes (fixes [#3](https://github.com/ConradZn/Skalea/issues/3)): updated the `CoreDisplay` injector (`Page A` allocation raised to `+118` extra slots, `Page C` 2-pass injector clones all 9 fractional scales for every non-interlaced native-resolution refresh rate up to 12 rates) and updated `Skalea.app` with adaptive Light/Dark PrismUI V3, refresh-rate preservation/highest-Hz preference, and an inline Refresh Rate selector on multi-Hz displays. Superseded by `v1.0.43.1`. |
 | [v1.0.43.1](https://github.com/ConradZn/Skalea/releases/tag/v1.0.43.1) | Hotfix for intermittent Finder `SIGBUS` (`KERN_MEMORY_ERROR` at `Finder +0x4af102`) during multi-page XNU code-signature cluster validation: updated `onCsValidateRange` to validate standalone Finder/Zen ranges per individual 4 KB CodeDirectory page so already-patched pages (`0x23d000`, `0x4b2000`, `0x6af000`, `0x12fe000`, `0x12ff000`) are accepted cleanly without failing neighboring pages in a 16 KB cluster. Includes all `v1.0.42` multi-refresh-rate kext and app changes. |
+| [v1.0.44](https://github.com/ConradZn/Skalea/releases/tag/v1.0.44) | Made the Zen Browser / Gecko (`XUL`) traffic-light window-button fix completely version-, offset-, and install-path-independent: replaced hardcoded single-build `XUL` offsets (`0x12fe000`/`0x12ff000`) with structural pattern matching + dynamic `sel_frame(%rip)` relocation across any `*/Contents/MacOS/XUL` binary, so window controls stay aligned across Zen Browser (verified on `1.28b`) and Firefox updates without breaking. |
 
 ---
 
