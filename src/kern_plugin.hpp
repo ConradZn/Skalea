@@ -146,6 +146,7 @@ private:
 	bool patchedQcLayerCull {false};
 	bool patchedQcBgSub {false};
 	bool patchedQcAsyncFlush {false};
+	bool patchedQcMaskEdge {false};
 	bool patchedAkViewInteg {false};
 	bool patchedAkWinAlign {false};
 	bool patchedSlUpdDilate {false};
@@ -160,6 +161,8 @@ private:
 	bool patchedAkViewAlign {false};
 	bool patchedCgXformRgn {false};
 	bool patchedAkPocketSpan {false};
+	bool patchedAkBaseline {false};
+	bool patchedSuicRectSize {false};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};

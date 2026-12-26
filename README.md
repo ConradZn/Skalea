@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.45</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.46</a> ·
   <a href="#reporting-issues--diagnostics">Report an Issue</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
@@ -87,7 +87,7 @@ Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** deriv
 
 ## Requirements
 
-- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.44 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The multi-refresh-rate mode injector (`Page A` / `Page C`), universal Gecko/Zen Browser (`XUL`) window-button scaling fix, per-4KB `onCsValidateRange` Finder/Zen validation fix, QuartzCore compositor performance fixes (`Skalea_QcAsyncFlush`, `Skalea_QcLayerCull`, `Skalea_QcBgSub`), Finder thumbnail CPU loop fix (`Skalea_FinderThumb`), Finder inline-rename fix (`Skalea_CrackAlign`), and QuickLook thumbnail scale fix (`Page Z11`) all match both 25G429 and 25G450; the pixel alignment and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
+- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.46 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The multi-refresh-rate mode injector (`Page A` / `Page C`), universal Gecko/Zen Browser (`XUL`) window-button scaling fix, per-4KB `onCsValidateRange` Finder/Zen validation fix, APFS SSV `_apfs_vnop_verify` post-sleep Finder fix (`Skalea_ApfsVerify`), QuartzCore compositor & scrolling fixes (`Skalea_QcAsyncFlush`, `Skalea_QcLayerCull`, `Skalea_QcBgSub`, `Skalea_QcMaskEdge`), AppKit baseline & SwiftUI scroll layout fixes (`Skalea_AkBaseline`, `Skalea_SuicRectSize`), Finder thumbnail CPU loop fix (`Skalea_FinderThumb`), Finder inline-rename fix (`Skalea_CrackAlign`), and QuickLook thumbnail scale fix (`Page Z11`) all use RIP-independent signatures across Tahoe 26.x; the pixel alignment and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
 - **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
 - **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
 
@@ -116,15 +116,18 @@ ioreg -rn Skalea | grep Skalea_
 
 Example on macOS 26.7.5 (the build number and patch count can vary):
 ```text
-"Skalea_Version" = "1.0.41"
+"Skalea_Version" = "1.0.46"
 "Skalea_Status" = "active"
 "Skalea_Build" = "25G450"
 "Skalea_QcAsyncFlush" = "patched"
 "Skalea_QcLayerCull" = "patched"
 "Skalea_QcBgSub" = "patched"
+"Skalea_QcMaskEdge" = "patched"
+"Skalea_AkBaseline" = "patched"
+"Skalea_SuicRectSize" = "patched"
+"Skalea_ApfsVerify" = "hooked"
 "Skalea_FinderThumb" = "patched"
 "Skalea_CrackAlign" = "patched"
-"Skalea_ThumbScale" = "patched"
 "Skalea_PatchedPages" = 30
 ```
 
@@ -156,7 +159,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 
 ## Known Issues
 
-No known issues currently reported in `v1.0.44`. If you notice a visual, refresh-rate, or performance issue on a specific macOS Tahoe build, GPU, or display, please open an [issue](https://github.com/ConradZn/Skalea/issues) using the [diagnostics command](#reporting-issues--diagnostics) at the top of this README.
+No known issues currently reported in `v1.0.46`. If you notice a visual, refresh-rate, or performance issue on a specific macOS Tahoe build, GPU, or display, please open an [issue](https://github.com/ConradZn/Skalea/issues) using the [diagnostics command](#reporting-issues--diagnostics) at the top of this README.
 
 ## Release history
 
@@ -192,6 +195,7 @@ The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to
 | [v1.0.43.1](https://github.com/ConradZn/Skalea/releases/tag/v1.0.43.1) | Hotfix for intermittent Finder `SIGBUS` (`KERN_MEMORY_ERROR` at `Finder +0x4af102`) during multi-page XNU code-signature cluster validation: updated `onCsValidateRange` to validate standalone Finder/Zen ranges per individual 4 KB CodeDirectory page so already-patched pages (`0x23d000`, `0x4b2000`, `0x6af000`, `0x12fe000`, `0x12ff000`) are accepted cleanly without failing neighboring pages in a 16 KB cluster. Includes all `v1.0.42` multi-refresh-rate kext and app changes. |
 | [v1.0.44](https://github.com/ConradZn/Skalea/releases/tag/v1.0.44) | Made the Zen Browser / Gecko (`XUL`) traffic-light window-button fix completely version-, offset-, and install-path-independent: replaced hardcoded single-build `XUL` offsets (`0x12fe000`/`0x12ff000`) with structural pattern matching + dynamic `sel_frame(%rip)` relocation across any `*/Contents/MacOS/XUL` binary, so window controls stay aligned across Zen Browser (verified on `1.28b`) and Firefox updates without breaking. |
 | [v1.0.45](https://github.com/ConradZn/Skalea/releases/tag/v1.0.45) | Fixed Finder crashing with `SIGBUS` (`KERN_MEMORY_ERROR` / `apfs_pagein` `error 94` `EBADMSG`) after waking from sleep or memory pressure: Finder is an APFS-compressed (`UF_COMPRESSED` / `decmpfs`) executable on the Sealed System Volume, so re-paging a neighboring page in a 16 KB verification block containing a Skalea patch failed APFS SSV SHA-256 verification. Added a zero-race `_apfs_vnop_verify` hook (`Skalea_ApfsVerify`) that restores only Skalea's exact verified bytes in a private scratch copy so Apple's full SSV hash check succeeds without touching live UBC memory. Also updated `Skalea.app` with automatic update notifications ("New Update Available") and 1-click download + OpenCore EFI `Skalea.kext` & app auto-installer. |
+| [v1.0.46](https://github.com/ConradZn/Skalea/releases/tag/v1.0.46) | Fixed low FPS and CPU/GPU stutter when scrolling System Settings and other SwiftUI apps at fractional scales (`1.125×`–`1.875×`), restoring native 60 FPS smoothness across both trackpad scrolling and scrollbar dragging: (1) `Page Z14` (`Skalea_AkBaseline`) eliminates the `NSSwitch` / `NSBaselineOffsetsCenteringText` scroll-dependent baseline re-layout storm (`100%` → `~15%` CPU); (2) `Page Z15` (`Skalea_QcMaskEdge`) keeps rounded windows and scroll views on `QuartzCore`'s in-place `MaskCorners` fast path instead of wrapping the entire window in an off-screen `MaskNode` + `capture_in_place_backdrop` + `MetalContext::flush` (`13×` fewer `ImagingNode::retain_surface` calls, `0` backdrop captures, `2×` faster `WindowServer`); (3) `Page Z16` (`Skalea_SuicRectSize`) switches `SwiftUICore::CGRect.roundCoordinatesToPixels` to Apple's native `1.0 pt` rounding path so `ScrollView` / `PlatformContainer` widths agree with AppKit's `1.0 pt` grid and no longer thrash `StackLayout.updateCache` on every two-finger scroll tick. |
 
 ---
 
