@@ -2156,38 +2156,53 @@ int SkaleaPlugin::onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffse
                                     const void *data, size_t size, unsigned *tainted) {
 	if (vp && data && isStandalonePatchRange(rangeOffset, size) &&
 	    skaleaPlugin.checkOsBuild() && !skaleaPlugin.isSharedCacheVnode(vp)) {
-		if (size == 0x1000ULL) {
-			const auto *roPage = static_cast<const uint8_t *>(data);
-			if ((skaleaPlugin.patchedFinderDrag &&
-			     isPatchedFinderDrag(roPage, rangeOffset, skaleaPlugin.matchedBuild, vp)) ||
-			    (skaleaPlugin.patchedFinderThumb &&
-			     isPatchedFinderThumb(roPage, rangeOffset, skaleaPlugin.matchedBuild, vp)) ||
-			    (skaleaPlugin.patchedZenButtons &&
-			     isPatchedZenButtons(roPage, rangeOffset, skaleaPlugin.matchedBuild, vp))) {
-				if (tainted) *tainted = 0;
-				return 1;
-			}
-		}
+		// Validate per 4 KB page so multi-page cluster validations (e.g. 16 KB ranges
+		// spanning an already-patched Finder/Zen page alongside a newly faulted neighbor
+		// page) never call orgCsValidateRange on our patched page and poison the whole
+		// cluster with SIGBUS / KERN_MEMORY_ERROR.
+		auto *base = const_cast<uint8_t *>(static_cast<const uint8_t *>(data));
+		unsigned accTainted = 0;
+		for (size_t off = 0; off < size; ) {
+			const size_t step = (size - off >= 0x1000ULL) ? 0x1000ULL : (size - off);
+			const uint64_t pgOff = rangeOffset + off;
+			uint8_t *pg = base + off;
 
-		const int ok = FunctionCast(onCsValidateRange, skaleaPlugin.orgCsValidateRange)(
-			vp, pager, rangeOffset, data, size, tainted);
-		if (ok && (!tainted || (*tainted & 3u) == 0)) {
-			auto *base = const_cast<uint8_t *>(static_cast<const uint8_t *>(data));
-			for (size_t off = 0; off + 0x1000ULL <= size; off += 0x1000ULL) {
-				const uint64_t pgOff = rangeOffset + off;
+			if (step == 0x1000ULL &&
+			    ((skaleaPlugin.patchedFinderDrag &&
+			      isPatchedFinderDrag(pg, pgOff, skaleaPlugin.matchedBuild, vp)) ||
+			     (skaleaPlugin.patchedFinderThumb &&
+			      isPatchedFinderThumb(pg, pgOff, skaleaPlugin.matchedBuild, vp)) ||
+			     (skaleaPlugin.patchedZenButtons &&
+			      isPatchedZenButtons(pg, pgOff, skaleaPlugin.matchedBuild, vp)))) {
+				off += step;
+				continue;
+			}
+
+			unsigned subTainted = 0;
+			const int subOk = FunctionCast(onCsValidateRange, skaleaPlugin.orgCsValidateRange)(
+				vp, pager, pgOff, pg, step, &subTainted);
+			accTainted |= subTainted;
+			if (!subOk || (subTainted & 3u) != 0) {
+				if (tainted) *tainted = accTainted;
+				return subOk;
+			}
+
+			if (step == 0x1000ULL) {
 				if (pgOff == 0x23d000ULL) {
-					if (fixFinderThumb(base + off, pgOff, skaleaPlugin.matchedBuild, vp))
+					if (fixFinderThumb(pg, pgOff, skaleaPlugin.matchedBuild, vp))
 						skaleaPlugin.patchedFinderThumb = true;
 				} else if (pgOff == 0x4b2000ULL || pgOff == 0x6af000ULL) {
-					if (fixFinderDrag(base + off, pgOff, skaleaPlugin.matchedBuild, vp))
+					if (fixFinderDrag(pg, pgOff, skaleaPlugin.matchedBuild, vp))
 						skaleaPlugin.patchedFinderDrag = true;
 				} else if (pgOff == 0x12fe000ULL || pgOff == 0x12ff000ULL) {
-					if (fixZenButtons(base + off, pgOff, skaleaPlugin.matchedBuild, vp))
+					if (fixZenButtons(pg, pgOff, skaleaPlugin.matchedBuild, vp))
 						skaleaPlugin.patchedZenButtons = true;
 				}
 			}
+			off += step;
 		}
-		return ok;
+		if (tainted) *tainted = accTainted;
+		return 1;
 	}
 
 	return FunctionCast(onCsValidateRange, skaleaPlugin.orgCsValidateRange)(

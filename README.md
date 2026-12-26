@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.42</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.43.1</a> ·
   <a href="#reporting-issues--diagnostics">Report an Issue</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
@@ -87,7 +87,7 @@ Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** deriv
 
 ## Requirements
 
-- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.42 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The multi-refresh-rate mode injector (`Page A` / `Page C`), QuartzCore compositor performance fixes (`Skalea_QcAsyncFlush`, `Skalea_QcLayerCull`, `Skalea_QcBgSub`), Finder thumbnail CPU loop fix (`Skalea_FinderThumb`), Finder inline-rename fix (`Skalea_CrackAlign`), and QuickLook thumbnail scale fix (`Page Z11`) all match both 25G429 and 25G450; the pixel alignment and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
+- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.43.1 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The multi-refresh-rate mode injector (`Page A` / `Page C`), per-4KB `onCsValidateRange` Finder/Zen validation fix, QuartzCore compositor performance fixes (`Skalea_QcAsyncFlush`, `Skalea_QcLayerCull`, `Skalea_QcBgSub`), Finder thumbnail CPU loop fix (`Skalea_FinderThumb`), Finder inline-rename fix (`Skalea_CrackAlign`), and QuickLook thumbnail scale fix (`Page Z11`) all match both 25G429 and 25G450; the pixel alignment and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
 - **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
 - **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
 
@@ -156,7 +156,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 
 ## Known Issues
 
-No known issues currently reported in `v1.0.42`. If you notice a visual, refresh-rate, or performance issue on a specific macOS Tahoe build, GPU, or display, please open an [issue](https://github.com/ConradZn/Skalea/issues) using the [diagnostics command](#reporting-issues--diagnostics) at the top of this README.
+No known issues currently reported in `v1.0.43.1`. If you notice a visual, refresh-rate, or performance issue on a specific macOS Tahoe build, GPU, or display, please open an [issue](https://github.com/ConradZn/Skalea/issues) using the [diagnostics command](#reporting-issues--diagnostics) at the top of this README.
 
 ## Release history
 
@@ -188,7 +188,8 @@ The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to
 | [v1.0.39](https://github.com/ConradZn/Skalea/releases/tag/v1.0.39) | Fixed Finder failing to relaunch (`SIGKILL` / Code Signature Invalid) after Force Quit or `killall Finder`: removed standalone vnode IOPL wiring on Finder, corrected `onCsValidatePage` pre-validation bitmask (`0xf` / `VMP_CS_ALL_TRUE`), and added a `_cs_validate_range` hook so Finder/Zen patches persist cleanly across page eviction and relaunches. |
 | [v1.0.40](https://github.com/ConradZn/Skalea/releases/tag/v1.0.40) | Fixed the root cause of infinite high CPU usage in Finder, `ThumbnailsAgent`, and `*ThumbnailExtension` at fractional scales on both Tahoe 26.7.4 (25G429) and 26.7.5 (25G450): Finder stores thumbnail cache keys with integer `uint8_t` scale (`1`) and then compared `double` `{1.0}` against fractional `neededScales` (`{1.333...}`), causing endless re-extraction. Also enabled the Finder inline-rename fix (`Skalea_CrackAlign`) on Tahoe 26.7.4 (25G429), resolving Desktop and folder rename failures there. |
 | [v1.0.41](https://github.com/ConradZn/Skalea/releases/tag/v1.0.41) | Fixed FPS drops and stuttering when dragging Finder and Liquid Glass windows on Intel iGPUs (both Tahoe 26.7.4 `25G429` and 26.7.5 `25G450`): replaced `QuartzCore`'s synchronous `MetalContext::finish()` (`waitUntilCompleted`) stall at every 128th render-target switch (`Skalea_QcAsyncFlush`) with non-blocking `MetalContext::flush(true)`, restored O(1) dirty-bounds layer culling in `CA::OGL::prepare_layers_roi` (`Skalea_QcLayerCull`), and restored opaque contents background subtraction in `CA::OGL::render_contents_background` (`Skalea_QcBgSub`). |
-| [v1.0.42](https://github.com/ConradZn/Skalea/releases/tag/v1.0.42) | Added full multi-refresh-rate support (e.g. 50 / 60 / 100 / 120 / 144 / 240 Hz) for fractional HiDPI modes (fixes [#3](https://github.com/ConradZn/Skalea/issues/3)): updated the `CoreDisplay` injector (`Page A` allocation raised to `+118` extra slots, `Page C` 2-pass injector clones all 9 fractional scales for every non-interlaced native-resolution refresh rate up to 12 rates) and updated `Skalea.app` with adaptive Light/Dark PrismUI V3, refresh-rate preservation/highest-Hz preference, and an inline Refresh Rate selector on multi-Hz displays. |
+| [v1.0.42](https://github.com/ConradZn/Skalea/releases/tag/v1.0.42) | Added full multi-refresh-rate support (e.g. 50 / 60 / 100 / 120 / 144 / 240 Hz) for fractional HiDPI modes (fixes [#3](https://github.com/ConradZn/Skalea/issues/3)): updated the `CoreDisplay` injector (`Page A` allocation raised to `+118` extra slots, `Page C` 2-pass injector clones all 9 fractional scales for every non-interlaced native-resolution refresh rate up to 12 rates) and updated `Skalea.app` with adaptive Light/Dark PrismUI V3, refresh-rate preservation/highest-Hz preference, and an inline Refresh Rate selector on multi-Hz displays. Superseded by `v1.0.43.1`. |
+| [v1.0.43.1](https://github.com/ConradZn/Skalea/releases/tag/v1.0.43.1) | Hotfix for intermittent Finder `SIGBUS` (`KERN_MEMORY_ERROR` at `Finder +0x4af102`) during multi-page XNU code-signature cluster validation: updated `onCsValidateRange` to validate standalone Finder/Zen ranges per individual 4 KB CodeDirectory page so already-patched pages (`0x23d000`, `0x4b2000`, `0x6af000`, `0x12fe000`, `0x12ff000`) are accepted cleanly without failing neighboring pages in a 16 KB cluster. Includes all `v1.0.42` multi-refresh-rate kext and app changes. |
 
 ---
 
