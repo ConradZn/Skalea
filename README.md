@@ -11,7 +11,8 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.41</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.42</a> ·
+  <a href="#reporting-issues--diagnostics">Report an Issue</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
   <a href="#known-issues">Known issues</a> ·
@@ -28,6 +29,22 @@
   <img src="https://img.shields.io/badge/Lilu-1.6%2B%20Plugin-3F3F46?style=flat-square" alt="Lilu 1.6+ Plugin" />
   <img src="https://img.shields.io/badge/Skalea.kext-Open%20Source-16A34A?style=flat-square" alt="Open Source Kext" />
 </p>
+
+---
+
+## Reporting Issues & Diagnostics
+
+Hit a bug, refresh-rate problem, visual glitch, or stutter? Open a [GitHub Issue](https://github.com/ConradZn/Skalea/issues/new) and attach `skalea-diagnostics.txt` from your Desktop by running this command in Terminal:
+
+```bash
+{ echo "=== SYSTEM ==="; sw_vers; uname -m; echo "=== SKALEA KEXT ==="; ioreg -l | grep '"Skalea_' | sort -u; echo "=== DISPLAYS ==="; system_profiler SPDisplaysDataType; echo "=== MODES (logicalW x H | pixelW x H | Hz | ioModeID) ==="; swift -e 'import CoreGraphics; let d=CGMainDisplayID(); let cur=CGDisplayCopyDisplayMode(d); if let c=cur { print("CURRENT:", c.width, c.height, c.pixelWidth, c.pixelHeight, c.refreshRate, c.ioDisplayModeID) }; if let ms=CGDisplayCopyAllDisplayModes(d, [kCGDisplayShowDuplicateLowResolutionModes: kCFBooleanTrue] as CFDictionary) as? [CGDisplayMode] { for m in ms { print(m.width, m.height, m.pixelWidth, m.pixelHeight, m.refreshRate, m.ioDisplayModeID) } }'; } > ~/Desktop/skalea-diagnostics.txt && echo "Saved ~/Desktop/skalea-diagnostics.txt"
+```
+
+If you are reporting **FPS drops / UI stutter** (window dragging, Mission Control, Quick Look, etc.), also append a 3-second `WindowServer` sample while reproducing the stutter:
+
+```bash
+echo "Reproduce the stutter now..." && sleep 2 && sudo sample WindowServer 3 -file /tmp/ws.txt && { echo "=== WINDOWSERVER SAMPLE ==="; tail -n 150 /tmp/ws.txt; } >> ~/Desktop/skalea-diagnostics.txt && rm -f /tmp/ws.txt && echo "Appended WindowServer trace to ~/Desktop/skalea-diagnostics.txt"
+```
 
 ---
 
@@ -70,7 +87,7 @@ Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** deriv
 
 ## Requirements
 
-- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.41 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The QuartzCore compositor performance fixes (`Skalea_QcAsyncFlush`, `Skalea_QcLayerCull`, `Skalea_QcBgSub`), Finder thumbnail CPU loop fix (`Skalea_FinderThumb`), Finder inline-rename fix (`Skalea_CrackAlign`), and QuickLook thumbnail scale fix (`Page Z11`) all match both 25G429 and 25G450; the pixel alignment and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
+- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.42 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The multi-refresh-rate mode injector (`Page A` / `Page C`), QuartzCore compositor performance fixes (`Skalea_QcAsyncFlush`, `Skalea_QcLayerCull`, `Skalea_QcBgSub`), Finder thumbnail CPU loop fix (`Skalea_FinderThumb`), Finder inline-rename fix (`Skalea_CrackAlign`), and QuickLook thumbnail scale fix (`Page Z11`) all match both 25G429 and 25G450; the pixel alignment and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
 - **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
 - **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
 
@@ -139,7 +156,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 
 ## Known Issues
 
-No known issues currently reported in `v1.0.41`. If you notice a visual or performance issue on a specific macOS Tahoe build or scale factor, please open an [issue](https://github.com/ConradZn/Skalea/issues) with the output of `ioreg -rn Skalea | grep Skalea_`.
+No known issues currently reported in `v1.0.42`. If you notice a visual, refresh-rate, or performance issue on a specific macOS Tahoe build, GPU, or display, please open an [issue](https://github.com/ConradZn/Skalea/issues) using the [diagnostics command](#reporting-issues--diagnostics) at the top of this README.
 
 ## Release history
 
@@ -171,6 +188,7 @@ The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to
 | [v1.0.39](https://github.com/ConradZn/Skalea/releases/tag/v1.0.39) | Fixed Finder failing to relaunch (`SIGKILL` / Code Signature Invalid) after Force Quit or `killall Finder`: removed standalone vnode IOPL wiring on Finder, corrected `onCsValidatePage` pre-validation bitmask (`0xf` / `VMP_CS_ALL_TRUE`), and added a `_cs_validate_range` hook so Finder/Zen patches persist cleanly across page eviction and relaunches. |
 | [v1.0.40](https://github.com/ConradZn/Skalea/releases/tag/v1.0.40) | Fixed the root cause of infinite high CPU usage in Finder, `ThumbnailsAgent`, and `*ThumbnailExtension` at fractional scales on both Tahoe 26.7.4 (25G429) and 26.7.5 (25G450): Finder stores thumbnail cache keys with integer `uint8_t` scale (`1`) and then compared `double` `{1.0}` against fractional `neededScales` (`{1.333...}`), causing endless re-extraction. Also enabled the Finder inline-rename fix (`Skalea_CrackAlign`) on Tahoe 26.7.4 (25G429), resolving Desktop and folder rename failures there. |
 | [v1.0.41](https://github.com/ConradZn/Skalea/releases/tag/v1.0.41) | Fixed FPS drops and stuttering when dragging Finder and Liquid Glass windows on Intel iGPUs (both Tahoe 26.7.4 `25G429` and 26.7.5 `25G450`): replaced `QuartzCore`'s synchronous `MetalContext::finish()` (`waitUntilCompleted`) stall at every 128th render-target switch (`Skalea_QcAsyncFlush`) with non-blocking `MetalContext::flush(true)`, restored O(1) dirty-bounds layer culling in `CA::OGL::prepare_layers_roi` (`Skalea_QcLayerCull`), and restored opaque contents background subtraction in `CA::OGL::render_contents_background` (`Skalea_QcBgSub`). |
+| [v1.0.42](https://github.com/ConradZn/Skalea/releases/tag/v1.0.42) | Added full multi-refresh-rate support (e.g. 50 / 60 / 100 / 120 / 144 / 240 Hz) for fractional HiDPI modes (fixes [#3](https://github.com/ConradZn/Skalea/issues/3)): updated the `CoreDisplay` injector (`Page A` allocation raised to `+118` extra slots, `Page C` 2-pass injector clones all 9 fractional scales for every non-interlaced native-resolution refresh rate up to 12 rates) and updated `Skalea.app` with adaptive Light/Dark PrismUI V3, refresh-rate preservation/highest-Hz preference, and an inline Refresh Rate selector on multi-Hz displays. |
 
 ---
 
