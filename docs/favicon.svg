@@ -1,17 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
   <defs>
-    <linearGradient id="bg" x1="12" y1="12" x2="116" y2="116" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#17191E"/>
-      <stop offset="100%" stop-color="#09090B"/>
+    <linearGradient id="bg" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#17174D"/>
+      <stop offset="52%" stop-color="#0E0D33"/>
+      <stop offset="100%" stop-color="#090721"/>
     </linearGradient>
-    <radialGradient id="glow" cx="80%" cy="80%" r="70%">
-      <stop offset="0%" stop-color="#39D98A" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="#39D98A" stop-opacity="0"/>
+    <radialGradient id="halo" cx="56%" cy="35%" r="58%">
+      <stop offset="0%" stop-color="#403BD1" stop-opacity="0.80"/>
+      <stop offset="100%" stop-color="#100D3D" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="f1" x1="25" y1="33" x2="103" y2="95" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4240A8" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#2B297A" stop-opacity="0.76"/>
+    </linearGradient>
+    <linearGradient id="f2" x1="25" y1="48" x2="84" y2="95" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8F8FE6"/>
+      <stop offset="100%" stop-color="#6363C2"/>
+    </linearGradient>
+    <linearGradient id="f3" x1="25" y1="62" x2="66" y2="95" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7F7FF"/>
+      <stop offset="100%" stop-color="#CFD4FA"/>
+    </linearGradient>
   </defs>
-  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#bg)" stroke="rgba(255,255,255,0.22)" stroke-width="2.5"/>
-  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#glow)"/>
-  <rect x="28" y="37" width="72" height="54" rx="9" stroke="#EAEEF5" stroke-width="4.5"/>
-  <rect x="35" y="51" width="44" height="33" rx="6" fill="rgba(57,217,138,0.22)" stroke="#39D98A" stroke-width="3.8"/>
-  <path d="M74 56L91 44M82 44H91V53" stroke="#F4F6FA" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#bg)" stroke="#8F94FA" stroke-opacity="0.42" stroke-width="2"/>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#halo)"/>
+  <rect x="25" y="33" width="78" height="62" rx="10" fill="url(#f1)" stroke="#8A8FF5" stroke-opacity="0.35" stroke-width="1"/>
+  <rect x="25" y="48" width="60" height="47" rx="8.5" fill="url(#f2)" stroke="#CCD1FF" stroke-opacity="0.50" stroke-width="1"/>
+  <rect x="25" y="62" width="42" height="33" rx="7" fill="url(#f3)" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="1"/>
+  <text x="46" y="85" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', sans-serif" font-size="20" font-weight="700" fill="#242175">Aa</text>
+  <text x="90" y="47" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Rounded', sans-serif" font-size="9" font-weight="600" fill="#C7CCFF" fill-opacity="0.48">Aa</text>
 </svg>
