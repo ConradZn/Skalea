@@ -113,8 +113,13 @@ private:
 	VnodeCacheEntry nonScVnodes[NonScVnodeCacheSize] {};
 	vnode_t finderVp {nullptr};
 	uint32_t finderVid {0};
+	vnode_t vncVp {nullptr};
+	uint32_t vncVid {0};
+	vnode_t ssaVp {nullptr};
+	uint32_t ssaVid {0};
 
 	bool patchedZenButtons {false};
+	bool patchedScreenShare {false};
 	bool patchedDrawing {false};
 	bool patchedButtonClip {false};
 	bool patchedProgress {false};

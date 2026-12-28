@@ -168,6 +168,201 @@ static constexpr uint8_t kFinderThumbOrig[48] = {
 static_assert(0x237 + sizeof(kFinderThumbOrig) == 0x267, "Finder thumb loop signature extent");
 static constexpr uint8_t kFinderThumbJmp[6] = { 0xe9, 0x13, 0xff, 0xff, 0xff, 0x90 };
 
+// Apple Screen Sharing (AppleVNCServer & ScreensharingAgent, universal x86_64 slice +0x4000):
+// Apple's ScreenSharing.framework viewer (-[SSFrameBuffer localScalingForScreen:]) only
+// recognizes UIResolution == 1.0 or 2.0. When DisplayInfo2 sends a fractional Skalea scale
+// (1.125x..1.875x) with logical virtual bounds (e.g. 1440x810) and native actual bounds
+// (1920x1080), the remote viewer falls back to localScaling=1.0 against the logical canvas
+// and crops off the right/bottom ~44% of the screen.
+// Fix: in DisplayInfo2 serialization ONLY, when 1.0f < hidpi_ScaleFactor < 2.0f, report
+// UIResolution = 1.0 and virtual bounds = actual native pixel bounds (1920x1080). Real 1.0x
+// and 2.0x Retina displays stay untouched, and AppleVNCServer's internal hidpi.c table keeps
+// the real fractional factor so remote mouse clicks still map accurately to logical points.
+static constexpr char kAppleVncPath[] =
+	"/System/Library/CoreServices/RemoteManagement/AppleVNCServer.bundle/Contents/MacOS/AppleVNCServer";
+static constexpr char kScreensharingAgentPath[] =
+	"/System/Library/CoreServices/RemoteManagement/ScreensharingAgent.bundle/Contents/MacOS/ScreensharingAgent";
+
+// AppleVNCServer Page 0x24000 (+0x0e6, 47B): EncodeDisplayInfo_DispayInfo2Encoding (single display)
+static constexpr uint8_t kVncSite1Orig[47] = {
+	0x0f, 0x2e, 0x05, 0x63, 0xde, 0x09, 0x00, 0x0f, 0x85, 0xfe, 0x00, 0x00,
+	0x00, 0x0f, 0x8a, 0xf8, 0x00, 0x00, 0x00, 0x44, 0x89, 0xef, 0xe8, 0x3d,
+	0xe6, 0x06, 0x00, 0x85, 0xc0, 0x0f, 0x84, 0xe8, 0x00, 0x00, 0x00, 0xe8,
+	0x2a, 0x62, 0x06, 0x00, 0x84, 0xc0, 0x74, 0x41, 0x48, 0x8b, 0x3d
+};
+static constexpr uint8_t kVncSite1Patch[47] = {
+	0x66, 0x0f, 0x7e, 0xc0, 0x2d, 0x01, 0x00, 0x80, 0x3f, 0x3d, 0xfe, 0xff,
+	0x7f, 0x00, 0x0f, 0x86, 0x92, 0x00, 0x00, 0x00, 0x83, 0xf8, 0xff, 0x0f,
+	0x85, 0xee, 0x00, 0x00, 0x00, 0x44, 0x89, 0xef, 0xe8, 0x33, 0xe6, 0x06,
+	0x00, 0x85, 0xc0, 0x0f, 0x84, 0xde, 0x00, 0x00, 0x00, 0xeb, 0x77
+};
+
+// AppleVNCServer Page 0x25000 (+0x39a, 48B): EncodeDisplayInfo_DispayInfo2Encoding (multi display)
+static constexpr uint8_t kVncSite2Orig[48] = {
+	0x0f, 0x2e, 0x05, 0xaf, 0xcb, 0x09, 0x00, 0x0f, 0x85, 0x9f, 0x00, 0x00,
+	0x00, 0x0f, 0x8a, 0x99, 0x00, 0x00, 0x00, 0x42, 0x8b, 0xbc, 0xa5, 0x60,
+	0xff, 0xff, 0xff, 0xe8, 0x84, 0xd3, 0x06, 0x00, 0x85, 0xc0, 0x0f, 0x84,
+	0x84, 0x00, 0x00, 0x00, 0xe8, 0x71, 0x4f, 0x06, 0x00, 0x84, 0xc0, 0x74
+};
+static constexpr uint8_t kVncSite2Patch[48] = {
+	0x66, 0x0f, 0x7e, 0xc0, 0x2d, 0x01, 0x00, 0x80, 0x3f, 0x3d, 0xfe, 0xff,
+	0x7f, 0x00, 0x0f, 0x86, 0x86, 0x00, 0x00, 0x00, 0x83, 0xf8, 0xff, 0x0f,
+	0x85, 0x8f, 0x00, 0x00, 0x00, 0x42, 0x8b, 0xbc, 0xa5, 0x60, 0xff, 0xff,
+	0xff, 0xe8, 0x7a, 0xd3, 0x06, 0x00, 0x85, 0xc0, 0x74, 0x7e, 0xeb, 0x6a
+};
+
+// AppleVNCServer Page 0x55000 (+0x762, 59B): AddNextDisplay_DisplayInf2Encoding
+static constexpr uint8_t kVncSite3Orig[59] = {
+	0x45, 0x85, 0xe4, 0x0f, 0x84, 0xae, 0x00, 0x00, 0x00, 0x44, 0x89, 0xff,
+	0xe8, 0xb9, 0x6d, 0x02, 0x00, 0x0f, 0x2e, 0x05, 0xd6, 0xc7, 0x06, 0x00,
+	0x0f, 0x85, 0x99, 0x00, 0x00, 0x00, 0x0f, 0x8a, 0x93, 0x00, 0x00, 0x00,
+	0xe8, 0xad, 0x4b, 0x03, 0x00, 0x84, 0xc0, 0x74, 0x3e, 0x48, 0x8b, 0x3d,
+	0xca, 0x63, 0x07, 0x00, 0x31, 0xf6, 0xe8, 0x8f, 0xd8, 0x03, 0x00
+};
+static constexpr uint8_t kVncSite3Patch[59] = {
+	0x44, 0x89, 0xff, 0xe8, 0xc2, 0x6d, 0x02, 0x00, 0x66, 0x0f, 0x7e, 0xc0,
+	0x2d, 0x01, 0x00, 0x80, 0x3f, 0x3d, 0xfe, 0xff, 0x7f, 0x00, 0x77, 0x0f,
+	0x48, 0xb8, 0x3f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x48, 0x89,
+	0x03, 0xeb, 0x7d, 0x45, 0x85, 0xe4, 0x0f, 0x84, 0x87, 0x00, 0x00, 0x00,
+	0x83, 0xf8, 0xff, 0x0f, 0x85, 0x7e, 0x00, 0x00, 0x00, 0xeb, 0x69
+};
+
+// ScreensharingAgent Page 0x2a000 (+0xb62 51B & +0xe0f 52B): EncodeDisplayInfo2ForDaemon
+static constexpr uint8_t kSsaSite1Orig[51] = {
+	0x0f, 0x2e, 0x05, 0x5f, 0xb7, 0x02, 0x00, 0x0f, 0x85, 0x51, 0x04, 0x00,
+	0x00, 0x0f, 0x8a, 0x4b, 0x04, 0x00, 0x00, 0x8b, 0xbc, 0x9d, 0x60, 0xff,
+	0xff, 0xff, 0xe8, 0x73, 0xae, 0x02, 0x00, 0x85, 0xc0, 0x0f, 0x84, 0x37,
+	0x04, 0x00, 0x00, 0xe8, 0xac, 0x42, 0x02, 0x00, 0x84, 0xc0, 0x74, 0x41,
+	0x48, 0x8b, 0x3d
+};
+static constexpr uint8_t kSsaSite1Patch[51] = {
+	0x66, 0x0f, 0x7e, 0xc0, 0x2d, 0x01, 0x00, 0x80, 0x3f, 0x3d, 0xfe, 0xff,
+	0x7f, 0x00, 0x0f, 0x86, 0x96, 0x00, 0x00, 0x00, 0x83, 0xf8, 0xff, 0x0f,
+	0x85, 0x41, 0x04, 0x00, 0x00, 0x8b, 0xbc, 0x9d, 0x60, 0xff, 0xff, 0xff,
+	0xe8, 0x69, 0xae, 0x02, 0x00, 0x85, 0xc0, 0x0f, 0x84, 0x2d, 0x04, 0x00,
+	0x00, 0xeb, 0x77
+};
+static constexpr uint8_t kSsaSite2Orig[52] = {
+	0x0f, 0x2e, 0x05, 0xb2, 0xb4, 0x02, 0x00, 0x0f, 0x85, 0xb3, 0x00, 0x00,
+	0x00, 0x0f, 0x8a, 0xad, 0x00, 0x00, 0x00, 0x42, 0x8b, 0xbc, 0xb5, 0x60,
+	0xff, 0xff, 0xff, 0xe8, 0xc5, 0xab, 0x02, 0x00, 0x85, 0xc0, 0x0f, 0x84,
+	0x98, 0x00, 0x00, 0x00, 0xe8, 0xfe, 0x3f, 0x02, 0x00, 0x84, 0xc0, 0x74,
+	0x44, 0x48, 0x8b, 0x3d
+};
+static constexpr uint8_t kSsaSite2Patch[52] = {
+	0x66, 0x0f, 0x7e, 0xc0, 0x2d, 0x01, 0x00, 0x80, 0x3f, 0x3d, 0xfe, 0xff,
+	0x7f, 0x00, 0x0f, 0x86, 0x96, 0x00, 0x00, 0x00, 0x83, 0xf8, 0xff, 0x0f,
+	0x85, 0xa3, 0x00, 0x00, 0x00, 0x42, 0x8b, 0xbc, 0xb5, 0x60, 0xff, 0xff,
+	0xff, 0xe8, 0xbb, 0xab, 0x02, 0x00, 0x85, 0xc0, 0x0f, 0x84, 0x8e, 0x00,
+	0x00, 0x00, 0xeb, 0x76
+};
+
+// ScreensharingAgent Page 0x2b000 (+0xf32, 59B): AddNextDisplay_DisplayInf2Encoding
+static constexpr uint8_t kSsaSite3Orig[59] = {
+	0x45, 0x85, 0xff, 0x0f, 0x84, 0xa8, 0x00, 0x00, 0x00, 0x44, 0x89, 0xe7,
+	0xe8, 0x14, 0xd9, 0x01, 0x00, 0x0f, 0x2e, 0x05, 0x7e, 0xa3, 0x02, 0x00,
+	0x0f, 0x85, 0x93, 0x00, 0x00, 0x00, 0x0f, 0x8a, 0x8d, 0x00, 0x00, 0x00,
+	0xe8, 0xdf, 0x2e, 0x02, 0x00, 0x84, 0xc0, 0x74, 0x3e, 0x48, 0x8b, 0x3d,
+	0xc2, 0xf9, 0x04, 0x00, 0x31, 0xf6, 0xe8, 0x71, 0xa1, 0x02, 0x00
+};
+static constexpr uint8_t kSsaSite3Patch[59] = {
+	0x44, 0x89, 0xe7, 0xe8, 0x1d, 0xd9, 0x01, 0x00, 0x66, 0x0f, 0x7e, 0xc0,
+	0x2d, 0x01, 0x00, 0x80, 0x3f, 0x3d, 0xfe, 0xff, 0x7f, 0x00, 0x77, 0x0f,
+	0x48, 0xb8, 0x3f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x48, 0x89,
+	0x03, 0xeb, 0x77, 0x45, 0x85, 0xff, 0x0f, 0x84, 0x81, 0x00, 0x00, 0x00,
+	0x83, 0xf8, 0xff, 0x0f, 0x85, 0x78, 0x00, 0x00, 0x00, 0xeb, 0x63
+};
+
+static bool isPatchedVncBytes(const uint8_t *page, uint64_t offset, const char *build) {
+	if (!hasKnownLayout(build))
+		return false;
+	if (offset == 0x24000ULL)
+		return memcmp(page + 0x0e6, kVncSite1Patch, sizeof(kVncSite1Patch)) == 0;
+	if (offset == 0x25000ULL)
+		return memcmp(page + 0x39a, kVncSite2Patch, sizeof(kVncSite2Patch)) == 0;
+	if (offset == 0x55000ULL)
+		return memcmp(page + 0x762, kVncSite3Patch, sizeof(kVncSite3Patch)) == 0;
+	return false;
+}
+
+static bool isPatchedVnc(const uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
+	if (!isPatchedVncBytes(page, offset, build))
+		return false;
+	char path[256];
+	int len = sizeof(path);
+	return vn_getpath(vp, path, &len) == 0 && strcmp(path, kAppleVncPath) == 0;
+}
+
+static bool isPatchedSsaBytes(const uint8_t *page, uint64_t offset, const char *build) {
+	if (!hasKnownLayout(build))
+		return false;
+	if (offset == 0x2a000ULL)
+		return memcmp(page + 0xb62, kSsaSite1Patch, sizeof(kSsaSite1Patch)) == 0 &&
+		       memcmp(page + 0xe0f, kSsaSite2Patch, sizeof(kSsaSite2Patch)) == 0;
+	if (offset == 0x2b000ULL)
+		return memcmp(page + 0xf32, kSsaSite3Patch, sizeof(kSsaSite3Patch)) == 0;
+	return false;
+}
+
+static bool isPatchedSsa(const uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
+	if (!isPatchedSsaBytes(page, offset, build))
+		return false;
+	char path[256];
+	int len = sizeof(path);
+	return vn_getpath(vp, path, &len) == 0 && strcmp(path, kScreensharingAgentPath) == 0;
+}
+
+static bool fixAppleVnc(uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
+	if (!hasKnownLayout(build))
+		return false;
+	if (offset != 0x24000ULL && offset != 0x25000ULL && offset != 0x55000ULL)
+		return false;
+	char path[256];
+	int len = sizeof(path);
+	if (offset == 0x24000ULL) {
+		if (memcmp(page + 0x0e6, kVncSite1Orig, sizeof(kVncSite1Orig)) != 0 ||
+		    vn_getpath(vp, path, &len) != 0 || strcmp(path, kAppleVncPath) != 0)
+			return false;
+		memcpy(page + 0x0e6, kVncSite1Patch, sizeof(kVncSite1Patch));
+		return true;
+	}
+	if (offset == 0x25000ULL) {
+		if (memcmp(page + 0x39a, kVncSite2Orig, sizeof(kVncSite2Orig)) != 0 ||
+		    vn_getpath(vp, path, &len) != 0 || strcmp(path, kAppleVncPath) != 0)
+			return false;
+		memcpy(page + 0x39a, kVncSite2Patch, sizeof(kVncSite2Patch));
+		return true;
+	}
+	if (memcmp(page + 0x762, kVncSite3Orig, sizeof(kVncSite3Orig)) != 0 ||
+	    vn_getpath(vp, path, &len) != 0 || strcmp(path, kAppleVncPath) != 0)
+		return false;
+	memcpy(page + 0x762, kVncSite3Patch, sizeof(kVncSite3Patch));
+	return true;
+}
+
+static bool fixScreensharingAgent(uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
+	if (!hasKnownLayout(build))
+		return false;
+	if (offset != 0x2a000ULL && offset != 0x2b000ULL)
+		return false;
+	char path[256];
+	int len = sizeof(path);
+	if (offset == 0x2a000ULL) {
+		if (memcmp(page + 0xb62, kSsaSite1Orig, sizeof(kSsaSite1Orig)) != 0 ||
+		    memcmp(page + 0xe0f, kSsaSite2Orig, sizeof(kSsaSite2Orig)) != 0 ||
+		    vn_getpath(vp, path, &len) != 0 || strcmp(path, kScreensharingAgentPath) != 0)
+			return false;
+		memcpy(page + 0xb62, kSsaSite1Patch, sizeof(kSsaSite1Patch));
+		memcpy(page + 0xe0f, kSsaSite2Patch, sizeof(kSsaSite2Patch));
+		return true;
+	}
+	if (memcmp(page + 0xf32, kSsaSite3Orig, sizeof(kSsaSite3Orig)) != 0 ||
+	    vn_getpath(vp, path, &len) != 0 || strcmp(path, kScreensharingAgentPath) != 0)
+		return false;
+	memcpy(page + 0xf32, kSsaSite3Patch, sizeof(kSsaSite3Patch));
+	return true;
+}
+
 static inline bool isGeckoXulWindow(uint64_t offset) {
 	return offset >= 0x1000000ULL && offset < 0x2800000ULL;
 }
@@ -2005,6 +2200,7 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_Status", status);
 	svc->setProperty("Skalea_Build", matchedBuild[0] ? matchedBuild : "pending");
 	svc->setProperty("Skalea_ZenButtons", patchedZenButtons ? "patched" : "inactive");
+	svc->setProperty("Skalea_ScreenShare", patchedScreenShare ? "patched" : "inactive");
 	svc->setProperty("Skalea_ButtonClip", patchedButtonClip ? "patched" : "inactive");
 	svc->setProperty("Skalea_PixelAlignment", patchedDrawing ? "patched" : "inactive");
 	svc->setProperty("Skalea_Progress", patchedProgress ? "patched" : "inactive");
@@ -2363,60 +2559,115 @@ static inline bool overlapsFinderPatch(int64_t foffset, size_t bufsize) {
 	       (start <= 0x6af000ULL && end >= 0x6b0000ULL);
 }
 
-// Finder is an APFS-compressed (UF_COMPRESSED / decmpfs) executable on the Sealed System Volume.
-// When macOS evicts a neighboring clean page (e.g. 0x4b3000 during sleep/memory pressure) while
-// a Skalea-patched page in the same 16 KB verification block (0x4b2000) stays resident in UBC,
-// decmpfs_pagein_compressed calls apfs_vnop_verify over the full 16 KB UPL buffer. Without this
-// hook, APFS SSV SHA-256 verification fails with EBADMSG (94) and kills Finder with SIGBUS.
-// We copy the buffer into a private scratch buffer, restore ONLY our exact verified patch bytes
-// in that private copy (never touching live UBC RAM), and let Apple's full cryptographic SSV
-// verification run on the restored block.
-int SkaleaPlugin::onApfsVnopVerify(SkaleaVnopVerifyArgs *ap) {
-	if (ap && ap->a_vp && ap->a_buf && skaleaPlugin.verifyLock &&
-	    (skaleaPlugin.patchedFinderDrag || skaleaPlugin.patchedFinderThumb) &&
-	    ap->a_vp == skaleaPlugin.finderVp &&
-	    vnode_vid(ap->a_vp) == skaleaPlugin.finderVid &&
-	    overlapsFinderPatch(ap->a_foffset, ap->a_bufsize) &&
-	    skaleaPlugin.checkOsBuild()) {
-		const uint64_t start = static_cast<uint64_t>(ap->a_foffset);
-		bool hasPatchedPage = false;
-		for (size_t off = 0; off + 0x1000ULL <= ap->a_bufsize; off += 0x1000ULL) {
-			const uint64_t pgOff = start + off;
-			const uint8_t *pg = ap->a_buf + off;
-			if ((pgOff == 0x23d000ULL && skaleaPlugin.patchedFinderThumb &&
-			     isPatchedFinderThumbBytes(pg, pgOff, skaleaPlugin.matchedBuild)) ||
-			    ((pgOff == 0x4b2000ULL || pgOff == 0x6af000ULL) && skaleaPlugin.patchedFinderDrag &&
-			     isPatchedFinderDragBytes(pg, pgOff, skaleaPlugin.matchedBuild))) {
-				hasPatchedPage = true;
-				break;
-			}
-		}
+static inline bool overlapsVncPatch(int64_t foffset, size_t bufsize) {
+	if (foffset < 0 || bufsize < 0x1000ULL || bufsize > SkaleaPlugin::VerifyScratchSize)
+		return false;
+	if ((static_cast<uint64_t>(foffset) & 0xfffULL) != 0 || (bufsize & 0xfffULL) != 0)
+		return false;
+	const uint64_t start = static_cast<uint64_t>(foffset);
+	const uint64_t end = start + bufsize;
+	if (end < start)
+		return false;
+	return (start <= 0x24000ULL && end >= 0x25000ULL) ||
+	       (start <= 0x25000ULL && end >= 0x26000ULL) ||
+	       (start <= 0x55000ULL && end >= 0x56000ULL);
+}
 
-		if (hasPatchedPage) {
-			IOLockLock(skaleaPlugin.verifyLock);
-			memcpy(skaleaPlugin.verifyScratch, ap->a_buf, ap->a_bufsize);
+static inline bool overlapsSsaPatch(int64_t foffset, size_t bufsize) {
+	if (foffset < 0 || bufsize < 0x1000ULL || bufsize > SkaleaPlugin::VerifyScratchSize)
+		return false;
+	if ((static_cast<uint64_t>(foffset) & 0xfffULL) != 0 || (bufsize & 0xfffULL) != 0)
+		return false;
+	const uint64_t start = static_cast<uint64_t>(foffset);
+	const uint64_t end = start + bufsize;
+	if (end < start)
+		return false;
+	return (start <= 0x2a000ULL && end >= 0x2b000ULL) ||
+	       (start <= 0x2b000ULL && end >= 0x2c000ULL);
+}
+
+// Finder, AppleVNCServer and ScreensharingAgent are APFS-compressed (UF_COMPRESSED / decmpfs)
+// executables on the Sealed System Volume. When macOS evicts a neighboring clean page (e.g.
+// during sleep/memory pressure) while a Skalea-patched page in the same 16 KB verification
+// block stays resident in UBC, decmpfs_pagein_compressed calls apfs_vnop_verify over the full
+// 16 KB UPL buffer. Without this hook, APFS SSV SHA-256 verification fails with EBADMSG (94)
+// and kills the process with SIGBUS. We copy the buffer into a private scratch buffer, restore
+// ONLY our exact verified patch bytes in that private copy (never touching live UBC RAM), and
+// let Apple's full cryptographic SSV verification run on the restored block.
+int SkaleaPlugin::onApfsVnopVerify(SkaleaVnopVerifyArgs *ap) {
+	if (ap && ap->a_vp && ap->a_buf && skaleaPlugin.verifyLock && skaleaPlugin.checkOsBuild()) {
+		const bool isFinder = (skaleaPlugin.patchedFinderDrag || skaleaPlugin.patchedFinderThumb) &&
+		                      ap->a_vp == skaleaPlugin.finderVp &&
+		                      vnode_vid(ap->a_vp) == skaleaPlugin.finderVid &&
+		                      overlapsFinderPatch(ap->a_foffset, ap->a_bufsize);
+		const bool isVnc = skaleaPlugin.patchedScreenShare &&
+		                   ap->a_vp == skaleaPlugin.vncVp &&
+		                   vnode_vid(ap->a_vp) == skaleaPlugin.vncVid &&
+		                   overlapsVncPatch(ap->a_foffset, ap->a_bufsize);
+		const bool isSsa = skaleaPlugin.patchedScreenShare &&
+		                   ap->a_vp == skaleaPlugin.ssaVp &&
+		                   vnode_vid(ap->a_vp) == skaleaPlugin.ssaVid &&
+		                   overlapsSsaPatch(ap->a_foffset, ap->a_bufsize);
+		if (isFinder || isVnc || isSsa) {
+			const uint64_t start = static_cast<uint64_t>(ap->a_foffset);
+			bool hasPatchedPage = false;
 			for (size_t off = 0; off + 0x1000ULL <= ap->a_bufsize; off += 0x1000ULL) {
 				const uint64_t pgOff = start + off;
-				uint8_t *pg = skaleaPlugin.verifyScratch + off;
-				if (pgOff == 0x23d000ULL && skaleaPlugin.patchedFinderThumb &&
-				    isPatchedFinderThumbBytes(pg, pgOff, skaleaPlugin.matchedBuild)) {
-					constexpr size_t pOff = 0x257 - 0x237;
-					memcpy(pg + 0x257, kFinderThumbOrig + pOff, sizeof(kFinderThumbJmp));
-				} else if (pgOff == 0x4b2000ULL && skaleaPlugin.patchedFinderDrag &&
-				           isPatchedFinderDragBytes(pg, pgOff, skaleaPlugin.matchedBuild)) {
-					constexpr size_t pOff = 0xef5 - 0xe27;
-					memcpy(pg + 0xef5, kFinderDragOrig + pOff, sizeof(kFinderNoWindow));
-				} else if (pgOff == 0x6af000ULL && skaleaPlugin.patchedFinderDrag &&
-				           isPatchedFinderDragBytes(pg, pgOff, skaleaPlugin.matchedBuild)) {
-					constexpr size_t pOff = 0x6f0 - 0x6ad;
-					memcpy(pg + 0x6f0, kFinderUpdateOrig + pOff, sizeof(kFinderNop5));
+				const uint8_t *pg = ap->a_buf + off;
+				if ((isFinder &&
+				     ((pgOff == 0x23d000ULL && skaleaPlugin.patchedFinderThumb &&
+				       isPatchedFinderThumbBytes(pg, pgOff, skaleaPlugin.matchedBuild)) ||
+				      ((pgOff == 0x4b2000ULL || pgOff == 0x6af000ULL) && skaleaPlugin.patchedFinderDrag &&
+				       isPatchedFinderDragBytes(pg, pgOff, skaleaPlugin.matchedBuild)))) ||
+				    (isVnc && isPatchedVncBytes(pg, pgOff, skaleaPlugin.matchedBuild)) ||
+				    (isSsa && isPatchedSsaBytes(pg, pgOff, skaleaPlugin.matchedBuild))) {
+					hasPatchedPage = true;
+					break;
 				}
 			}
-			SkaleaVnopVerifyArgs copyArgs = *ap;
-			copyArgs.a_buf = skaleaPlugin.verifyScratch;
-			const int err = FunctionCast(onApfsVnopVerify, skaleaPlugin.orgApfsVnopVerify)(&copyArgs);
-			IOLockUnlock(skaleaPlugin.verifyLock);
-			return err;
+
+			if (hasPatchedPage) {
+				IOLockLock(skaleaPlugin.verifyLock);
+				memcpy(skaleaPlugin.verifyScratch, ap->a_buf, ap->a_bufsize);
+				for (size_t off = 0; off + 0x1000ULL <= ap->a_bufsize; off += 0x1000ULL) {
+					const uint64_t pgOff = start + off;
+					uint8_t *pg = skaleaPlugin.verifyScratch + off;
+					if (isFinder) {
+						if (pgOff == 0x23d000ULL && skaleaPlugin.patchedFinderThumb &&
+						    isPatchedFinderThumbBytes(pg, pgOff, skaleaPlugin.matchedBuild)) {
+							constexpr size_t pOff = 0x257 - 0x237;
+							memcpy(pg + 0x257, kFinderThumbOrig + pOff, sizeof(kFinderThumbJmp));
+						} else if (pgOff == 0x4b2000ULL && skaleaPlugin.patchedFinderDrag &&
+						           isPatchedFinderDragBytes(pg, pgOff, skaleaPlugin.matchedBuild)) {
+							constexpr size_t pOff = 0xef5 - 0xe27;
+							memcpy(pg + 0xef5, kFinderDragOrig + pOff, sizeof(kFinderNoWindow));
+						} else if (pgOff == 0x6af000ULL && skaleaPlugin.patchedFinderDrag &&
+						           isPatchedFinderDragBytes(pg, pgOff, skaleaPlugin.matchedBuild)) {
+							constexpr size_t pOff = 0x6f0 - 0x6ad;
+							memcpy(pg + 0x6f0, kFinderUpdateOrig + pOff, sizeof(kFinderNop5));
+						}
+					} else if (isVnc && isPatchedVncBytes(pg, pgOff, skaleaPlugin.matchedBuild)) {
+						if (pgOff == 0x24000ULL)
+							memcpy(pg + 0x0e6, kVncSite1Orig, sizeof(kVncSite1Orig));
+						else if (pgOff == 0x25000ULL)
+							memcpy(pg + 0x39a, kVncSite2Orig, sizeof(kVncSite2Orig));
+						else if (pgOff == 0x55000ULL)
+							memcpy(pg + 0x762, kVncSite3Orig, sizeof(kVncSite3Orig));
+					} else if (isSsa && isPatchedSsaBytes(pg, pgOff, skaleaPlugin.matchedBuild)) {
+						if (pgOff == 0x2a000ULL) {
+							memcpy(pg + 0xb62, kSsaSite1Orig, sizeof(kSsaSite1Orig));
+							memcpy(pg + 0xe0f, kSsaSite2Orig, sizeof(kSsaSite2Orig));
+						} else if (pgOff == 0x2b000ULL) {
+							memcpy(pg + 0xf32, kSsaSite3Orig, sizeof(kSsaSite3Orig));
+						}
+					}
+				}
+				SkaleaVnopVerifyArgs copyArgs = *ap;
+				copyArgs.a_buf = skaleaPlugin.verifyScratch;
+				const int err = FunctionCast(onApfsVnopVerify, skaleaPlugin.orgApfsVnopVerify)(&copyArgs);
+				IOLockUnlock(skaleaPlugin.verifyLock);
+				return err;
+			}
 		}
 	}
 
@@ -2429,7 +2680,12 @@ static inline bool isStandalonePatchRange(uint64_t start, const void *data, size
 	const uint64_t end = start + size;
 	if (end < start)
 		return false;
-	if ((start <= 0x23d000ULL && end >= 0x23e000ULL) ||
+	if ((start <= 0x24000ULL && end >= 0x25000ULL) ||
+	    (start <= 0x25000ULL && end >= 0x26000ULL) ||
+	    (start <= 0x2a000ULL && end >= 0x2b000ULL) ||
+	    (start <= 0x2b000ULL && end >= 0x2c000ULL) ||
+	    (start <= 0x55000ULL && end >= 0x56000ULL) ||
+	    (start <= 0x23d000ULL && end >= 0x23e000ULL) ||
 	    (start <= 0x4b2000ULL && end >= 0x4b3000ULL) ||
 	    (start <= 0x6af000ULL && end >= 0x6b0000ULL))
 		return true;
@@ -2464,6 +2720,9 @@ int SkaleaPlugin::onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffse
 			      isPatchedFinderDrag(pg, pgOff, skaleaPlugin.matchedBuild, vp)) ||
 			     (skaleaPlugin.patchedFinderThumb &&
 			      isPatchedFinderThumb(pg, pgOff, skaleaPlugin.matchedBuild, vp)) ||
+			     (skaleaPlugin.patchedScreenShare &&
+			      (isPatchedVnc(pg, pgOff, skaleaPlugin.matchedBuild, vp) ||
+			       isPatchedSsa(pg, pgOff, skaleaPlugin.matchedBuild, vp))) ||
 			     (skaleaPlugin.patchedZenButtons &&
 			      isPatchedZenButtons(pg, pgOff, skaleaPlugin.matchedBuild, vp)))) {
 				off += step;
@@ -2480,7 +2739,27 @@ int SkaleaPlugin::onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffse
 			}
 
 			if (step == 0x1000ULL) {
-				if (pgOff == 0x23d000ULL) {
+				if (pgOff == 0x24000ULL || pgOff == 0x25000ULL || pgOff == 0x55000ULL) {
+					if (fixAppleVnc(pg, pgOff, skaleaPlugin.matchedBuild, vp)) {
+						skaleaPlugin.vncVp = vp;
+						skaleaPlugin.vncVid = vnode_vid(vp);
+						if (!skaleaPlugin.patchedScreenShare) {
+							skaleaPlugin.patchedScreenShare = true;
+							if (skaleaPlugin.wireCall)
+								thread_call_enter(skaleaPlugin.wireCall);
+						}
+					}
+				} else if (pgOff == 0x2a000ULL || pgOff == 0x2b000ULL) {
+					if (fixScreensharingAgent(pg, pgOff, skaleaPlugin.matchedBuild, vp)) {
+						skaleaPlugin.ssaVp = vp;
+						skaleaPlugin.ssaVid = vnode_vid(vp);
+						if (!skaleaPlugin.patchedScreenShare) {
+							skaleaPlugin.patchedScreenShare = true;
+							if (skaleaPlugin.wireCall)
+								thread_call_enter(skaleaPlugin.wireCall);
+						}
+					}
+				} else if (pgOff == 0x23d000ULL) {
 					if (fixFinderThumb(pg, pgOff, skaleaPlugin.matchedBuild, vp)) {
 						skaleaPlugin.finderVp = vp;
 						skaleaPlugin.finderVid = vnode_vid(vp);
@@ -2519,6 +2798,9 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		     isPatchedFinderDrag(roPage, pageOffset, skaleaPlugin.matchedBuild, vp)) ||
 		    (skaleaPlugin.patchedFinderThumb &&
 		     isPatchedFinderThumb(roPage, pageOffset, skaleaPlugin.matchedBuild, vp)) ||
+		    (skaleaPlugin.patchedScreenShare &&
+		     (isPatchedVnc(roPage, pageOffset, skaleaPlugin.matchedBuild, vp) ||
+		      isPatchedSsa(roPage, pageOffset, skaleaPlugin.matchedBuild, vp))) ||
 		    (skaleaPlugin.patchedZenButtons &&
 		     isPatchedZenButtons(roPage, pageOffset, skaleaPlugin.matchedBuild, vp))) {
 			if (validated) *validated = 0xf;
@@ -2536,28 +2818,47 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		return;
 	auto *page = const_cast<uint8_t *>(static_cast<const uint8_t *>(data));
 	if (!skaleaPlugin.isSharedCacheVnode(vp)) {
-		// Never wire standalone executable vnodes (Finder/Zen) with vm_object_iopl_request:
+		// Never wire standalone executable vnodes (Finder/Zen/ScreenSharing) with vm_object_iopl_request:
 		// holding an uncommitted IO-wired UPL + vnode_ref on a platform executable poisons
 		// subsequent relaunches with SIGKILL (Code Signature Invalid) at base+0x0.
-		// If a clean Finder/Zen page is ever evicted, macOS re-reads it from disk and
+		// If a clean page is ever evicted, macOS re-reads it from disk and
 		// onCsValidatePage / onCsValidateRange re-applies the self-contained patch cleanly.
-		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
-		    fixZenButtons(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
-			skaleaPlugin.patchedZenButtons = true;
-			return;
-		}
-		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
-		    fixFinderThumb(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
-			skaleaPlugin.finderVp = vp;
-			skaleaPlugin.finderVid = vnode_vid(vp);
-			skaleaPlugin.patchedFinderThumb = true;
-			return;
-		}
-		if (validated && *validated && tainted && !*tainted && nx && !*nx &&
-		    fixFinderDrag(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
-			skaleaPlugin.finderVp = vp;
-			skaleaPlugin.finderVid = vnode_vid(vp);
-			skaleaPlugin.patchedFinderDrag = true;
+		if (validated && *validated && tainted && !*tainted && nx && !*nx) {
+			if (fixAppleVnc(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
+				skaleaPlugin.vncVp = vp;
+				skaleaPlugin.vncVid = vnode_vid(vp);
+				if (!skaleaPlugin.patchedScreenShare) {
+					skaleaPlugin.patchedScreenShare = true;
+					if (skaleaPlugin.wireCall)
+						thread_call_enter(skaleaPlugin.wireCall);
+				}
+				return;
+			}
+			if (fixScreensharingAgent(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
+				skaleaPlugin.ssaVp = vp;
+				skaleaPlugin.ssaVid = vnode_vid(vp);
+				if (!skaleaPlugin.patchedScreenShare) {
+					skaleaPlugin.patchedScreenShare = true;
+					if (skaleaPlugin.wireCall)
+						thread_call_enter(skaleaPlugin.wireCall);
+				}
+				return;
+			}
+			if (fixZenButtons(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
+				skaleaPlugin.patchedZenButtons = true;
+				return;
+			}
+			if (fixFinderThumb(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
+				skaleaPlugin.finderVp = vp;
+				skaleaPlugin.finderVid = vnode_vid(vp);
+				skaleaPlugin.patchedFinderThumb = true;
+				return;
+			}
+			if (fixFinderDrag(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
+				skaleaPlugin.finderVp = vp;
+				skaleaPlugin.finderVid = vnode_vid(vp);
+				skaleaPlugin.patchedFinderDrag = true;
+			}
 		}
 		return;
 	}
