@@ -5,7 +5,7 @@
 <h1 align="center">Skalea</h1>
 
 <p align="center">
-  <strong>The first and only native 1:1 fractional HiDPI Lilu kext in the Hackintosh community.</strong><br/>
+  <strong>Native 1:1 fractional HiDPI scaling (1.125×–1.875×) for macOS Tahoe, without 2× supersampling.</strong><br/>
   Open-source kernel extension (`Skalea.kext`) enabling true 1:1 native framebuffer fractional scaling (1.125× – 1.875×) for any display (1080p, native 2K 1440p/1600p laptops, 3:2 3000×2000 / 2160×1440 Huawei MateBook &amp; Surface panels, 27" QHD, Ultrawide, 4K) · Zero 2× supersampling iGPU waste · Native macOS 26 Liquid Glass Companion App &amp; Menu Bar Utility (16 languages) · macOS 26 Tahoe (x86_64).
 </p>
 
@@ -61,7 +61,7 @@ echo "Reproduce the stutter now..." && sleep 2 && sudo sample WindowServer 3 -fi
 
 ## Why Skalea
 
-**Skalea.kext is the first and only open-source Lilu kext in the Hackintosh community** that implements true native 1:1 fractional HiDPI rendering on non-Retina and native 2K/4K displays without 2× virtual framebuffer upscaling.
+**Skalea.kext** is an open-source Lilu kext that implements native 1:1 fractional HiDPI rendering on non-Retina and native 2K/4K displays without 2× virtual framebuffer upscaling.
 
 Classic macOS 2× HiDPI (and tools like **BetterDisplay** or **Crisp**) produces a sharp scaled UI, **but** forces macOS to render an oversized 2× virtual framebuffer (such as `2880×1620` on a `1080p` laptop, or `3840×2160` 4K on a native 2K `2560×1440` laptop) and downscale it via the Pipe Scaler on every frame. That wastes **2.25× to 4× GPU fill-rate & VRAM**, makes Intel UHD / Iris iGPUs run hotter, and drains battery.
 
