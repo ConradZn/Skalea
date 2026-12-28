@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>The first and only native 1:1 fractional HiDPI Lilu kext in the Hackintosh community.</strong><br/>
-  Open-source kernel extension (`Skalea.kext`) enabling true 1:1 native framebuffer fractional scaling (1.125× – 1.875×) for any display (1080p, native 2K 1440p/1600p laptops, 3:2 3000×2000 / 2160×1440 Huawei MateBook &amp; Surface panels, 27" QHD, Ultrawide, 4K) · Zero 2× supersampling iGPU waste · Companion PrismUI 3 Studio &amp; Menu Bar App (16 languages) · macOS 26 Tahoe (x86_64).
+  Open-source kernel extension (`Skalea.kext`) enabling true 1:1 native framebuffer fractional scaling (1.125× – 1.875×) for any display (1080p, native 2K 1440p/1600p laptops, 3:2 3000×2000 / 2160×1440 Huawei MateBook &amp; Surface panels, 27" QHD, Ultrawide, 4K) · Zero 2× supersampling iGPU waste · Native macOS 26 Liquid Glass Companion App &amp; Menu Bar Utility (16 languages) · macOS 26 Tahoe (x86_64).
 </p>
 
 <p align="center">
@@ -24,17 +24,28 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-26.0%2B%20Tahoe-18181B?style=flat-square&logo=apple&logoColor=white" alt="macOS Tahoe 26.x" />
+  <img src="https://img.shields.io/badge/macOS-26.7.4%20%7C%2026.7.5%20Tahoe-18181B?style=flat-square&logo=apple&logoColor=white" alt="macOS 26.7.4 / 26.7.5 Tahoe" />
   <img src="https://img.shields.io/badge/Arch-x86__64-27272A?style=flat-square" alt="x86_64" />
   <img src="https://img.shields.io/badge/Lilu-1.6%2B%20Plugin-3F3F46?style=flat-square" alt="Lilu 1.6+ Plugin" />
   <img src="https://img.shields.io/badge/Skalea.kext-Open%20Source-16A34A?style=flat-square" alt="Open Source Kext" />
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/skalea-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/skalea-light.png" />
+    <img src="assets/skalea-dark.png" width="760" alt="Skalea native macOS 26 Tahoe Liquid Glass app" />
+  </picture>
+</p>
+
+> [!IMPORTANT]
+> **Supported macOS versions:** `Skalea.kext` currently supports **only the latest 2 macOS 26 Tahoe releases** — **macOS 26.7.4 (`25G429`)** and **macOS 26.7.5 (`25G450`)** (`x86_64`). Older Tahoe builds and earlier macOS versions (Sequoia, Sonoma, etc.) are not supported yet.
+
 ---
 
 ## Reporting Issues & Diagnostics
 
-Hit a bug, refresh-rate problem, visual glitch, or stutter? Open a [GitHub Issue](https://github.com/ConradZn/Skalea/issues/new) and attach `skalea-diagnostics.txt` from your Desktop by running this command in Terminal:
+Hit a bug, refresh-rate problem, visual glitch, or stutter? Open a [GitHub Issue](https://github.com/ConradZn/Skalea/issues/new) and attach `skalea-diagnostics.txt` — you can export it in **1 click inside Skalea.app → Diagnostics → Save to Desktop** (or Copy Report), or generate it from Terminal:
 
 ```bash
 { echo "=== SYSTEM ==="; sw_vers; uname -m; echo "=== SKALEA KEXT ==="; ioreg -l | grep '"Skalea_' | sort -u; echo "=== DISPLAYS ==="; system_profiler SPDisplaysDataType; echo "=== MODES (logicalW x H | pixelW x H | Hz | ioModeID) ==="; swift -e 'import CoreGraphics; let d=CGMainDisplayID(); let cur=CGDisplayCopyDisplayMode(d); if let c=cur { print("CURRENT:", c.width, c.height, c.pixelWidth, c.pixelHeight, c.refreshRate, c.ioDisplayModeID) }; if let ms=CGDisplayCopyAllDisplayModes(d, [kCGDisplayShowDuplicateLowResolutionModes: kCFBooleanTrue] as CFDictionary) as? [CGDisplayMode] { for m in ms { print(m.width, m.height, m.pixelWidth, m.pixelHeight, m.refreshRate, m.ioDisplayModeID) } }'; } > ~/Desktop/skalea-diagnostics.txt && echo "Saved ~/Desktop/skalea-diagnostics.txt"
@@ -59,7 +70,7 @@ Classic macOS 2× HiDPI (and tools like **BetterDisplay** or **Crisp**) produces
 - **True 1:1 Native Pixel Rendering** — macOS renders text, vectors, and UI natively at fractional density (`1.125×` to `1.875×`) straight into your panel's **exact native physical pixels** (`1920×1080`, `1920×1200`, `2160×1440`, `2560×1440`, `2560×1600`, `2880×1800`, `3000×2000`, `3440×1440`, `3840×2160`, and more — `100%` native 1:1 pixels, `0%` 2× supersampling overhead, Pipe Scaler **OFF**).
 - **Up to 68% Fewer GPU Pixels vs BetterDisplay / Crisp / 2× HiDPI** — Ideal for Intel UHD / Iris iGPUs (`UHD 620`, `UHD 630`, `Iris Plus`) on both Full HD and native 2K laptops or desktop monitors.
 - **Full Compositor & AppKit Compatibility** — Full native support across `WindowServer`, `Metal`, `QuartzCore` (Liquid Glass, Dock, Control Center, backdrop blur, Genie minimize), `CoreDisplay`, `CoreGraphics`, `AppKit` AutoLayout, and Chromium/Electron apps (Chrome, VS Code, Electron).
-- **Universal Panel Auto-Detection (`Skalea.app`)** — Automatically detects your Mac/Hackintosh model and physical panel resolution (`1080p`, `1200p`, `1440p`, `1600p`, `3:2 3000×2000` / `2160×1440`, `2.8K`, `21:9`, `4K`), activates matching native fractional presets, includes a **10-second confirmation popup with automatic revert**, and displays live kext & iGPU telemetry in the Menu Bar popover and Studio window.
+- **Native macOS 26 Liquid Glass Companion App (`Skalea.app`)** — Built with native Apple `NavigationSplitView`, Liquid Glass sidebar & toolbar, iconic 5-tile `Aa` scaling selector + full resolution list, live Brightness & Night Shift controls, 1-click EDID gamma 2.2 → sRGB fix, universal panel auto-detection, **10-second confirmation popup with automatic revert**, 1-click Diagnostics export, automatic OpenCore EFI updater, and a clean Menu Bar utility.
 - **Built-in safeguards** — Shared-cache page wiring with clean shutdown release (no separate `SharedCacheWire.kext` required), a Tahoe version check, per-page byte checks, and an instant `-skaleaoff` kill-switch.
 
 ---
@@ -87,7 +98,7 @@ Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** deriv
 
 ## Requirements
 
-- **macOS:** Skalea is enabled by default on macOS Tahoe 26.x starting with 26.0 (x86_64). No beta boot argument is required. Skalea v1.0.48 was tested on Tahoe 26.7.5 (25G450) and retains the 26.7.4 (25G429) patch patterns. The multi-refresh-rate mode injector (`Page A` / `Page C`), universal Gecko/Zen Browser (`XUL`) window-button scaling fix, Screen Sharing / VNC remote display scaling fix (`Skalea_ScreenShare`), per-4KB `onCsValidateRange` validation fix, APFS SSV `_apfs_vnop_verify` post-sleep verification fix (`Skalea_ApfsVerify`), QuartzCore compositor, blur & scrolling fixes (`Skalea_QcAsyncFlush`, `Skalea_QcLayerCull`, `Skalea_QcBgSub`, `Skalea_QcMaskEdge`, `Skalea_QcBlurAccel`), AppKit baseline & SwiftUI scroll layout fixes (`Skalea_AkBaseline`, `Skalea_SuicRectSize`, `Skalea_SuiRectSize`), Finder thumbnail CPU loop fix (`Skalea_FinderThumb`), Finder inline-rename fix (`Skalea_CrackAlign`), and QuickLook thumbnail scale fix (`Page Z11`) all use verified signatures across Tahoe 26.x; the pixel alignment, blur acceleration, and Spotlight fixes target 25G450. Other builds may match only some patches, which can cause display corruption or startup failures.
+- **macOS:** Currently supported **only on the latest 2 macOS 26 Tahoe releases** — **macOS 26.7.4 (`25G429`)** and **macOS 26.7.5 (`25G450`)** (`x86_64`). No beta boot argument is required. All core patches (`CoreDisplay` multi-refresh-rate mode injector, Gecko/Zen Browser `XUL` window-button scaling fix, Apple Screen Sharing / VNC remote display fix `Skalea_ScreenShare`, per-4KB `onCsValidateRange` validation, APFS SSV `_apfs_vnop_verify` post-sleep hook, QuartzCore compositor/blur/scroll fixes, AppKit & SwiftUI layout fixes, Finder thumbnail/rename fixes, and QuickLook thumbnail scale fix) are verified on these two Tahoe builds. Older Tahoe builds and earlier macOS versions are not supported yet.
 - **Bootloader:** OpenCore with **`Lilu.kext` 1.6.0+**
 - **Recommended:** Test on a backup/USB EFI first before copying to your internal system EFI.
 
