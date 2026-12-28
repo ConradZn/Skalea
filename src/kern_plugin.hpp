@@ -164,6 +164,7 @@ private:
 	bool patchedAkBaseline {false};
 	bool patchedSuicRectSize {false};
 	bool patchedSuiRectSize {false};
+	bool patchedQcBlurAccel {false};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};

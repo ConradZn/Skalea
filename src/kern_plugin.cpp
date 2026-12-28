@@ -1062,6 +1062,41 @@ static constexpr uint8_t kSuiRectPostPat[28] = {
 	0xd3, 0x09, 0x66, 0x0f
 };
 
+// QuartzCore __TEXT offset (0x12c000):
+//   Page Z18: CA::OGL::Context::blur_surface (+0xd0b & +0xec6).
+//   Tightens WindowServer server-side Gaussian blur downsample thresholds from 3.5 / 12.25 (3.5^2)
+//   to 2.0 / 4.0 (2.0^2), shifting Tahoe Liquid Glass & backdrop blurs onto the 4x/2x downsampled
+//   GPU shader fast paths (4x-16x fewer fragment pixels) with zero client RenderBox mismatch,
+//   zero animation timing changes, and zero idle power impact.
+static constexpr size_t kQcBlur4PatOff  = 0xd0b;
+static constexpr size_t kQcBlur4DispOff = 0xd18;
+static constexpr uint8_t kQcBlur4Pat[19] = {
+	0x41, 0x0f, 0x97, 0xc7,             // seta  %r15b
+	0x41, 0x20, 0xc7,                   // andb  %al, %r15b
+	0x75, 0x2d,                         // jne   +0x2d
+	0xf2, 0x0f, 0x10, 0x05,             // movsd 0x24fd9c(%rip), %xmm0 (3.5)
+	0x9c, 0xfd, 0x24, 0x00,
+	0xeb, 0x2b                          // jmp   +0x2b
+};
+static constexpr uint8_t kQcBlur4DispPatch[4] = {
+	0xfc, 0xfd, 0x24, 0x00              // 2.0 @ qc+0x37cb18
+};
+
+static constexpr size_t kQcBlur2PatOff  = 0xec6;
+static constexpr size_t kQcBlur2DispOff = 0xecf;
+static constexpr uint8_t kQcBlur2Pat[23] = {
+	0x45, 0x84, 0xff,                   // testb %r15b, %r15b
+	0x75, 0x0a,                         // jne   +0x0a
+	0xf2, 0x0f, 0x10, 0x05,             // movsd 0x24fc05(%rip), %xmm0 (12.25)
+	0x05, 0xfc, 0x24, 0x00,
+	0xeb, 0x08,                         // jmp   +0x08
+	0xf2, 0x0f, 0x10, 0x05,             // movsd 0x24fbf3(%rip), %xmm0 (56.25)
+	0xf3, 0xfb, 0x24, 0x00
+};
+static constexpr uint8_t kQcBlur2DispPatch[4] = {
+	0x5d, 0xfc, 0x24, 0x00              // 4.0 (2.0^2) @ qc+0x37cb30
+};
+
 // AppKit __TEXT offsets (Build 25G429):
 //   Page R (0xdbe000): NSViewGetTransformToBacking (+0x5eb, 10B)
 //   Page S (0x35d000): -[NSWindow backingAlignedRect:options:] (+0xa86, 33B)
@@ -1989,6 +2024,7 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_QcMaskEdge", patchedQcMaskEdge ? "patched" : "inactive");
 	svc->setProperty("Skalea_SuicRectSize", patchedSuicRectSize ? "patched" : "inactive");
 	svc->setProperty("Skalea_SuiRectSize", patchedSuiRectSize ? "patched" : "inactive");
+	svc->setProperty("Skalea_QcBlurAccel", patchedQcBlurAccel ? "patched" : "inactive");
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
 	svc->setProperty("Skalea_PatchedMask", patchedMask, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
@@ -2821,6 +2857,16 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		skaleaPlugin.patchedSuiRectSize = true;
 		modified = true;
 		DBGLOG("skalea", "patched SwiftUI CGRect.roundCoordinatesToPixels 1.0 pt grid at page 0x%llx", pageOffset);
+	}
+
+	// Page Z18: QuartzCore::CA::OGL::Context::blur_surface (server-side 4x/2x Liquid Glass blur acceleration)
+	if (memcmp(page + kQcBlur4PatOff, kQcBlur4Pat, sizeof(kQcBlur4Pat)) == 0 &&
+	    memcmp(page + kQcBlur2PatOff, kQcBlur2Pat, sizeof(kQcBlur2Pat)) == 0) {
+		memcpy(page + kQcBlur4DispOff, kQcBlur4DispPatch, sizeof(kQcBlur4DispPatch));
+		memcpy(page + kQcBlur2DispOff, kQcBlur2DispPatch, sizeof(kQcBlur2DispPatch));
+		skaleaPlugin.patchedQcBlurAccel = true;
+		modified = true;
+		DBGLOG("skalea", "patched QuartzCore blur_surface downsample thresholds at page 0x%llx", pageOffset);
 	}
 
 	// Page R: AppKit::_NSViewIntegralizationTransform (1.0 pt AutoLayout integralization)
