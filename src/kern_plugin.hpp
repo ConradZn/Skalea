@@ -172,6 +172,15 @@ private:
 	bool patchedQcBlurAccel {false};
 	bool patchedMpTiles {false};
 	bool patchedMpHiDpi {false};
+	bool patchedWcTiles {false};
+	bool patchedTableColPos {false};
+	bool patchedTableCellAlign {false};
+	bool patchedSimpleImgAlign {false};
+	bool patchedTableColFit {false};
+	bool patchedCoordSpace {false};
+	bool patchedCellImgRect {false};
+	bool patchedBtnVAdj {false};
+	bool patchedBtnCellSz {false};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};

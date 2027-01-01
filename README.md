@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.50</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.51</a> ·
   <a href="#reporting-issues--diagnostics">Report an Issue</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
@@ -110,7 +110,7 @@ Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** deriv
 
 **Zen Browser & Firefox** — `Skalea.kext` (`v1.0.44+`) automatically fixes overlapping macOS window controls across Zen Browser and Firefox updates (version- and path-independent `XUL` patch). If you installed the [previous CSS workaround](extras/zen/README.md), remove the Skalea rules from your profile after updating.
 
-1. Download **`Skalea-v1.0.50-Kext.zip`** from **[Releases](https://github.com/ConradZn/Skalea/releases/latest)**.
+1. Download **`Skalea-v1.0.51-Kext.zip`** from **[Releases](https://github.com/ConradZn/Skalea/releases/latest)**.
 2. Copy **`Skalea.kext`** into `EFI/OC/Kexts/`.
 3. Add **`Skalea.kext`** to `EFI/OC/config.plist` under `Kernel -> Add` **after `Lilu.kext`** (`MinKernel`: `25.0.0`, `Enabled`: `true`).
 4. Reboot macOS.

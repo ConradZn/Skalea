@@ -2096,6 +2096,34 @@ static constexpr uint8_t kMpTilesPatch[28] = {
 	0x0f, 0x85, 0xa3, 0x01, 0x00, 0x00,       // jne  +0x1a3 (-> 0x39b5)
 	0x90, 0x90, 0x90, 0x90, 0x90              // 5x nop
 };
+// Page Z19 part 1a: MonitorPanel::-[MPDisplay determineTrimmedModeList] (+0x60c..+0x618, Issue #7)
+//   Before addMatchingModesToTrimmed (+0x7ca), _trimmedModes holds unique resolutions only.
+//   On QHD (2560x1440) and FHD (1920x1080) displays where MonitorPanel trims to 3 unique
+//   resolutions, cmpq $0x3, %rax clears _hqModesForChiclets to 0 at +0x612, hiding Retina tiles.
+//   Lowering the threshold to > 2 (>= 3) keeps _hqModesForChiclets = 1 while leaving 1-2 mode displays untouched.
+static constexpr size_t kMpMinTrimPatOff   = 0x60c;
+static constexpr size_t kMpMinTrimPatchOff = 0x60f;
+static constexpr uint8_t kMpMinTrimPat[13] = {
+	0x48, 0x83, 0xf8, 0x03,                   // cmpq $0x3, %rax
+	0x77, 0x07,                               // ja   +0x07
+	0xc6, 0x83, 0xef, 0x00, 0x00, 0x00, 0x00  // movb $0x0, 0xef(%rbx)
+};
+static constexpr uint8_t kMpMinTrimPatch = 0x02;
+
+// Page Z19 part 1b: MonitorPanel::-[MPDisplay determineTrimmedModeList] (+0x79e..+0x7ab, Issue #7)
+//   After [_trimmedModes count] > 2 passes (+0x60c), Apple loops _allModes and clears
+//   _hqModesForChiclets (0xef) = 0 if ANY scale==1.0x mode differs from the native size
+//   (common on QHD/FHD high-refresh / external monitors). NOPing the 7-byte clear at +0x7a5
+//   preserves _hqModesForChiclets while keeping the register handoff at +0x7ac intact.
+static constexpr size_t kMpKeepChicletsPatOff   = 0x79e;
+static constexpr size_t kMpKeepChicletsPatchOff = 0x7a5;
+static constexpr uint8_t kMpKeepChicletsPat[14] = {
+	0x48, 0x8b, 0x85, 0x88, 0xfb, 0xff, 0xff, // movq -0x478(%rbp), %rax
+	0xc6, 0x80, 0xef, 0x00, 0x00, 0x00, 0x00  // movb $0x0, 0xef(%rax)
+};
+static constexpr uint8_t kMpKeepChicletsPatch[7] = {
+	0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90
+};
 // Page Z19 part 2: MonitorPanel::-[MPDisplay determineTrimmedModeList] (+0x9c9..+0xabc, 243B)
 //   Replaces the info-only os_log block right after [_trimmedModes sortUsingFunction:context:]
 //   with a 243-byte helper that, on Skalea non-Retina displays (_hqModesForChiclets == 1 and
@@ -2163,6 +2191,237 @@ static constexpr uint8_t kMpModeHiDpiPatch[21] = {
 	0x0f, 0x9f, 0xc0,                               // setg %al
 	0x5d, 0xc3                                      // pop %rbp; ret
 };
+
+// Page Z21: WebCore::TileGrid::revalidateTiles (+0xda3, cave +0xb60..+0xbcb, zero RIP-rel operands)
+//   On fractional scales where 512 * scale is non-integer (1.20x->614.4, 1.333x->682.67,
+//   1.429x->731.43, 1.60x->819.2), WebKit allocates ceilf(512 * scale) IOSurfaces cleared to
+//   transparent black and paints [0, 512 * scale], leaving the trailing pixel column/row partially
+//   transparent and producing 1px black/white grid seams in Safari (GitHub Issue #5).
+//   Fix: at the 4-mode convergence (+0xda3), call an intra-page helper in the cold WTF
+//   RELEASE_ASSERT cave (+0xb60, 108B) that snaps each tile dimension >= 256 down by 0..7 pt
+//   until ceilf(float(dim) * m_scale) == float(dim) * m_scale (fallback 510 pt). Integer scales
+//   (1.0x/2.0x) and exact-512 scales (1.125x/1.25x/1.50x/1.75x/1.875x) remain untouched.
+static constexpr size_t kWcTileConvOff  = 0xda3;
+static constexpr size_t kWcTileTrap1Off = 0xb6e;
+static constexpr size_t kWcTileTrap4Off = 0xbbf;
+static constexpr size_t kWcTileCaveOff  = 0xb60;
+static constexpr uint8_t kWcTileConvPat[30] = {
+	0x48, 0x8b, 0x45, 0xd0, 0x45, 0x89, 0xf5, 0x49, 0x09, 0xdd, 0x48, 0xc1,
+	0xeb, 0x20, 0xb1, 0x01, 0x44, 0x39, 0xa8, 0xb0, 0x00, 0x00, 0x00, 0x75,
+	0x26, 0x39, 0x98, 0xb4, 0x00, 0x00
+};
+static constexpr uint8_t kWcTileTrapPat[13] = {
+	0xbf, 0x7f, 0x00, 0x00, 0x00, 0xb9, 0x08, 0x00, 0x00, 0x00, 0xcc, 0x0f,
+	0x0b
+};
+static constexpr uint8_t kWcTileCallPatch[14] = {
+	0x48, 0x8b, 0x45, 0xd0,                         // movq -0x30(%rbp), %rax
+	0x48, 0xc1, 0xeb, 0x20,                         // shrq $0x20, %rbx
+	0xe8, 0xb0, 0xfd, 0xff, 0xff,                   // callq +0xb60
+	0x90                                            // nop
+};
+static constexpr uint8_t kWcTileSnapHelper[108] = {
+	0xf3, 0x0f, 0x10, 0x80, 0xb8, 0x00, 0x00, 0x00, // movss 0xb8(%rax), %xmm0 (m_scale)
+	0x48, 0x8b, 0x48, 0x18,                         // movq 0x18(%rax), %rcx (m_controller)
+	0xf3, 0x0f, 0x59, 0x41, 0x34,                   // mulss 0x34(%rcx), %xmm0 (* m_deviceScaleFactor)
+	0x66, 0x0f, 0x3a, 0x0a, 0xc8, 0x09,             // roundss $0x9, %xmm0, %xmm1 (floor)
+	0x0f, 0x2e, 0xc1,                               // ucomiss %xmm1, %xmm0
+	0x74, 0x16,                                     // je .Lpack
+	0x7a, 0x14,                                     // jp .Lpack
+	0x44, 0x89, 0xf2,                               // movl %r14d, %edx
+	0xe8, 0x1a, 0x00, 0x00, 0x00,                   // callq .Lsnap
+	0x41, 0x89, 0xd6,                               // movl %edx, %r14d
+	0x89, 0xda,                                     // movl %ebx, %edx
+	0xe8, 0x10, 0x00, 0x00, 0x00,                   // callq .Lsnap
+	0x89, 0xd3,                                     // movl %edx, %ebx
+	// .Lpack:
+	0x49, 0x89, 0xdd,                               // movq %rbx, %r13
+	0x49, 0xc1, 0xe5, 0x20,                         // shlq $0x20, %r13
+	0x44, 0x89, 0xf2,                               // movl %r14d, %edx
+	0x49, 0x09, 0xd5,                               // orq %rdx, %r13
+	0xc3,                                           // retq
+	// .Lsnap:
+	0x81, 0xfa, 0x00, 0x01, 0x00, 0x00,             // cmpl $256, %edx
+	0x7c, 0x21,                                     // jl .Ldone
+	0x6a, 0x08, 0x59,                               // pushq $8; popq %rcx
+	// .Lloop:
+	0xf3, 0x0f, 0x2a, 0xca,                         // cvtsi2ss %edx, %xmm1
+	0xf3, 0x0f, 0x59, 0xc8,                         // mulss %xmm0, %xmm1
+	0x66, 0x0f, 0x3a, 0x0a, 0xd1, 0x0a,             // roundss $0xa, %xmm1, %xmm2 (ceil)
+	0x0f, 0x2e, 0xd1,                               // ucomiss %xmm1, %xmm2
+	0x74, 0x0b,                                     // je .Ldone
+	0xff, 0xca,                                     // decl %edx
+	0xff, 0xc9,                                     // decl %ecx
+	0x75, 0xe7,                                     // jne .Lloop
+	0xba, 0xfe, 0x01, 0x00, 0x00,                   // movl $510, %edx
+	// .Ldone:
+	0xc3,                                           // retq
+	0x90, 0x90                                      // nop pad to +0xbcc
+};
+
+// Page Z26: AppKit::-[NSCoordinateSpace backingAlignedRect:options:] (+0x9ad, zero RIP-rel operands)
+//   Tahoe VisualProviders (NSButtonAppearanceBasedVisualProvider, NSPopUpButton, etc.) align
+//   control/image/title rects via -[NSCoordinateSpace backingAlignedRect:options:], which still
+//   applied the raw fractional backing transform (e.g. 1.125x -> 0.8889 pt fractions), fighting
+//   AppKit's 1.0 pt AutoLayout/NSViewAlignRect grid and triggering infinite layout loops in Apple
+//   Music (GitHub Issue #6). Replace fractional scale transforms with (1, 0, 0, +-1, 0, 0) in-place,
+//   preserving the sign of d (flipped) and leaving integer scales (1x/2x) untouched.
+static constexpr size_t kAkCoordSpaceOff = 0x9ad;
+static constexpr uint8_t kAkCoordSpacePat[48] = {
+	0x0f, 0x28, 0x45, 0x90, 0x0f, 0x29, 0x85, 0x70, 0xff, 0xff, 0xff, 0x0f,
+	0x28, 0x45, 0xa0, 0x0f, 0x29, 0x45, 0x80, 0x0f, 0x28, 0x85, 0x40, 0xff,
+	0xff, 0xff, 0x0f, 0x29, 0x45, 0xb0, 0x0f, 0x28, 0x85, 0x50, 0xff, 0xff,
+	0xff, 0x0f, 0x29, 0x45, 0xc0, 0x0f, 0x28, 0x85, 0x60, 0xff, 0xff, 0xff,
+};
+static constexpr uint8_t kAkCoordSpacePatch[99] = {
+	0x48, 0x89, 0xe7, 0x0f, 0x28, 0x45, 0x90, 0x0f, 0x28, 0x4d, 0xa0, 0x0f,
+	0x29, 0x07, 0x0f, 0x29, 0x4f, 0x10, 0x48, 0x8d, 0x8d, 0x40, 0xff, 0xff,
+	0xff, 0x0f, 0x28, 0x01, 0x66, 0x0f, 0x3a, 0x0b, 0xc8, 0x09, 0x66, 0x0f,
+	0x2e, 0xc1, 0x74, 0x23, 0xba, 0x00, 0x00, 0xf0, 0x3f, 0x8b, 0x41, 0x1c,
+	0x25, 0x00, 0x00, 0x00, 0x80, 0x09, 0xd0, 0x0f, 0x57, 0xc0, 0x0f, 0x29,
+	0x01, 0x0f, 0x29, 0x41, 0x10, 0x0f, 0x29, 0x41, 0x20, 0x89, 0x51, 0x04,
+	0x89, 0x41, 0x1c, 0x0f, 0x28, 0x01, 0x0f, 0x28, 0x49, 0x10, 0x0f, 0x28,
+	0x51, 0x20, 0x0f, 0x29, 0x47, 0x20, 0x0f, 0x29, 0x4f, 0x30, 0x0f, 0x29,
+	0x57, 0x40, 0x90,
+};
+
+// Page Z27: AppKit::NSCellImageRectWithSize_centeredInRect_scaling_coordinateSpace (+0x079, +0x3e4, zero RIP-rel)
+//   Skips convertSizeToBacking:/convertRectToBacking:/convertRectFromBacking: so centered button
+//   image rects align to the 1.0 pt AutoLayout grid instead of fractional 1/scale sub-points.
+static constexpr size_t kAkCellImgP1Off   = 0x065;
+static constexpr size_t kAkCellImgP2Off   = 0x3d3;
+static constexpr size_t kAkCellImgJmp1Off = 0x079;
+static constexpr size_t kAkCellImgJmp2Off = 0x3e4;
+static constexpr uint8_t kAkCellImgP1[22] = {
+	0x49, 0x89, 0xd6, 0x49, 0x89, 0xf7, 0x66, 0x0f, 0x28, 0xe0, 0x48, 0x89,
+	0xfb, 0x4c, 0x8d, 0x6d, 0x10, 0x48, 0x85, 0xd2, 0x74, 0x69,
+};
+static constexpr uint8_t kAkCellImgP2[19] = {
+	0x66, 0x0f, 0x14, 0xd8, 0x66, 0x0f, 0x11, 0x1b, 0x66, 0x44, 0x0f, 0x11,
+	0x43, 0x10, 0x4d, 0x85, 0xf6, 0x74, 0x3a,
+};
+
+// Page Z28: AppKit::-[NSButtonAppearanceBasedVisualProvider _imageVerticalAdjustmentForBezel] (+0x62e, zero RIP-rel)
+//   Replaces ceil(0.5 * scale) / scale (e.g. 0.8889 pt at 1.125x) with 1.0 / floor(scale)
+//   (exact 1.0 pt on 1x & fractional scales, preserving 0.5 pt on 2x Retina displays).
+static constexpr size_t kAkBtnVAdjOff = 0x62e;
+static constexpr uint8_t kAkBtnVAdjPat[19] = {
+	0xf2, 0x0f, 0x59, 0xc8, 0x66, 0x0f, 0x3a, 0x0b, 0xc9, 0x0a, 0xf2, 0x0f,
+	0x5e, 0xc8, 0xf2, 0x0f, 0x11, 0x4d, 0xd0,
+};
+static constexpr uint8_t kAkBtnVAdjPatch[14] = {
+	0xf2, 0x0f, 0x58, 0xc9, 0x66, 0x0f, 0x3a, 0x0b, 0xc0, 0x09, 0xf2, 0x0f,
+	0x5e, 0xc8,
+};
+
+// Page Z29: AppKit::-[NSButtonAppearanceBasedVisualProvider cellSizeForBounds:coordinateSpace:compressionOptions:]
+//   (+0xcab/+0xcb8/+0xcee/+0xcfb, zero RIP-rel): NOPs fractional 1/scale step div/mul so button
+//   cellSize rounds to exact 1.0 pt integers instead of fractional 1/scale values (e.g. 16.8889 pt).
+static constexpr size_t kAkBtnCellSz1Off = 0xca3;
+static constexpr size_t kAkBtnCellSz2Off = 0xce6;
+static constexpr uint8_t kAkBtnCellSzPat[32] = {
+	0x66, 0x0f, 0x28, 0xc1, 0xf2, 0x0f, 0x5c, 0xc2, 0xf2, 0x0f, 0x5e, 0xc5,
+	0x0f, 0x57, 0xdb, 0x66, 0x0f, 0x3a, 0x0b, 0xd8, 0x0a, 0xf2, 0x0f, 0x59,
+	0xdd, 0xf2, 0x0f, 0x58, 0xda, 0x66, 0x0f, 0x57,
+};
+static constexpr uint8_t kAkBtnCellSzPat2[29] = {
+	0x60, 0xff, 0xff, 0xff, 0xf2, 0x0f, 0x5c, 0xcb, 0xf2, 0x0f, 0x5e, 0xcc,
+	0x0f, 0x57, 0xc0, 0x66, 0x0f, 0x3a, 0x0b, 0xc1, 0x0a, 0xf2, 0x0f, 0x59,
+	0xc4, 0xf2, 0x0f, 0x58, 0xc3,
+};
+static constexpr uint8_t kAkNop4[4] = { 0x90, 0x90, 0x90, 0x90 };
+
+// AppKit __TEXT offsets (Build 25G429 / 25G450 — Issue #6: Apple Music 1.125x AutoLayout loop):
+//   Page Z22 (0x0c3000): -[NSTableView _cacheTableColumnPositions] (+0xf30 / +0xf3b)
+//   Page Z23 (0x0e4000): -[NSTableCellView viewWillDraw] (+0x5fa / +0x645)
+//   Page Z24 (0xf50000): -[_NSSimpleImageView positionFromAlignmentRectFrame] (+0xec5, zero RIP-rel)
+//   Page Z25 (0xc71000): -[NSTableView _sizeTableColumnsToFitWidth:...] (+0x8b8/+0xac0/+0xb3a/+0xc9a/+0xe1e/+0xe61)
+//   All four paths still aligned NSTableColumn widths, NSTableCellView imageView origins, and
+//   _NSSimpleImageView/NSButtonImageView frames onto the fractional 1/backingScaleFactor grid
+//   (e.g. 0.8889 / 16.8889 / 480.4444 pt at 1.125x), fighting AppKit's 1.0 pt AutoLayout grid
+//   (Pages R/S/U/X/Y/Z5) and triggering infinite _postWindowNeedsLayout loops in Apple Music.
+//   Fix: redirect convertPointTo/FromBacking: -> _convertPointTo/FromIntegralizationSpace:
+//   (matching Page Y _crackPoint:) and replace layout-only backingScaleFactor loads with 1.0
+//   while leaving layer contentsScale & rendering untouched.
+static constexpr size_t kAkTblColPosOff    = 0xf30;
+static constexpr uint8_t kAkTblColPosPat[22] = {
+	0x48, 0x8b, 0x05, 0x59, 0xc0, 0xa9, 0x39, 0x48, 0x89, 0x45, 0xb8,
+	0x48, 0x8b, 0x05, 0x56, 0xc0, 0xa9, 0x39, 0x48, 0x89, 0x45, 0xc0
+};
+static constexpr uint8_t kAkTblColPosToDisp[4]   = { 0x09, 0x3f, 0xab, 0x39 };
+static constexpr uint8_t kAkTblColPosFromDisp[4] = { 0x1e, 0x3e, 0xab, 0x39 };
+
+static constexpr size_t kAkTblCellToOff   = 0x5fa;
+static constexpr size_t kAkTblCellFromOff = 0x645;
+static constexpr uint8_t kAkTblCellToPat[16] = {
+	0x48, 0x8b, 0x35, 0x8f, 0xb9, 0xa7, 0x39, 0x48,
+	0x89, 0xdf, 0x41, 0xff, 0xd5, 0x66, 0x0f, 0x28
+};
+static constexpr uint8_t kAkTblCellFromPat[16] = {
+	0x48, 0x8b, 0x35, 0x4c, 0xb9, 0xa7, 0x39, 0x48,
+	0x89, 0xdf, 0x41, 0xff, 0xd5, 0x66, 0x0f, 0x28
+};
+static constexpr uint8_t kAkTblCellToDisp[4]   = { 0x3f, 0x38, 0xa9, 0x39 };
+static constexpr uint8_t kAkTblCellFromDisp[4] = { 0x14, 0x37, 0xa9, 0x39 };
+
+static constexpr size_t kAkSimpleImgCallOff = 0xec5;
+static constexpr size_t kAkSimpleImgMidOff  = 0xecc;
+static constexpr size_t kAkSimpleImgPostOff = 0xed5;
+static constexpr uint8_t kAkSimpleImgPrePat[3]  = { 0x48, 0x8b, 0x35 };
+static constexpr uint8_t kAkSimpleImgMidPat[5]  = { 0x48, 0x89, 0xdf, 0xff, 0x15 };
+static constexpr uint8_t kAkSimpleImgPostPat[37] = {
+	0x66, 0x48, 0x0f, 0x7e, 0xc0, 0x48, 0x0f, 0xba, 0xf0, 0x3f, 0x4c, 0x39,
+	0xf0, 0x0f, 0x8d, 0xf3, 0x0c, 0x00, 0x00, 0x66, 0x0f, 0x57, 0xc9, 0x66,
+	0x0f, 0x2e, 0xc1, 0x66, 0x0f, 0x6f, 0x6d, 0xb0, 0x66, 0x0f, 0x6f, 0x4d,
+	0x90
+};
+// movl $0x3ff00000, %eax; shlq $32, %rax; movq %rax, %xmm0; nop; nop  (xmm0 = 1.0)
+static constexpr uint8_t kAkLoadOneXmm0Patch16[16] = {
+	0xb8, 0x00, 0x00, 0xf0, 0x3f, 0x48, 0xc1, 0xe0,
+	0x20, 0x66, 0x48, 0x0f, 0x6e, 0xc0, 0x90, 0x90
+};
+static constexpr uint8_t kAkLoadOneXmm0Patch22[22] = {
+	0xb8, 0x00, 0x00, 0xf0, 0x3f, 0x48, 0xc1, 0xe0,
+	0x20, 0x66, 0x48, 0x0f, 0x6e, 0xc0, 0x90, 0x90,
+	0x90, 0x90, 0x90, 0x90, 0x90, 0x90
+};
+
+static constexpr size_t kAkTblFit1Off = 0x8b8;
+static constexpr size_t kAkTblFit2Off = 0xac0;
+static constexpr size_t kAkTblFit3Off = 0xb3a;
+static constexpr size_t kAkTblFit4Off = 0xc9a;
+static constexpr size_t kAkTblFit5Off = 0xe1e;
+static constexpr size_t kAkTblFit6Off = 0xe61;
+static constexpr uint8_t kAkTblFit1Pat[26] = {
+	0x48, 0x8b, 0x05, 0xd1, 0xe6, 0xee, 0x38, 0x48, 0x89, 0x85, 0x20, 0xff,
+	0xff, 0xff, 0xf2, 0x0f, 0x11, 0x45, 0xc8, 0x48, 0x8b, 0x05, 0xc6, 0xe6,
+	0xee, 0x38
+};
+static constexpr uint8_t kAkTblFit2Pat[21] = {
+	0x48, 0x8b, 0x35, 0xd1, 0x79, 0xee, 0x38, 0x48, 0x89, 0xc7, 0xff, 0x15,
+	0x40, 0x8b, 0x64, 0x38, 0xf2, 0x0f, 0x11, 0x45, 0xc0
+};
+static constexpr uint8_t kAkTblFit3Pat[27] = {
+	0x48, 0x8b, 0x3d, 0xdf, 0x47, 0xcd, 0x38, 0x48, 0x8b, 0x35, 0x48, 0xc5,
+	0xee, 0x38, 0x31, 0xd2, 0xff, 0x15, 0xc0, 0x8a, 0x64, 0x38, 0xf2, 0x0f,
+	0x11, 0x45, 0xc0
+};
+static constexpr uint8_t kAkTblFit4Pat[22] = {
+	0x48, 0x8b, 0x05, 0xef, 0xe2, 0xee, 0x38, 0x48, 0x89, 0x45, 0x80, 0x48,
+	0x8b, 0x05, 0xec, 0xe2, 0xee, 0x38, 0x48, 0x89, 0x85, 0x68
+};
+static constexpr uint8_t kAkTblFit5Pat[12] = {
+	0x48, 0x8b, 0x05, 0x73, 0xe1, 0xee, 0x38, 0x48, 0x89, 0x45, 0xc8, 0x4c
+};
+static constexpr uint8_t kAkTblFit6Pat[12] = {
+	0x48, 0x8b, 0x35, 0x28, 0xe1, 0xee, 0x38, 0x41, 0xff, 0xd5, 0x66, 0x0f
+};
+static constexpr uint8_t kAkTblFit8b8Disp[4] = { 0x81, 0x65, 0xf0, 0x38 };
+static constexpr uint8_t kAkTblFit8cbDisp[4] = { 0x8e, 0x64, 0xf0, 0x38 };
+static constexpr uint8_t kAkTblFitC9aDisp[4] = { 0x9f, 0x61, 0xf0, 0x38 };
+static constexpr uint8_t kAkTblFitCa5Disp[4] = { 0xb4, 0x60, 0xf0, 0x38 };
+static constexpr uint8_t kAkTblFitE1eDisp[4] = { 0x3b, 0x5f, 0xf0, 0x38 };
+static constexpr uint8_t kAkTblFitE61Disp[4] = { 0xd8, 0x5f, 0xf0, 0x38 };
 
 static constexpr uint32_t kUplWireFlags = 0x1441;
 static constexpr int kVmKernMemoryTag   = 0x14;
@@ -2330,6 +2589,15 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_QcBlurAccel", patchedQcBlurAccel ? "patched" : "inactive");
 	svc->setProperty("Skalea_MpTiles", patchedMpTiles ? "patched" : "inactive");
 	svc->setProperty("Skalea_MpHiDpi", patchedMpHiDpi ? "patched" : "inactive");
+	svc->setProperty("Skalea_WebCoreTiles", patchedWcTiles ? "patched" : "inactive");
+	svc->setProperty("Skalea_TableColPos", patchedTableColPos ? "patched" : "inactive");
+	svc->setProperty("Skalea_TableCellAlign", patchedTableCellAlign ? "patched" : "inactive");
+	svc->setProperty("Skalea_SimpleImgAlign", patchedSimpleImgAlign ? "patched" : "inactive");
+	svc->setProperty("Skalea_TableColFit", patchedTableColFit ? "patched" : "inactive");
+	svc->setProperty("Skalea_CoordSpace", patchedCoordSpace ? "patched" : "inactive");
+	svc->setProperty("Skalea_CellImgRect", patchedCellImgRect ? "patched" : "inactive");
+	svc->setProperty("Skalea_BtnVAdj", patchedBtnVAdj ? "patched" : "inactive");
+	svc->setProperty("Skalea_BtnCellSz", patchedBtnCellSz ? "patched" : "inactive");
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
 	svc->setProperty("Skalea_PatchedMask", patchedMask, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
@@ -3441,6 +3709,12 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 
 	// Page Z19: MonitorPanel::-[MPDisplay determineTrimmedModeList] (unlock native 5-tile Retina UI for Skalea modes)
 	if (memcmp(page + kMpTilesPatOff, kMpTilesPat, sizeof(kMpTilesPat)) == 0) {
+		if (memcmp(page + kMpMinTrimPatOff, kMpMinTrimPat, sizeof(kMpMinTrimPat)) == 0) {
+			page[kMpMinTrimPatchOff] = kMpMinTrimPatch;
+		}
+		if (memcmp(page + kMpKeepChicletsPatOff, kMpKeepChicletsPat, sizeof(kMpKeepChicletsPat)) == 0) {
+			memcpy(page + kMpKeepChicletsPatchOff, kMpKeepChicletsPatch, sizeof(kMpKeepChicletsPatch));
+		}
 		memcpy(page + kMpTilesPatchOff, kMpTilesPatch, sizeof(kMpTilesPatch));
 		if (page[kMpDefObjAtOff] == 0x48 && page[kMpDefObjAtOff + 1] == 0x8b && page[kMpDefObjAtOff + 2] == 0x35 &&
 		    page[kMpDefAddOff]   == 0x48 && page[kMpDefAddOff   + 1] == 0x8b && page[kMpDefAddOff   + 2] == 0x35 &&
@@ -3482,6 +3756,104 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		skaleaPlugin.patchedMpHiDpi = true;
 		modified = true;
 		DBGLOG("skalea", "patched MonitorPanel MPDisplayMode isHiDPI at page 0x%llx", pageOffset);
+	}
+
+	// Page Z21: WebCore::TileGrid::revalidateTiles (snap tile dims to exact physical pixels on fractional scales)
+	if (memcmp(page + kWcTileConvOff, kWcTileConvPat, sizeof(kWcTileConvPat)) == 0 &&
+	    memcmp(page + kWcTileTrap1Off, kWcTileTrapPat, sizeof(kWcTileTrapPat)) == 0 &&
+	    memcmp(page + kWcTileTrap4Off, kWcTileTrapPat, sizeof(kWcTileTrapPat)) == 0) {
+		memcpy(page + kWcTileCaveOff, kWcTileSnapHelper, sizeof(kWcTileSnapHelper));
+		memcpy(page + kWcTileConvOff, kWcTileCallPatch, sizeof(kWcTileCallPatch));
+		skaleaPlugin.patchedWcTiles = true;
+		modified = true;
+		DBGLOG("skalea", "patched WebCore TileGrid::revalidateTiles at page 0x%llx", pageOffset);
+	}
+
+	// Page Z22: AppKit::-[NSTableView _cacheTableColumnPositions] (1.0 pt integralization)
+	if (memcmp(page + kAkTblColPosOff, kAkTblColPosPat, sizeof(kAkTblColPosPat)) == 0) {
+		memcpy(page + kAkTblColPosOff + 3,  kAkTblColPosToDisp,   sizeof(kAkTblColPosToDisp));
+		memcpy(page + kAkTblColPosOff + 14, kAkTblColPosFromDisp, sizeof(kAkTblColPosFromDisp));
+		skaleaPlugin.patchedTableColPos = true;
+		modified = true;
+		DBGLOG("skalea", "patched AppKit NSTableView _cacheTableColumnPositions at page 0x%llx", pageOffset);
+	}
+
+	// Page Z23: AppKit::-[NSTableCellView viewWillDraw] (1.0 pt integralization)
+	if (memcmp(page + kAkTblCellToOff, kAkTblCellToPat, sizeof(kAkTblCellToPat)) == 0 &&
+	    memcmp(page + kAkTblCellFromOff, kAkTblCellFromPat, sizeof(kAkTblCellFromPat)) == 0) {
+		memcpy(page + kAkTblCellToOff + 3,   kAkTblCellToDisp,   sizeof(kAkTblCellToDisp));
+		memcpy(page + kAkTblCellFromOff + 3, kAkTblCellFromDisp, sizeof(kAkTblCellFromDisp));
+		skaleaPlugin.patchedTableCellAlign = true;
+		modified = true;
+		DBGLOG("skalea", "patched AppKit NSTableCellView viewWillDraw at page 0x%llx", pageOffset);
+	}
+
+	// Page Z24: AppKit::-[_NSSimpleImageView positionFromAlignmentRectFrame] (1.0 pt frame alignment)
+	if (memcmp(page + kAkSimpleImgCallOff, kAkSimpleImgPrePat, sizeof(kAkSimpleImgPrePat)) == 0 &&
+	    memcmp(page + kAkSimpleImgMidOff,  kAkSimpleImgMidPat, sizeof(kAkSimpleImgMidPat)) == 0 &&
+	    memcmp(page + kAkSimpleImgPostOff, kAkSimpleImgPostPat, sizeof(kAkSimpleImgPostPat)) == 0) {
+		memcpy(page + kAkSimpleImgCallOff, kAkLoadOneXmm0Patch16, sizeof(kAkLoadOneXmm0Patch16));
+		skaleaPlugin.patchedSimpleImgAlign = true;
+		modified = true;
+		DBGLOG("skalea", "patched AppKit _NSSimpleImageView positionFromAlignmentRectFrame at page 0x%llx", pageOffset);
+	}
+
+	// Page Z25: AppKit::-[NSTableView _sizeTableColumnsToFitWidth:...] (1.0 pt integralization)
+	if (memcmp(page + kAkTblFit1Off, kAkTblFit1Pat, sizeof(kAkTblFit1Pat)) == 0 &&
+	    memcmp(page + kAkTblFit2Off, kAkTblFit2Pat, sizeof(kAkTblFit2Pat)) == 0 &&
+	    memcmp(page + kAkTblFit3Off, kAkTblFit3Pat, sizeof(kAkTblFit3Pat)) == 0 &&
+	    memcmp(page + kAkTblFit4Off, kAkTblFit4Pat, sizeof(kAkTblFit4Pat)) == 0 &&
+	    memcmp(page + kAkTblFit5Off, kAkTblFit5Pat, sizeof(kAkTblFit5Pat)) == 0 &&
+	    memcmp(page + kAkTblFit6Off, kAkTblFit6Pat, sizeof(kAkTblFit6Pat)) == 0) {
+		memcpy(page + kAkTblFit1Off + 3,  kAkTblFit8b8Disp, sizeof(kAkTblFit8b8Disp));
+		memcpy(page + kAkTblFit1Off + 22, kAkTblFit8cbDisp, sizeof(kAkTblFit8cbDisp));
+		memcpy(page + kAkTblFit2Off,      kAkLoadOneXmm0Patch16, sizeof(kAkLoadOneXmm0Patch16));
+		memcpy(page + kAkTblFit3Off,      kAkLoadOneXmm0Patch22, sizeof(kAkLoadOneXmm0Patch22));
+		memcpy(page + kAkTblFit4Off + 3,  kAkTblFitC9aDisp, sizeof(kAkTblFitC9aDisp));
+		memcpy(page + kAkTblFit4Off + 14, kAkTblFitCa5Disp, sizeof(kAkTblFitCa5Disp));
+		memcpy(page + kAkTblFit5Off + 3,  kAkTblFitE1eDisp, sizeof(kAkTblFitE1eDisp));
+		memcpy(page + kAkTblFit6Off + 3,  kAkTblFitE61Disp, sizeof(kAkTblFitE61Disp));
+		skaleaPlugin.patchedTableColFit = true;
+		modified = true;
+		DBGLOG("skalea", "patched AppKit NSTableView _sizeTableColumnsToFitWidth at page 0x%llx", pageOffset);
+	}
+
+	// Page Z26: AppKit::-[NSCoordinateSpace backingAlignedRect:options:] (1.0 pt alignment on fractional scales)
+	if (memcmp(page + kAkCoordSpaceOff, kAkCoordSpacePat, sizeof(kAkCoordSpacePat)) == 0) {
+		memcpy(page + kAkCoordSpaceOff, kAkCoordSpacePatch, sizeof(kAkCoordSpacePatch));
+		skaleaPlugin.patchedCoordSpace = true;
+		modified = true;
+		DBGLOG("skalea", "patched AppKit NSCoordinateSpace backingAlignedRect at page 0x%llx", pageOffset);
+	}
+
+	// Page Z27: AppKit::NSCellImageRectWithSize_centeredInRect_scaling_coordinateSpace (1.0 pt alignment)
+	if (memcmp(page + kAkCellImgP1Off, kAkCellImgP1, sizeof(kAkCellImgP1)) == 0 &&
+	    memcmp(page + kAkCellImgP2Off, kAkCellImgP2, sizeof(kAkCellImgP2)) == 0) {
+		page[kAkCellImgJmp1Off] = 0xeb;
+		page[kAkCellImgJmp2Off] = 0xeb;
+		skaleaPlugin.patchedCellImgRect = true;
+		modified = true;
+		DBGLOG("skalea", "patched AppKit NSCellImageRectWithSize at page 0x%llx", pageOffset);
+	}
+
+	// Page Z28: AppKit::-[NSButtonAppearanceBasedVisualProvider _imageVerticalAdjustmentForBezel] (1.0/floor(scale))
+	if (memcmp(page + kAkBtnVAdjOff, kAkBtnVAdjPat, sizeof(kAkBtnVAdjPat)) == 0) {
+		memcpy(page + kAkBtnVAdjOff, kAkBtnVAdjPatch, sizeof(kAkBtnVAdjPatch));
+		skaleaPlugin.patchedBtnVAdj = true;
+		modified = true;
+		DBGLOG("skalea", "patched AppKit NSButton _imageVerticalAdjustmentForBezel at page 0x%llx", pageOffset);
+	}
+
+	// Page Z29: AppKit::-[NSButtonAppearanceBasedVisualProvider cellSizeForBounds:...] (1.0 pt integer cellSize)
+	if (memcmp(page + kAkBtnCellSz1Off, kAkBtnCellSzPat, sizeof(kAkBtnCellSzPat)) == 0 &&
+	    memcmp(page + kAkBtnCellSz2Off, kAkBtnCellSzPat2, sizeof(kAkBtnCellSzPat2)) == 0) {
+		memcpy(page + 0xcab, kAkNop4, sizeof(kAkNop4));
+		memcpy(page + 0xcb8, kAkNop4, sizeof(kAkNop4));
+		memcpy(page + 0xcee, kAkNop4, sizeof(kAkNop4));
+		memcpy(page + 0xcfb, kAkNop4, sizeof(kAkNop4));
+		skaleaPlugin.patchedBtnCellSz = true;
+		modified = true;
+		DBGLOG("skalea", "patched AppKit NSButton cellSizeForBounds at page 0x%llx", pageOffset);
 	}
 
 	if (modified) {
