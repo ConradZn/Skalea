@@ -181,6 +181,8 @@ private:
 	bool patchedCellImgRect {false};
 	bool patchedBtnVAdj {false};
 	bool patchedBtnCellSz {false};
+	bool patchedSuicCgDraw {false};
+	bool patchedSuicRbDraw {false};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};

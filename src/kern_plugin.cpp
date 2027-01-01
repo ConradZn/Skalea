@@ -2331,6 +2331,61 @@ static constexpr uint8_t kAkBtnCellSzPat2[29] = {
 };
 static constexpr uint8_t kAkNop4[4] = { 0x90, 0x90, 0x90, 0x90 };
 
+// Pages Z30 & Z31: SwiftUICore CGDrawingLayer & RBDrawingLayer init(options:) (25G450)
+//   On macOS 26 Tahoe, System Settings and modern SwiftUI apps render text/vectors into
+//   SwiftUICore's CGDrawingLayer (+0x11f810) and RBDrawingLayer (+0x120200), which default
+//   to contentsAlignsToPixels = NO. When positioned at fractional physical pixels (e.g.
+//   20.0 pt * 1.333x = 26.67 px), Metal bilinearly blurs the entire text layer.
+//   Fix: redirect the setOpaque: call in both initializers to an intra-page helper placed
+//   after the 2-byte ud2 trap in each class's unimplemented -init stub (+0xe60 / +0x930),
+//   invoking [self setOpaque:] then [self setContentsAlignsToPixels:YES] (guarded by "Alig").
+static constexpr size_t kSuicCgPat1Off = 0x87b;
+static constexpr size_t kSuicCgSelOff  = 0x898;
+static constexpr size_t kSuicCgPat2Off = 0x8d6;
+static constexpr size_t kSuicCgCallOff = 0x8dc;
+static constexpr size_t kSuicCgCaveOff = 0xe60;
+static constexpr size_t kSuicCgPat3Off = 0xe72;
+static constexpr size_t kSuicCgUd2Off  = 0xe84;
+
+static constexpr size_t kSuicRbPat1Off = 0x290;
+static constexpr size_t kSuicRbSelOff  = 0x2ae;
+static constexpr size_t kSuicRbPat2Off = 0x2e8;
+static constexpr size_t kSuicRbCallOff = 0x2ee;
+static constexpr size_t kSuicRbCaveOff = 0x930;
+static constexpr size_t kSuicRbPat3Off = 0x942;
+static constexpr size_t kSuicRbUd2Off  = 0x954;
+
+static constexpr uint8_t kSuicDrawAlignHelper[41] = {
+	0x0f, 0x0b, 0x57, 0xe8, 0x00, 0x00, 0x00, 0x00, 0x5f, 0x48, 0x8b, 0x35,
+	0x00, 0x00, 0x00, 0x00, 0x48, 0x81, 0xc6, 0xeb, 0x1a, 0x20, 0x00, 0x81,
+	0x7e, 0x0b, 0x41, 0x6c, 0x69, 0x67, 0x75, 0x08, 0x6a, 0x01, 0x5a, 0xe9,
+	0x00, 0x00, 0x00, 0x00, 0xc3,
+};
+static constexpr uint8_t kSuicCgDrawPat1[32] = {
+	0x43, 0x89, 0x4c, 0x05, 0x00, 0x66, 0x43, 0x89, 0x54, 0x05, 0x04, 0x43,
+	0x89, 0x74, 0x05, 0x08, 0x43, 0x88, 0x7c, 0x05, 0x0c, 0x4c, 0x89, 0x6d,
+	0xc8, 0x48, 0x89, 0x45, 0xd0, 0x48, 0x8b, 0x35,
+};
+static constexpr uint8_t kSuicCgDrawPat2[7] = {
+	0x48, 0x89, 0xc7, 0x44, 0x89, 0xfa, 0xe8,
+};
+static constexpr uint8_t kSuicCgDrawPat3[14] = {
+	0xbe, 0x1a, 0x00, 0x00, 0x00, 0xb9, 0x06, 0x00, 0x00, 0x00, 0x45, 0x31,
+	0xc0, 0xe8,
+};
+static constexpr uint8_t kSuicRbDrawPat1[33] = {
+	0x45, 0x89, 0x64, 0x05, 0x04, 0x8b, 0x4d, 0xd4, 0x41, 0x89, 0x4c, 0x05,
+	0x08, 0x45, 0x88, 0x74, 0x05, 0x0c, 0x4c, 0x89, 0x6d, 0xa8, 0x48, 0x8b,
+	0x45, 0xb8, 0x48, 0x89, 0x45, 0xb0, 0x48, 0x8b, 0x35,
+};
+static constexpr uint8_t kSuicRbDrawPat2[7] = {
+	0x48, 0x89, 0xc7, 0x44, 0x89, 0xf2, 0xe8,
+};
+static constexpr uint8_t kSuicRbDrawPat3[14] = {
+	0xbe, 0x1a, 0x00, 0x00, 0x00, 0xb9, 0x06, 0x00, 0x00, 0x00, 0x45, 0x31,
+	0xc0, 0xe8,
+};
+
 // AppKit __TEXT offsets (Build 25G429 / 25G450 — Issue #6: Apple Music 1.125x AutoLayout loop):
 //   Page Z22 (0x0c3000): -[NSTableView _cacheTableColumnPositions] (+0xf30 / +0xf3b)
 //   Page Z23 (0x0e4000): -[NSTableCellView viewWillDraw] (+0x5fa / +0x645)
@@ -2598,6 +2653,8 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_CellImgRect", patchedCellImgRect ? "patched" : "inactive");
 	svc->setProperty("Skalea_BtnVAdj", patchedBtnVAdj ? "patched" : "inactive");
 	svc->setProperty("Skalea_BtnCellSz", patchedBtnCellSz ? "patched" : "inactive");
+	svc->setProperty("Skalea_SuicCgDraw", patchedSuicCgDraw ? "patched" : "inactive");
+	svc->setProperty("Skalea_SuicRbDraw", patchedSuicRbDraw ? "patched" : "inactive");
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
 	svc->setProperty("Skalea_PatchedMask", patchedMask, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
@@ -3854,6 +3911,60 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		skaleaPlugin.patchedBtnCellSz = true;
 		modified = true;
 		DBGLOG("skalea", "patched AppKit NSButton cellSizeForBounds at page 0x%llx", pageOffset);
+	}
+
+	// Page Z30: SwiftUICore::CGDrawingLayer.init(options:) (enable contentsAlignsToPixels for crisp SwiftUI text)
+	if (strcmp(skaleaPlugin.matchedBuild, kTahoe2675) == 0 &&
+	    memcmp(page + kSuicCgPat1Off, kSuicCgDrawPat1, sizeof(kSuicCgDrawPat1)) == 0 &&
+	    memcmp(page + kSuicCgPat2Off, kSuicCgDrawPat2, sizeof(kSuicCgDrawPat2)) == 0 &&
+	    memcmp(page + kSuicCgPat3Off, kSuicCgDrawPat3, sizeof(kSuicCgDrawPat3)) == 0 &&
+	    page[kSuicCgUd2Off] == 0x0f && page[kSuicCgUd2Off + 1] == 0x0b) {
+		int32_t relSel = 0, relMsg = 0;
+		memcpy(&relSel, page + kSuicCgSelOff + 3, sizeof(relSel));
+		memcpy(&relMsg, page + kSuicCgCallOff + 1, sizeof(relMsg));
+		const int32_t tgtSel = static_cast<int32_t>(kSuicCgSelOff + 7) + relSel;
+		const int32_t tgtMsg = static_cast<int32_t>(kSuicCgCallOff + 5) + relMsg;
+		uint8_t helper[sizeof(kSuicDrawAlignHelper)];
+		memcpy(helper, kSuicDrawAlignHelper, sizeof(helper));
+		const int32_t dCall1 = tgtMsg - static_cast<int32_t>(kSuicCgCaveOff + 0x08);
+		const int32_t dSel   = tgtSel - static_cast<int32_t>(kSuicCgCaveOff + 0x10);
+		const int32_t dJmp2  = tgtMsg - static_cast<int32_t>(kSuicCgCaveOff + 0x28);
+		const int32_t dSite  = static_cast<int32_t>(kSuicCgCaveOff + 2) - static_cast<int32_t>(kSuicCgCallOff + 5);
+		memcpy(helper + 0x04, &dCall1, sizeof(dCall1));
+		memcpy(helper + 0x0c, &dSel,   sizeof(dSel));
+		memcpy(helper + 0x24, &dJmp2,  sizeof(dJmp2));
+		memcpy(page + kSuicCgCaveOff, helper, sizeof(helper));
+		memcpy(page + kSuicCgCallOff + 1, &dSite, sizeof(dSite));
+		skaleaPlugin.patchedSuicCgDraw = true;
+		modified = true;
+		DBGLOG("skalea", "patched SwiftUICore CGDrawingLayer contentsAlignsToPixels at page 0x%llx", pageOffset);
+	}
+
+	// Page Z31: SwiftUICore::RBDrawingLayer.init(options:) (enable contentsAlignsToPixels)
+	if (strcmp(skaleaPlugin.matchedBuild, kTahoe2675) == 0 &&
+	    memcmp(page + kSuicRbPat1Off, kSuicRbDrawPat1, sizeof(kSuicRbDrawPat1)) == 0 &&
+	    memcmp(page + kSuicRbPat2Off, kSuicRbDrawPat2, sizeof(kSuicRbDrawPat2)) == 0 &&
+	    memcmp(page + kSuicRbPat3Off, kSuicRbDrawPat3, sizeof(kSuicRbDrawPat3)) == 0 &&
+	    page[kSuicRbUd2Off] == 0x0f && page[kSuicRbUd2Off + 1] == 0x0b) {
+		int32_t relSel = 0, relMsg = 0;
+		memcpy(&relSel, page + kSuicRbSelOff + 3, sizeof(relSel));
+		memcpy(&relMsg, page + kSuicRbCallOff + 1, sizeof(relMsg));
+		const int32_t tgtSel = static_cast<int32_t>(kSuicRbSelOff + 7) + relSel;
+		const int32_t tgtMsg = static_cast<int32_t>(kSuicRbCallOff + 5) + relMsg;
+		uint8_t helper[sizeof(kSuicDrawAlignHelper)];
+		memcpy(helper, kSuicDrawAlignHelper, sizeof(helper));
+		const int32_t dCall1 = tgtMsg - static_cast<int32_t>(kSuicRbCaveOff + 0x08);
+		const int32_t dSel   = tgtSel - static_cast<int32_t>(kSuicRbCaveOff + 0x10);
+		const int32_t dJmp2  = tgtMsg - static_cast<int32_t>(kSuicRbCaveOff + 0x28);
+		const int32_t dSite  = static_cast<int32_t>(kSuicRbCaveOff + 2) - static_cast<int32_t>(kSuicRbCallOff + 5);
+		memcpy(helper + 0x04, &dCall1, sizeof(dCall1));
+		memcpy(helper + 0x0c, &dSel,   sizeof(dSel));
+		memcpy(helper + 0x24, &dJmp2,  sizeof(dJmp2));
+		memcpy(page + kSuicRbCaveOff, helper, sizeof(helper));
+		memcpy(page + kSuicRbCallOff + 1, &dSite, sizeof(dSite));
+		skaleaPlugin.patchedSuicRbDraw = true;
+		modified = true;
+		DBGLOG("skalea", "patched SwiftUICore RBDrawingLayer contentsAlignsToPixels at page 0x%llx", pageOffset);
 	}
 
 	if (modified) {
