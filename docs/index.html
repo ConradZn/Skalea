@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Skalea — Native 1:1 HiDPI scaling for macOS</title>
-  <meta name="description" content="Native 1:1 fractional HiDPI scaling (1.125×–1.875×) for macOS Tahoe. Straight to your panel's physical pixels, without 2× supersampling." />
+  <meta name="description" content="Native 1:1 fractional HiDPI scaling (1.125×–1.875×) right inside macOS System Settings → Displays — zero app required, zero 2× supersampling." />
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=8" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2005,12 +2005,12 @@
     <section class="hero">
       <div class="hero__words">
         <a class="hero__badge" href="https://github.com/ConradZn/Skalea/releases/latest" target="_blank" rel="noopener">
-          <span class="hero__badge-ver">v1.0.49</span>
-          <span data-i18n="heroBadge">Liquid Glass app &amp; macOS 26.7.5 Tahoe →</span>
+          <span class="hero__badge-ver">v1.0.50</span>
+          <span data-i18n="heroBadge">Native System Settings tiles — zero app required →</span>
         </a>
         <h1 class="hero__title" data-i18n="heroTitle">Skalea is native 1:1 HiDPI scaling for macOS.</h1>
         <p class="hero__sub" data-i18n="heroSub">
-          Renders 1.125× to 1.875× straight into your panel’s physical pixels. No 2× supersampling. Free and open source.
+          Unlocks Apple’s native 5-tile System Settings → Displays picker in true 1:1 fractional HiDPI (1.125×–1.875×). Zero app required. Zero 2× supersampling. Free and open source.
         </p>
         <div class="hero__ctas">
           <a class="cta-pill cta-pill--primary" data-dl-btn href="https://github.com/ConradZn/Skalea/releases/latest" target="_blank" rel="noopener">
@@ -2022,7 +2022,7 @@
           </a>
         </div>
         <div class="hero__meta tnum" data-i18n="heroMeta">
-          Version 1.0.49 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu
+          Version 1.0.50 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu · Zero App Required
         </div>
         <div class="dl-thanks" data-dl-thanks data-i18n="dlThanks">
           Thanks for downloading Skalea — if it helps your setup, you can buy me a coffee.
@@ -2045,8 +2045,8 @@
             <div class="sk-brand">
               <img src="./apple-touch-icon.png?v=8" alt="Skalea" />
               <div>
-                <div class="sk-brand-name">Skalea</div>
-                <div class="sk-brand-sub tnum">v1.0.49 · Native 1:1</div>
+                <div class="sk-brand-name">System Settings</div>
+                <div class="sk-brand-sub tnum">Skalea.kext v1.0.50 · 1:1</div>
               </div>
             </div>
 
@@ -2071,7 +2071,7 @@
             </button>
 
             <div class="sk-side-foot tnum">
-              <span><i class="dot-live"></i>Skalea.kext 1.0.48</span>
+              <span><i class="dot-live"></i>Skalea.kext 1.0.50</span>
               <span>1:1</span>
             </div>
           </aside>
@@ -2099,13 +2099,13 @@
 
               <div class="sk-box">
                 <div class="sk-tiles" id="skTiles">
-                  <button class="sk-tile" type="button" data-tile-scale="1.75">
+                  <button class="sk-tile" type="button" data-tile-scale="1.6">
                     <div class="sk-tile-card">
                       <div class="sk-tile-dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
                       <div class="sk-tile-sample" style="font-size:13px">Here’s to the crazy</div>
                     </div>
-                    <div class="sk-tile-res" data-tile-res>1097×617</div>
-                    <div class="sk-tile-sc">1.75×</div>
+                    <div class="sk-tile-res" data-tile-res>1200×675</div>
+                    <div class="sk-tile-sc">1.60×</div>
                   </button>
                   <button class="sk-tile" type="button" data-tile-scale="1.5">
                     <div class="sk-tile-card">
@@ -2214,16 +2214,17 @@
 
             <!-- Pane 4: Diagnostics -->
             <div class="sk-pane" data-sk-pane="diag">
-              <pre class="diag-pre">"Skalea_Version"      = "1.0.48"
+              <pre class="diag-pre">"Skalea_Version"      = "1.0.50"
 "Skalea_Status"       = "active"
 "Skalea_Build"        = "25G450"
+"Skalea_MpTiles"      = "patched"
+"Skalea_MpHiDpi"      = "patched"
 "Skalea_QcBlurAccel"  = "patched"
-"Skalea_ScreenShare"  = "patched"
 "Skalea_ApfsVerify"   = "hooked"
 "Skalea_PatchedPages" = 30</pre>
               <div class="sk-rows">
                 <div class="sk-row">
-                  <span>One-click Diagnostics Report</span>
+                  <span>1-Click Diagnostics (Optional Skalea.app)</span>
                   <button class="hz-pill is-on" id="diagCopyBtn" type="button">Copy Report</button>
                 </div>
               </div>
@@ -2260,7 +2261,7 @@
       <div class="sec-head">
         <span class="pill-tag" data-i18n="tagFeatures">Features</span>
         <h2 class="sec-title" data-i18n="featTitle">Native pixels, from the first boot.</h2>
-        <p class="sec-sub" data-i18n="featSub">Everything built into one open-source kext and a native Liquid Glass app.</p>
+        <p class="sec-sub" data-i18n="featSub">Everything built directly into one open-source kext — works natively inside System Settings with no app required.</p>
       </div>
 
       <div class="cards-3">
@@ -2341,7 +2342,7 @@
             </div>
           </div>
           <p class="fcard__cap" data-i18n="cap3">
-            <strong>Switch from the menu bar</strong> across 9 scales and up to 240 Hz.
+            <strong>All 9 scales &amp; up to 240 Hz</strong> natively in System Settings (optional app for 1-click Diagnostics).
           </p>
         </div>
       </div>
@@ -2694,7 +2695,7 @@
             </div>
             <div class="oss-step">
               <b>03</b>
-              <span data-i18n="st3">Launch <code>Skalea.app</code> and switch scales from the window or menu bar.</span>
+              <span data-i18n="st3">Open <strong>System Settings → Displays</strong> and pick any of the 5 native Retina tiles — no app required (optional <code>Skalea.app</code> for 1-click Diagnostics).</span>
             </div>
           </div>
 
@@ -2708,10 +2709,15 @@
         <div>
           <div class="rel-head" data-i18n="latestRel">Latest releases</div>
           <div class="rel-list">
+            <a class="rel-row" href="https://github.com/ConradZn/Skalea/releases/tag/v1.0.50" target="_blank" rel="noopener">
+              <span class="rel-ver">1.0.50</span>
+              <span class="rel-desc">Native 5-tile System Settings → Displays picker (zero app) &amp; Save dialog fix</span>
+              <span class="rel-tag">Latest</span>
+            </a>
             <a class="rel-row" href="https://github.com/ConradZn/Skalea/releases/tag/v1.0.49" target="_blank" rel="noopener">
               <span class="rel-ver">1.0.49</span>
-              <span class="rel-desc">Native macOS 26 Liquid Glass app redesign &amp; new icon</span>
-              <span class="rel-tag">Latest</span>
+              <span class="rel-desc">Optional Liquid Glass companion app (1-click Diagnostics, sRGB &amp; EFI updater)</span>
+              <span class="rel-tag">App</span>
             </a>
             <a class="rel-row" href="https://github.com/ConradZn/Skalea/releases/tag/v1.0.48" target="_blank" rel="noopener">
               <span class="rel-ver">1.0.48</span>
@@ -2754,7 +2760,7 @@
       <img class="ico" src="./apple-touch-icon.png?v=8" alt="Skalea" />
     </div>
     <h2 class="foot__title" data-i18n="footTitle">Native 1:1 scaling for macOS Tahoe.</h2>
-    <p class="foot__sub tnum">Version 1.0.49 · macOS 26.7.4 / 26.7.5 (x86_64) · OpenCore &amp; Lilu</p>
+    <p class="foot__sub tnum">Version 1.0.50 · macOS 26.7.4 / 26.7.5 (x86_64) · OpenCore &amp; Lilu · Zero App Required</p>
     <div class="foot__ctas">
       <a class="cta-pill cta-pill--primary" data-dl-btn href="https://github.com/ConradZn/Skalea/releases/latest" target="_blank" rel="noopener">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.2h10"/></svg>
@@ -2826,16 +2832,16 @@
       en: {
         navFeatures: "Features", navPreview: "Interactive", navMeasured: "Measured", navCompare: "Compare", navInstall: "Install",
         btnDlShort: "Download", btnDl: "Download for macOS", btnCoffee: "Buy me a coffee",
-        heroBadge: "Liquid Glass app & macOS 26.7.5 Tahoe →",
+        heroBadge: "Native System Settings tiles — zero app required →",
         heroTitle: "Skalea is native 1:1 HiDPI scaling for macOS.",
-        heroSub: "Renders 1.125× to 1.875× straight into your panel’s physical pixels. No 2× supersampling. Free and open source.",
-        heroMeta: "Version 1.0.49 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu",
+        heroSub: "Unlocks Apple’s native 5-tile System Settings → Displays picker in true 1:1 fractional HiDPI (1.125×–1.875×). Zero app required. Zero 2× supersampling. Free and open source.",
+        heroMeta: "Version 1.0.50 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu · Zero App Required",
         dlThanks: "Thanks for downloading Skalea — if it helps your setup, you can buy me a coffee.",
         tagFeatures: "Features", featTitle: "Native pixels, from the first boot.",
-        featSub: "Everything built into one open-source kext and a native Liquid Glass app.",
+        featSub: "Everything built directly into one open-source kext — works natively inside System Settings with no app required.",
         cap1: "<strong>Zero 2× supersampling.</strong> Text and vectors render straight into physical pixels.",
         cap2: "<strong>Ten seconds to confirm,</strong> or it safely reverts to your previous mode.",
-        cap3: "<strong>Switch from the menu bar</strong> across 9 scales and up to 240 Hz.",
+        cap3: "<strong>All 9 scales &amp; up to 240 Hz</strong> natively in System Settings (optional app for 1-click Diagnostics).",
         restTitle: "And the rest of macOS.",
         restSub: "WindowServer, Finder, browsers, and remote desktop — all tuned for fractional scales.",
         sCap1: "<strong>Liquid Glass blur acceleration.</strong> Keeps Intel iGPUs fluid while dragging translucent windows.",
@@ -2852,7 +2858,7 @@
         ossSub: "Every line of Skalea.kext is on GitHub. Test on a USB EFI first, disable anytime with <code>-skaleaoff</code>.",
         st1: "Copy <code>Skalea.kext</code> to <code>EFI/OC/Kexts/</code> and enable after <code>Lilu.kext</code>.",
         st2: "Reboot macOS 26.7.4 or 26.7.5 Tahoe — all 9 modes unlock automatically.",
-        st3: "Launch <code>Skalea.app</code> and switch scales from the window or menu bar.",
+        st3: "Open <strong>System Settings → Displays</strong> and pick any of the 5 native Retina tiles — no app required (optional <code>Skalea.app</code> for 1-click Diagnostics).",
         lnkRel: "All releases & changelog →", lnkDiag: "Diagnostics & issues →", latestRel: "Latest releases",
         footTitle: "Native 1:1 scaling for macOS Tahoe.",
         appDisplay: "Display", appSystem: "System", tabDisplays: "Displays", tabColor: "Color & Night Shift",
@@ -2862,16 +2868,16 @@
       cs: {
         navFeatures: "Funkce", navPreview: "Náhled", navMeasured: "Měření", navCompare: "Srovnání", navInstall: "Instalace",
         btnDlShort: "Stáhnout", btnDl: "Stáhnout pro macOS", btnCoffee: "Koupit kafe",
-        heroBadge: "Liquid Glass app & macOS 26.7.5 Tahoe →",
+        heroBadge: "Nativní dlaždice v Nastavení systému — bez aplikace →",
         heroTitle: "Skalea je nativní 1:1 HiDPI škálování pro macOS.",
-        heroSub: "Kreslí 1.125× až 1.875× přímo do fyzických pixelů displeje. Bez 2× supersamplingu. Zdarma a open source.",
-        heroMeta: "Verze 1.0.49 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu",
+        heroSub: "Odemkne nativních 5 oken v Nastavení systému → Monitory v pravém 1:1 frakčním HiDPI (1.125×–1.875×). Bez aplikace, bez 2× supersamplingu. Zdarma a open source.",
+        heroMeta: "Verze 1.0.50 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu · Bez aplikace",
         dlThanks: "Díky za stažení Skalea — pokud ti pomáhá, můžeš mě podpořit kafem.",
         tagFeatures: "Funkce", featTitle: "Nativní pixely hned po startu.",
-        featSub: "Všechno v jednom open-source kextu a nativní Liquid Glass aplikaci.",
+        featSub: "Všechno přímo v jednom open-source kextu — funguje nativně v Nastavení systému bez nutnosti aplikace.",
         cap1: "<strong>Žádný 2× supersampling.</strong> Text i vektory jdou rovnou do fyzických pixelů.",
         cap2: "<strong>Deset sekund na potvrzení,</strong> jinak se obraz bezpečně vrátí zpět.",
-        cap3: "<strong>Přepínej z horní lišty</strong> mezi 9 měřítky a až 240 Hz.",
+        cap3: "<strong>Všech 9 měřítek a až 240 Hz</strong> přímo v Nastavení systému (volitelná appka pro 1-klik diagnostiku).",
         restTitle: "A zbytek macOS.",
         restSub: "WindowServer, Finder, prohlížeče i vzdálená plocha — doladěné pro frakční škálování.",
         sCap1: "<strong>Akcelerace Liquid Glass rozmazání.</strong> Plynulé tažení oken i na Intel iGPU.",
@@ -2888,7 +2894,7 @@
         ossSub: "Celý zdrojový kód Skalea.kext je na GitHubu. Nejdřív otestuj na USB EFI, kdykoliv vypneš přes <code>-skaleaoff</code>.",
         st1: "Zkopíruj <code>Skalea.kext</code> do <code>EFI/OC/Kexts/</code> a povol za <code>Lilu.kext</code>.",
         st2: "Restartuj macOS 26.7.4 nebo 26.7.5 Tahoe — všech 9 režimů se samo odemkne.",
-        st3: "Spusť <code>Skalea.app</code> a přepínej měřítko z okna nebo horní lišty.",
+        st3: "Otevři <strong>Nastavení systému → Monitory</strong> a vyber si z 5 nativních oken — bez aplikace (volitelná <code>Skalea.app</code> jen pro 1-klik diagnostiku).",
         lnkRel: "Všechny verze a změny →", lnkDiag: "Diagnostika a hlášení chyb →", latestRel: "Poslední verze",
         footTitle: "Nativní 1:1 škálování pro macOS Tahoe.",
         appDisplay: "Displej", appSystem: "Systém", tabDisplays: "Displeje", tabColor: "Barvy & Night Shift",
