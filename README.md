@@ -31,7 +31,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/system-settings-displays.png?v=3" width="760" alt="Native macOS System Settings Displays Retina tiles powered by Skalea.kext" />
+  <img src="assets/system-settings-displays.png?v=4" width="760" alt="Native macOS System Settings Displays Retina tiles powered by Skalea.kext" />
   <br />
   <sub><strong>New in v1.0.50:</strong> Just drop <code>Skalea.kext</code> into OpenCore — macOS <strong>System Settings → Displays</strong> natively unlocks Apple's Retina scaling tiles (<em>Larger Text · Default · More Space</em>) running 1:1 native fractional HiDPI, with no companion app required.</sub>
 </p>
