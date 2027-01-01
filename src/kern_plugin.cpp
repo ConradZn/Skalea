@@ -1126,7 +1126,8 @@ static constexpr uint8_t kQcPrepRoiBoundsScale[88] = {
 //   At +0xeeb, `testl %r15d, %r15d; je +0x1cf` skipped CA::Shape::subtract(clip, opaque_contents)
 //   whenever integer_scale (0xd0) == 0, forcing background & backdrop blur redraw behind every
 //   opaque window during drags. Fix: NOP the 0xd0==0 bailout (+0xeeb, 9B) and replace integer
-//   CA::shape_scale at +0xf6c..+0xf9e (51B) with CA::Shape::scale_and_dilate(float(0x30(%rbx)), -2, -2).
+//   CA::shape_scale at +0xf6c..+0xf9e (51B) with CA::Shape::scale_and_dilate(sx, sy, -2, -2)
+//   initializing BOTH %xmm0 (sx) and %xmm1 (sy = movaps %xmm0, %xmm1) from float(0x30(%rbx)).
 static constexpr size_t kQcBgSubPatOff   = 0xede;
 static constexpr size_t kQcBgSubNopOff   = 0xeeb;
 static constexpr size_t kQcBgSubPatchOff = 0xf6c;
@@ -1138,11 +1139,11 @@ static constexpr uint8_t kQcBgSubNop9[9] = {
 	0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90
 };
 static constexpr uint8_t kQcBgSubPatch[51] = {
-	0x50, 0x50, 0x48, 0x97, 0xf2, 0x0f, 0x5a, 0x43, 0x30, 0x6a, 0xfe, 0x5e,
-	0x89, 0xf2, 0xe8, 0x2d, 0x04, 0x24, 0x00, 0x49, 0x89, 0xc5, 0x5f, 0x5f,
-	0xe8, 0xe7, 0xec, 0xfd, 0xff, 0x41, 0x0f, 0xb7, 0x44, 0x24, 0x48, 0xb9,
-	0x00, 0x01, 0x00, 0x00, 0x21, 0xc1, 0x31, 0xd2, 0x8a, 0x75, 0xc9, 0x80,
-	0xe6, 0xfa, 0x90
+	0x50, 0x50, 0x48, 0x97, 0xf2, 0x0f, 0x5a, 0x43, 0x30, 0x0f, 0x28, 0xc8,
+	0x6a, 0xfe, 0x5e, 0x89, 0xf2, 0xe8, 0x2a, 0x04, 0x24, 0x00, 0x49, 0x89,
+	0xc5, 0x5f, 0x5f, 0xe8, 0xe4, 0xec, 0xfd, 0xff, 0x41, 0x0f, 0xb7, 0x44,
+	0x24, 0x48, 0x31, 0xd2, 0x8a, 0x75, 0xc9, 0x80, 0xe6, 0xfa, 0x89, 0xc1,
+	0x80, 0xe5, 0x01
 };
 
 // QuartzCore __TEXT offset (0x05c000, both 25G429 & 25G450):
@@ -2841,7 +2842,6 @@ void SkaleaPlugin::enqueueWireChunk(vnode_t vp, uint64_t pageOffset) {
 
 	uint64_t chunkOff = pageOffset & ~(ChunkSize - 1ULL);
 	uint32_t vid = vnode_vid(vp);
-	bool added = false;
 	bool overflow = false;
 
 	IOSimpleLockLock(queueLock);
@@ -2861,7 +2861,6 @@ void SkaleaPlugin::enqueueWireChunk(vnode_t vp, uint64_t pageOffset) {
 			c.state = ChunkPending;
 			c.attempts = 0;
 			c.upl = nullptr;
-			added = true;
 		} else {
 			overflow = true;
 		}
@@ -2870,7 +2869,9 @@ void SkaleaPlugin::enqueueWireChunk(vnode_t vp, uint64_t pageOffset) {
 
 	if (overflow) {
 		SYSLOG("skalea", "wired chunk table full (%zu); chunk 0x%llx not wired", MaxWiredChunks, chunkOff);
-	} else if (added) {
+	} else {
+		// Always wake the wire thread even if the 64KB chunk is already wired by a sibling page
+		// so IORegistry telemetry (Skalea_PatchedMask / Skalea_PatchedPages) refreshes immediately.
 		thread_call_enter(wireCall);
 	}
 }
