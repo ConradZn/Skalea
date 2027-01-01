@@ -2057,6 +2057,90 @@ static constexpr uint8_t kQlThumbScalePatch[6] = {
 	0xe9, 0xab, 0x00, 0x00, 0x00, 0x90
 };
 
+// Page Z19: MonitorPanel::-[MPDisplay determineTrimmedModeList] (+0x7fb..+0x816, zero RIP-rel operands)
+//   MonitorPanel sets _hqModesForChiclets (0xef) = 1 whenever >= 4 HiDPI modes (including Skalea's
+//   native 1:1 fractional HiDPI modes) populate _trimmedModes, but sets _isHiDPI (0xec) solely from
+//   [defaultMode isHiDPI] (which is 0 on non-Retina panels whose default mode is 1.0x). As a result,
+//   -[MPDisplay isBuiltInRetina] returns NO and System Settings -> Displays falls back to a plain
+//   resolution list instead of Apple's native 4-tile "Larger Text ... Default ... More Space" UI.
+//   Fix (28 bytes in-place at +0x7fb..+0x816): promote _isHiDPI |= _hqModesForChiclets (so displays
+//   with >= 4 Skalea fractional HiDPI modes unlock native System Settings Retina tiles backed by
+//   Skalea's 1:1 fractional modes without touching CoreDisplay boot defaults or non-Skalea displays),
+//   then branch to the exact Retina chiclet sort path (+0x39b5) when (_isHiDPI | _is4K) != 0.
+static constexpr size_t kMpTilesPatOff   = 0x7fb;
+static constexpr size_t kMpTilesPatchOff = 0x7fb;
+static constexpr uint8_t kMpTilesPat[35] = {
+	0x41, 0x80, 0xbd, 0xec, 0x00, 0x00, 0x00, 0x00, 0x0f, 0x85, 0xac, 0x01,
+	0x00, 0x00, 0x41, 0x80, 0xbd, 0xf5, 0x00, 0x00, 0x00, 0x00, 0x0f, 0x85,
+	0x9e, 0x01, 0x00, 0x00, 0x49, 0x8b, 0xbd, 0xa8, 0x00, 0x00, 0x00
+};
+static constexpr uint8_t kMpTilesPatch[28] = {
+	0x49, 0x8d, 0x85, 0xec, 0x00, 0x00, 0x00, // leaq 0xec(%r13), %rax
+	0x8a, 0x48, 0x03,                         // movb 0x3(%rax), %cl   (_hqModesForChiclets)
+	0x08, 0x08,                               // orb  %cl, (%rax)      (_isHiDPI |= _hqModesForChiclets)
+	0x8a, 0x08,                               // movb (%rax), %cl      (_isHiDPI)
+	0x0a, 0x48, 0x09,                         // orb  0x9(%rax), %cl   (_isHiDPI | _is4K)
+	0x0f, 0x85, 0xa3, 0x01, 0x00, 0x00,       // jne  +0x1a3 (-> 0x39b5)
+	0x90, 0x90, 0x90, 0x90, 0x90              // 5x nop
+};
+// Page Z19 part 2: MonitorPanel::-[MPDisplay determineTrimmedModeList] (+0x9c9..+0xa5a)
+//   Replaces the info-only os_log block right after [_trimmedModes sortUsingFunction:context:]
+//   with a 146-byte helper that, on Skalea non-Retina displays (_hqModesForChiclets == 1 and
+//   old defaultMode.scale <= 1.0f), moves kDisplayModeDefaultFlag (bit 1 at +0x14) and
+//   self->_defaultMode (via -[MPDisplay setDefaultMode:] at +0xe8e5) onto _trimmedModes[2]
+//   (1.333x: 1440x810 on 1080p, 1920x1080 on 2K, 2250x1500 on 3000x2000). This matches the
+//   exact index DisplaysExt checks in updateActiveGroup() (mini4KGroup), restoring the clean
+//   "Default" tile label and removing the empty middle-tile horizontal bar glitch.
+//   RIP-relative displacements for objc_msgSend, SEL count, and SEL objectAtIndexedSubscript:
+//   are read dynamically from the same 4KB page (+0x9c3, +0x9f1, +0x3a0).
+static constexpr size_t kMpDefObjAtOff  = 0x3a0;
+static constexpr size_t kMpDefMsgOff    = 0x9c3;
+static constexpr size_t kMpDefPatchOff  = 0x9c9;
+static constexpr size_t kMpDefCntOff    = 0x9f1;
+static constexpr int32_t kMpSetDefVa    = 0xe8e5;
+static constexpr uint8_t kMpDefLogPat[16] = {
+	0x48, 0x8d, 0x3d, 0x83, 0x2c, 0x01, 0x00, 0xe8,
+	0xb3, 0x3c, 0x00, 0x00, 0x48, 0x89, 0xc3, 0x48
+};
+static constexpr uint8_t kMpDefHelperTemplate[164] = {
+	0x41, 0x80, 0xbd, 0xef, 0x00, 0x00, 0x00, 0x00, 0x0f, 0x84, 0xea, 0x00,
+	0x00, 0x00, 0x49, 0x8b, 0x9d, 0xa8, 0x00, 0x00, 0x00, 0x48, 0x85, 0xdb,
+	0x0f, 0x84, 0xda, 0x00, 0x00, 0x00, 0x81, 0xbb, 0xe0, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x80, 0x3f, 0x0f, 0x8f, 0xca, 0x00, 0x00, 0x00, 0x49, 0x8b,
+	0x7d, 0x30, 0x48, 0x8b, 0x35, 0x00, 0x00, 0x00, 0x00, 0xff, 0x15, 0x00,
+	0x00, 0x00, 0x00, 0x48, 0x83, 0xf8, 0x04, 0x0f, 0x82, 0xaf, 0x00, 0x00,
+	0x00, 0x49, 0x8b, 0x7d, 0x30, 0x48, 0x8b, 0x35, 0x00, 0x00, 0x00, 0x00,
+	0xba, 0x02, 0x00, 0x00, 0x00, 0xff, 0x15, 0x00, 0x00, 0x00, 0x00, 0x48,
+	0x85, 0xc0, 0x0f, 0x84, 0x90, 0x00, 0x00, 0x00, 0x81, 0xb8, 0xe0, 0x00,
+	0x00, 0x00, 0x00, 0x00, 0x80, 0x3f, 0x0f, 0x8e, 0x80, 0x00, 0x00, 0x00,
+	0x41, 0x80, 0xbd, 0xee, 0x00, 0x00, 0x00, 0x00, 0x75, 0x08, 0x41, 0xc6,
+	0x85, 0xf5, 0x00, 0x00, 0x00, 0x01, 0x83, 0x63, 0x14, 0xfd, 0x83, 0x48,
+	0x14, 0x02, 0x4c, 0x89, 0xef, 0x48, 0x89, 0xc2, 0x31, 0xf6, 0xe8, 0x00,
+	0x00, 0x00, 0x00, 0xe9, 0x54, 0x00, 0x00, 0x00
+};
+
+// Page Z20: MonitorPanel::-[MPDisplayMode isHiDPI] (+0x0ec, page 0x2000, zero RIP-rel operands)
+//   Apple's -[MPDisplayMode isHiDPI] checks scale == 2.0f || (scale > 1.1 && horizDPI >= 146 && vertDPI >= 146),
+//   which excludes 15.6"/17" 1080p laptops (127-141 DPI) and 24"/27"/32" desktop monitors (92-110 DPI)
+//   from populating _hqModesForChiclets for fractional scales (1.125x-1.875x).
+//   Fix (21 bytes in-place at +0x0ec): return scale > 1.0f (float > 0x3f800000) for all displays.
+static constexpr size_t kMpModeHiDpiPatOff   = 0x0cd;
+static constexpr size_t kMpModeHiDpiPatchOff = 0x0ec;
+static constexpr uint8_t kMpModeHiDpiPat[43] = {
+	0x55, 0x48, 0x89, 0xe5, 0x0f, 0xb6, 0x47, 0x14, 0xd1, 0xe8, 0x83, 0xe0,
+	0x01, 0x5d, 0xc3, 0x55, 0x48, 0x89, 0xe5, 0x8b, 0x47, 0x14, 0xc1, 0xe8,
+	0x19, 0x83, 0xe0, 0x01, 0x5d, 0xc3, 0x00, 0x55, 0x48, 0x89, 0xe5, 0xf3,
+	0x0f, 0x10, 0x87, 0xe0, 0x00, 0x00, 0x00
+};
+static constexpr uint8_t kMpModeHiDpiPatch[21] = {
+	0x55, 0x48, 0x89, 0xe5,                         // push %rbp; mov %rsp, %rbp
+	0x31, 0xc0,                                     // xorl %eax, %eax
+	0x81, 0xbf, 0xe0, 0x00, 0x00, 0x00,             // cmpl $1.0f, 0xe0(%rdi)
+	0x00, 0x00, 0x80, 0x3f,
+	0x0f, 0x9f, 0xc0,                               // setg %al
+	0x5d, 0xc3                                      // pop %rbp; ret
+};
+
 static constexpr uint32_t kUplWireFlags = 0x1441;
 static constexpr int kVmKernMemoryTag   = 0x14;
 
@@ -2221,6 +2305,8 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_SuicRectSize", patchedSuicRectSize ? "patched" : "inactive");
 	svc->setProperty("Skalea_SuiRectSize", patchedSuiRectSize ? "patched" : "inactive");
 	svc->setProperty("Skalea_QcBlurAccel", patchedQcBlurAccel ? "patched" : "inactive");
+	svc->setProperty("Skalea_MpTiles", patchedMpTiles ? "patched" : "inactive");
+	svc->setProperty("Skalea_MpHiDpi", patchedMpHiDpi ? "patched" : "inactive");
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
 	svc->setProperty("Skalea_PatchedMask", patchedMask, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
@@ -3328,6 +3414,48 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		skaleaPlugin.patchedQlThumbScale = true;
 		modified = true;
 		DBGLOG("skalea", "patched QuickLookThumbnailing fractional scale clamp at page 0x%llx", pageOffset);
+	}
+
+	// Page Z19: MonitorPanel::-[MPDisplay determineTrimmedModeList] (unlock native Retina tiles for Skalea modes)
+	if (memcmp(page + kMpTilesPatOff, kMpTilesPat, sizeof(kMpTilesPat)) == 0) {
+		memcpy(page + kMpTilesPatchOff, kMpTilesPatch, sizeof(kMpTilesPatch));
+		if (page[kMpDefObjAtOff] == 0x48 && page[kMpDefObjAtOff + 1] == 0x8b && page[kMpDefObjAtOff + 2] == 0x35 &&
+		    page[kMpDefMsgOff] == 0xff && page[kMpDefMsgOff + 1] == 0x15 &&
+		    page[kMpDefCntOff] == 0x4c && page[kMpDefCntOff + 1] == 0x8b && page[kMpDefCntOff + 2] == 0x25 &&
+		    memcmp(page + kMpDefPatchOff, kMpDefLogPat, sizeof(kMpDefLogPat)) == 0) {
+			int32_t relObjAt = 0, relMsg = 0, relCnt = 0;
+			memcpy(&relObjAt, page + kMpDefObjAtOff + 3, sizeof(relObjAt));
+			memcpy(&relMsg,   page + kMpDefMsgOff   + 2, sizeof(relMsg));
+			memcpy(&relCnt,   page + kMpDefCntOff   + 3, sizeof(relCnt));
+			const int32_t tgtObjAt = static_cast<int32_t>(0x3000 + kMpDefObjAtOff + 7) + relObjAt;
+			const int32_t tgtMsg   = static_cast<int32_t>(0x3000 + kMpDefMsgOff   + 6) + relMsg;
+			const int32_t tgtCnt   = static_cast<int32_t>(0x3000 + kMpDefCntOff   + 7) + relCnt;
+
+			uint8_t helper[sizeof(kMpDefHelperTemplate)];
+			memcpy(helper, kMpDefHelperTemplate, sizeof(helper));
+			int32_t dCnt   = tgtCnt   - static_cast<int32_t>(0x3000 + kMpDefPatchOff + 0x39);
+			int32_t dMsg1  = tgtMsg   - static_cast<int32_t>(0x3000 + kMpDefPatchOff + 0x3f);
+			int32_t dObjAt = tgtObjAt - static_cast<int32_t>(0x3000 + kMpDefPatchOff + 0x54);
+			int32_t dMsg2  = tgtMsg   - static_cast<int32_t>(0x3000 + kMpDefPatchOff + 0x5f);
+			int32_t dSet   = kMpSetDefVa - static_cast<int32_t>(0x3000 + kMpDefPatchOff + 0x9f);
+			memcpy(helper + 0x35, &dCnt,   sizeof(dCnt));
+			memcpy(helper + 0x3b, &dMsg1,  sizeof(dMsg1));
+			memcpy(helper + 0x50, &dObjAt, sizeof(dObjAt));
+			memcpy(helper + 0x5b, &dMsg2,  sizeof(dMsg2));
+			memcpy(helper + 0x9b, &dSet,   sizeof(dSet));
+			memcpy(page + kMpDefPatchOff, helper, sizeof(helper));
+		}
+		skaleaPlugin.patchedMpTiles = true;
+		modified = true;
+		DBGLOG("skalea", "patched MonitorPanel native Retina tiles at page 0x%llx", pageOffset);
+	}
+
+	// Page Z20: MonitorPanel::-[MPDisplayMode isHiDPI] (universal scale > 1.0f for 15.6"/17" laptops & external monitors)
+	if (memcmp(page + kMpModeHiDpiPatOff, kMpModeHiDpiPat, sizeof(kMpModeHiDpiPat)) == 0) {
+		memcpy(page + kMpModeHiDpiPatchOff, kMpModeHiDpiPatch, sizeof(kMpModeHiDpiPatch));
+		skaleaPlugin.patchedMpHiDpi = true;
+		modified = true;
+		DBGLOG("skalea", "patched MonitorPanel MPDisplayMode isHiDPI at page 0x%llx", pageOffset);
 	}
 
 	if (modified) {

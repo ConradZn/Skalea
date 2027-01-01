@@ -5,13 +5,13 @@
 <h1 align="center">Skalea</h1>
 
 <p align="center">
-  <strong>Native 1:1 fractional HiDPI scaling (1.125×–1.875×) for macOS Tahoe, without 2× supersampling.</strong><br/>
-  Open-source kernel extension (`Skalea.kext`) enabling true 1:1 native framebuffer fractional scaling (1.125× – 1.875×) for any display (1080p, native 2K 1440p/1600p laptops, 3:2 3000×2000 / 2160×1440 Huawei MateBook &amp; Surface panels, 27" QHD, Ultrawide, 4K) · Zero 2× supersampling iGPU waste · Native macOS 26 Liquid Glass Companion App &amp; Menu Bar Utility (16 languages) · macOS 26 Tahoe (x86_64).
+  <strong>Native 1:1 fractional HiDPI scaling (1.125×–1.875×) right inside macOS System Settings — zero app required, zero 2× supersampling.</strong><br/>
+  Open-source kernel extension (<code>Skalea.kext</code>) enabling true 1:1 native framebuffer fractional scaling (1.125×–1.875×) with native Apple <strong>System Settings → Displays</strong> Retina tiles on any laptop or external monitor (1080p, 1920×1200, 2K 1440p/1600p, 3:2 3000×2000, Ultrawide, 4K) · Zero 2× supersampling iGPU waste · macOS 26 Tahoe (x86_64).
 </p>
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.49</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.50</a> ·
   <a href="#reporting-issues--diagnostics">Report an Issue</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
@@ -31,11 +31,9 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/skalea-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/skalea-light.png" />
-    <img src="assets/skalea-dark.png" width="760" alt="Skalea native macOS 26 Tahoe Liquid Glass app" />
-  </picture>
+  <img src="assets/system-settings-displays.png" width="760" alt="Native macOS System Settings Displays Retina tiles powered by Skalea.kext" />
+  <br />
+  <sub><strong>New in v1.0.50:</strong> Just drop <code>Skalea.kext</code> into OpenCore — macOS <strong>System Settings → Displays</strong> natively unlocks Apple's Retina scaling tiles (<em>Larger Text · Default · More Space</em>) running 1:1 native fractional HiDPI, with no companion app required.</sub>
 </p>
 
 > [!IMPORTANT]
@@ -45,7 +43,10 @@
 
 ## Reporting Issues & Diagnostics
 
-Hit a bug, refresh-rate problem, visual glitch, or stutter? Open a [GitHub Issue](https://github.com/ConradZn/Skalea/issues/new) and attach `skalea-diagnostics.txt` — you can export it in **1 click inside Skalea.app → Diagnostics → Save to Desktop** (or Copy Report), or generate it from Terminal:
+Hit a bug, refresh-rate problem, visual glitch, or stutter? Open a [GitHub Issue](https://github.com/ConradZn/Skalea/issues/new) and attach `skalea-diagnostics.txt`:
+
+- **1-Click Diagnostics (Optional `Skalea.app`):** You don't need any app to use Skalea, **but** if you want to report an issue effortlessly, the optional **`Skalea.app`** includes a **1-click Diagnostics → Save to Desktop / Copy Report** button (plus a 1-click sRGB ColorSync fix and EFI kext updater).
+- **Or generate it directly from Terminal:**
 
 ```bash
 { echo "=== SYSTEM ==="; sw_vers; uname -m; echo "=== SKALEA KEXT ==="; ioreg -l | grep '"Skalea_' | sort -u; echo "=== DISPLAYS ==="; system_profiler SPDisplaysDataType; echo "=== MODES (logicalW x H | pixelW x H | Hz | ioModeID) ==="; swift -e 'import CoreGraphics; let d=CGMainDisplayID(); let cur=CGDisplayCopyDisplayMode(d); if let c=cur { print("CURRENT:", c.width, c.height, c.pixelWidth, c.pixelHeight, c.refreshRate, c.ioDisplayModeID) }; if let ms=CGDisplayCopyAllDisplayModes(d, [kCGDisplayShowDuplicateLowResolutionModes: kCFBooleanTrue] as CFDictionary) as? [CGDisplayMode] { for m in ms { print(m.width, m.height, m.pixelWidth, m.pixelHeight, m.refreshRate, m.ioDisplayModeID) } }'; } > ~/Desktop/skalea-diagnostics.txt && echo "Saved ~/Desktop/skalea-diagnostics.txt"
@@ -70,7 +71,8 @@ Classic macOS 2× HiDPI (and tools like **BetterDisplay** or **Crisp**) produces
 - **True 1:1 Native Pixel Rendering** — macOS renders text, vectors, and UI natively at fractional density (`1.125×` to `1.875×`) straight into your panel's **exact native physical pixels** (`1920×1080`, `1920×1200`, `2160×1440`, `2560×1440`, `2560×1600`, `2880×1800`, `3000×2000`, `3440×1440`, `3840×2160`, and more — `100%` native 1:1 pixels, `0%` 2× supersampling overhead, Pipe Scaler **OFF**).
 - **Up to 68% Fewer GPU Pixels vs BetterDisplay / Crisp / 2× HiDPI** — Ideal for Intel UHD / Iris iGPUs (`UHD 620`, `UHD 630`, `Iris Plus`) on both Full HD and native 2K laptops or desktop monitors.
 - **Full Compositor & AppKit Compatibility** — Full native support across `WindowServer`, `Metal`, `QuartzCore` (Liquid Glass, Dock, Control Center, backdrop blur, Genie minimize), `CoreDisplay`, `CoreGraphics`, `AppKit` AutoLayout, and Chromium/Electron apps (Chrome, VS Code, Electron).
-- **Native macOS 26 Liquid Glass Companion App (`Skalea.app`)** — Built with native Apple `NavigationSplitView`, Liquid Glass sidebar & toolbar, iconic 5-tile `Aa` scaling selector + full resolution list, live Brightness & Night Shift controls, 1-click EDID gamma 2.2 → sRGB fix, universal panel auto-detection, **10-second confirmation popup with automatic revert**, 1-click Diagnostics export, automatic OpenCore EFI updater, and a clean Menu Bar utility.
+- **Native macOS System Settings Integration (No App Required)** — Starting with **`v1.0.50`**, `Skalea.kext` unlocks Apple's native **System Settings → Displays** Retina tile picker (*Larger Text · Default · More Space*) on built-in laptops (13"–17") and external monitors (1080p/2K/3K/ultrawide) directly out of the box, plus all 9 exact modes via *Advanced… → Show resolutions as list*.
+- **Optional Companion App (`Skalea.app`)** — Not required for daily use; available as an optional download if you want **1-click Diagnostics export**, 1-click EDID gamma 2.2 → sRGB fix, or automatic OpenCore EFI updates.
 - **Built-in safeguards** — Shared-cache page wiring with clean shutdown release (no separate `SharedCacheWire.kext` required), a Tahoe version check, per-page byte checks, and an instant `-skaleaoff` kill-switch.
 
 ---
@@ -108,16 +110,13 @@ Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** deriv
 
 **Zen Browser & Firefox** — `Skalea.kext` (`v1.0.44+`) automatically fixes overlapping macOS window controls across Zen Browser and Firefox updates (version- and path-independent `XUL` patch). If you installed the [previous CSS workaround](extras/zen/README.md), remove the Skalea rules from your profile after updating.
 
-1. Download the latest release from **[Releases](https://github.com/ConradZn/Skalea/releases/latest)**.
+1. Download **`Skalea-v1.0.50-Kext.zip`** from **[Releases](https://github.com/ConradZn/Skalea/releases/latest)**.
 2. Copy **`Skalea.kext`** into `EFI/OC/Kexts/`.
 3. Add **`Skalea.kext`** to `EFI/OC/config.plist` under `Kernel -> Add` **after `Lilu.kext`** (`MinKernel`: `25.0.0`, `Enabled`: `true`).
 4. Reboot macOS.
-5. Copy **`Skalea.app`** to `/Applications/` and launch it.
-   - If macOS warns about an unsigned app, run:
-     ```bash
-     xattr -cr /Applications/Skalea.app
-     ```
-6. Pick any fractional HiDPI mode in **Skalea** and confirm within the 10-second safety countdown.
+5. Open **System Settings → Displays** and pick your scaling tile (*Larger Text · Default · More Space*) — **no extra app required!**
+   - Want all 9 exact fractional scales (`1.125×`–`1.875×`)? Click **Advanced… → Show resolutions as list**.
+6. *(Optional)* Only if you want **1-click Diagnostics export** (for GitHub bug reports), 1-click sRGB ColorSync profile switching, or 1-click EFI updates, you can also download `Skalea.app` from Releases, copy it to `/Applications/`, and run `xattr -cr /Applications/Skalea.app`.
 
 ### Verify Kext Telemetry
 
@@ -127,9 +126,11 @@ ioreg -rn Skalea | grep Skalea_
 
 Example on macOS 26.7.5 (the build number and patch count can vary):
 ```text
-"Skalea_Version" = "1.0.48"
+"Skalea_Version" = "1.0.50"
 "Skalea_Status" = "active"
 "Skalea_Build" = "25G450"
+"Skalea_MpTiles" = "patched"
+"Skalea_MpHiDpi" = "patched"
 "Skalea_QcAsyncFlush" = "patched"
 "Skalea_QcLayerCull" = "patched"
 "Skalea_QcBgSub" = "patched"
@@ -170,7 +171,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 
 ## Known Issues
 
-No known issues currently reported in `v1.0.48`. If you notice a visual, refresh-rate, or performance issue on a specific macOS Tahoe build, GPU, or display, please open an [issue](https://github.com/ConradZn/Skalea/issues) using the [diagnostics command](#reporting-issues--diagnostics) at the top of this README.
+No known issues currently reported in `v1.0.50`. If you notice a visual, refresh-rate, or performance issue on a specific macOS Tahoe build, GPU, or display, please open an [issue](https://github.com/ConradZn/Skalea/issues) using the [diagnostics section](#reporting-issues--diagnostics) at the top of this README.
 
 ## Release history
 
@@ -210,6 +211,7 @@ The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to
 | [v1.0.47](https://github.com/ConradZn/Skalea/releases/tag/v1.0.47) | Added server-side WindowServer Liquid Glass & backdrop blur GPU acceleration (`Page Z18`, `Skalea_QcBlurAccel`): tightens `QuartzCore::CA::OGL::Context::blur_surface` downsample thresholds (`3.5 / 12.25 → 2.0 / 4.0`) so heavy blurs use Apple's 4×/2× downsampled shader fast paths (4×–16× fewer fragment pixels) for smoother compositing on Intel iGPUs with zero animation timing changes, zero `RenderBox` stalls, and zero idle power overhead. |
 | [v1.0.48](https://github.com/ConradZn/Skalea/releases/tag/v1.0.48) | Fixed cropped remote display in macOS Screen Sharing / VNC (`Skalea_ScreenShare`) when running fractional HiDPI scales (`1.125×`–`1.875×`): Apple's `ScreenSharing.framework` viewer only recognizes `UIResolution` `1.0` and `2.0`, falling back to `1.0×` against the logical canvas size and cropping ~44% of the screen. Patches `DisplayInfo2` serialization in `AppleVNCServer` and `ScreensharingAgent` (protected by `_apfs_vnop_verify` SSV verification) to report fractional displays as `1.0×` at full native pixel dimensions while preserving real `1.0×`/`2.0×` Retina displays and accurate remote pointer mapping. |
 | [v1.0.49](https://github.com/ConradZn/Skalea/releases/tag/v1.0.49) | Complete native macOS 26 Tahoe Liquid Glass redesign of `Skalea.app`: native `NavigationSplitView` sidebar with System Settings-style sections (Display, Scaling, Refresh Rate, Color Profile, Performance, Diagnostics), Tahoe wallpaper display preview, live confirmation banner, and the new illuminated 3-tier Suite B app icon. Bundles verified `Skalea.kext v1.0.48`. |
+| [v1.0.50](https://github.com/ConradZn/Skalea/releases/tag/v1.0.50) | **Native macOS System Settings → Displays Retina tiles — no app required (`Skalea_MpTiles` & `Skalea_MpHiDpi`):** Adds `MonitorPanel.framework` patches (`Page Z19` + `Page Z20`) so dropping `Skalea.kext` alone into OpenCore natively unlocks Apple's 4/5-tile Retina scaling picker (*Larger Text · Default · More Space*) right inside System Settings on built-in laptops (13"–17", including `< 146 DPI` panels) and external monitors (1080p, 2K, 3K, ultrawide), while leaving real 2× Retina/4K defaults untouched. Promotes the `1.333×` fractional tile (e.g. `1440×810` on 1080p, `1920×1080` on 2K) as the clean *Default* tile inside `MonitorPanel` without modifying `CoreDisplay` boot defaults. `Skalea.app` is now purely optional (for 1-click Diagnostics export, sRGB profile fix, or EFI updates). |
 
 ---
 

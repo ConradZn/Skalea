@@ -170,6 +170,8 @@ private:
 	bool patchedSuicRectSize {false};
 	bool patchedSuiRectSize {false};
 	bool patchedQcBlurAccel {false};
+	bool patchedMpTiles {false};
+	bool patchedMpHiDpi {false};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};
