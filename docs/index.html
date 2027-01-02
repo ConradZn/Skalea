@@ -2005,7 +2005,7 @@
     <section class="hero">
       <div class="hero__words">
         <a class="hero__badge" href="https://github.com/ConradZn/Skalea/releases/latest" target="_blank" rel="noopener">
-          <span class="hero__badge-ver">v1.0.52</span>
+          <span class="hero__badge-ver">v1.0.54</span>
           <span data-i18n="heroBadge">Native System Settings tiles — zero app required →</span>
         </a>
         <h1 class="hero__title" data-i18n="heroTitle">Skalea is native 1:1 HiDPI scaling for macOS.</h1>
@@ -2022,7 +2022,7 @@
           </a>
         </div>
         <div class="hero__meta tnum" data-i18n="heroMeta">
-          Version 1.0.52 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu · Zero App Required
+          Version 1.0.54 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu · Zero App Required
         </div>
         <div class="dl-thanks" data-dl-thanks data-i18n="dlThanks">
           Thanks for downloading Skalea — if it helps your setup, you can buy me a coffee.
@@ -2046,7 +2046,7 @@
               <img src="./apple-touch-icon.png?v=8" alt="Skalea" />
               <div>
                 <div class="sk-brand-name">System Settings</div>
-                <div class="sk-brand-sub tnum">Skalea.kext v1.0.50 · 1:1</div>
+                <div class="sk-brand-sub tnum">Skalea.kext v1.0.54 · 1:1</div>
               </div>
             </div>
 
@@ -2071,7 +2071,7 @@
             </button>
 
             <div class="sk-side-foot tnum">
-              <span><i class="dot-live"></i>Skalea.kext 1.0.50</span>
+              <span><i class="dot-live"></i>Skalea.kext 1.0.54</span>
               <span>1:1</span>
             </div>
           </aside>
@@ -2214,11 +2214,12 @@
 
             <!-- Pane 4: Diagnostics -->
             <div class="sk-pane" data-sk-pane="diag">
-              <pre class="diag-pre">"Skalea_Version"      = "1.0.50"
+              <pre class="diag-pre">"Skalea_Version"      = "1.0.54"
 "Skalea_Status"       = "active"
 "Skalea_Build"        = "25G450"
 "Skalea_MpTiles"      = "patched"
 "Skalea_MpHiDpi"      = "patched"
+"Skalea_CdFadeSettle" = "patched"
 "Skalea_QcBlurAccel"  = "patched"
 "Skalea_ApfsVerify"   = "hooked"
 "Skalea_PatchedPages" = 30</pre>
@@ -2709,10 +2710,18 @@
         <div>
           <div class="rel-head" data-i18n="latestRel">Latest releases</div>
           <div class="rel-list">
+            <a class="rel-row" href="https://github.com/ConradZn/Skalea/releases/tag/v1.0.54" target="_blank" rel="noopener">
+              <span class="rel-ver">1.0.54</span>
+              <span class="rel-desc">Smooth display resolution transitions without black wallpaper strips (CoreDisplay fade-in settle)</span>
+              <span class="rel-tag">Latest</span>
+            </a>
+            <a class="rel-row" href="https://github.com/ConradZn/Skalea/releases/tag/v1.0.53" target="_blank" rel="noopener">
+              <span class="rel-ver">1.0.53</span>
+              <span class="rel-desc">Fixed intermittent Finder / Liquid Glass window clipping during animations</span>
+            </a>
             <a class="rel-row" href="https://github.com/ConradZn/Skalea/releases/tag/v1.0.52" target="_blank" rel="noopener">
               <span class="rel-ver">1.0.52</span>
               <span class="rel-desc">Crisp SwiftUI / System Settings text (SwiftUICore CGDrawingLayer &amp; RBDrawingLayer alignment)</span>
-              <span class="rel-tag">Latest</span>
             </a>
             <a class="rel-row" href="https://github.com/ConradZn/Skalea/releases/tag/v1.0.51" target="_blank" rel="noopener">
               <span class="rel-ver">1.0.51</span>
@@ -2768,7 +2777,7 @@
       <img class="ico" src="./apple-touch-icon.png?v=8" alt="Skalea" />
     </div>
     <h2 class="foot__title" data-i18n="footTitle">Native 1:1 scaling for macOS Tahoe.</h2>
-    <p class="foot__sub tnum">Version 1.0.52 · macOS 26.7.4 / 26.7.5 (x86_64) · OpenCore &amp; Lilu · Zero App Required</p>
+    <p class="foot__sub tnum">Version 1.0.54 · macOS 26.7.4 / 26.7.5 (x86_64) · OpenCore &amp; Lilu · Zero App Required</p>
     <div class="foot__ctas">
       <a class="cta-pill cta-pill--primary" data-dl-btn href="https://github.com/ConradZn/Skalea/releases/latest" target="_blank" rel="noopener">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.2h10"/></svg>
@@ -2843,7 +2852,7 @@
         heroBadge: "Native System Settings tiles — zero app required →",
         heroTitle: "Skalea is native 1:1 HiDPI scaling for macOS.",
         heroSub: "Unlocks Apple’s native 5-tile System Settings → Displays picker in true 1:1 fractional HiDPI (1.125×–1.875×). Zero app required. Zero 2× supersampling. Free and open source.",
-        heroMeta: "Version 1.0.52 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu · Zero App Required",
+        heroMeta: "Version 1.0.54 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu · Zero App Required",
         dlThanks: "Thanks for downloading Skalea — if it helps your setup, you can buy me a coffee.",
         tagFeatures: "Features", featTitle: "Native pixels, from the first boot.",
         featSub: "Everything built directly into one open-source kext — works natively inside System Settings with no app required.",
@@ -2879,7 +2888,7 @@
         heroBadge: "Nativní dlaždice v Nastavení systému — bez aplikace →",
         heroTitle: "Skalea je nativní 1:1 HiDPI škálování pro macOS.",
         heroSub: "Odemkne nativních 5 oken v Nastavení systému → Monitory v pravém 1:1 frakčním HiDPI (1.125×–1.875×). Bez aplikace, bez 2× supersamplingu. Zdarma a open source.",
-        heroMeta: "Verze 1.0.52 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu · Bez aplikace",
+        heroMeta: "Verze 1.0.54 · macOS 26.7.4 / 26.7.5 Tahoe · x86_64 · OpenCore / Lilu · Bez aplikace",
         dlThanks: "Díky za stažení Skalea — pokud ti pomáhá, můžeš mě podpořit kafem.",
         tagFeatures: "Funkce", featTitle: "Nativní pixely hned po startu.",
         featSub: "Všechno přímo v jednom open-source kextu — funguje nativně v Nastavení systému bez nutnosti aplikace.",
