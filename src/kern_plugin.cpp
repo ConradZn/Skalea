@@ -183,6 +183,41 @@ static constexpr char kAppleVncPath[] =
 static constexpr char kScreensharingAgentPath[] =
 	"/System/Library/CoreServices/RemoteManagement/ScreensharingAgent.bundle/Contents/MacOS/ScreensharingAgent";
 
+// Safari App Cryptex WebCore (StagedFrameworks/Safari/WebCore.framework/Versions/A/WebCore):
+//   On macOS 26 Tahoe, Safari updates ship via the App Cryptex as a standalone UF_COMPRESSED
+//   universal binary outside dyld_shared_cache, so Page Z21 (dyld_shared_cache WebCore) never
+//   runs inside Safari.app. Match TileGrid::revalidateTiles dynamically (call site + two dead
+//   CheckedPtr int3/ud2 trap caves on the same 4 KB page) and snap tile width/height down by
+//   0..7 pt so round(dim * scale) is within 1/256 px of an exact physical integer on all 9
+//   fractional scales (1.125x..1.875x), eliminating 1px vertical/horizontal tile seams in Safari.
+static constexpr uint8_t kSafariWcOrigCall12[12] = {
+	0x49, 0x89, 0xc6, 0x48, 0x89, 0xc3, 0x48, 0xc1, 0xeb, 0x20, 0xb0, 0x01,
+};
+static constexpr uint8_t kSafariWcPost1[8] = {
+	0x45, 0x39, 0xb4, 0x24, 0xb0, 0x00, 0x00, 0x00,
+};
+static constexpr uint8_t kSafariWcPost2[8] = {
+	0x41, 0x39, 0x9c, 0x24, 0xb4, 0x00, 0x00, 0x00,
+};
+static constexpr uint8_t kSafariWcCallPatchPrefix[8] = {
+	0x41, 0x89, 0xc6, 0x48, 0xc1, 0xe8, 0x20, 0xe8,
+};
+static constexpr size_t kSafariWcCave1JmpOff = 35;
+static constexpr uint8_t kSafariWcCave1[43] = {
+	0x89, 0xc3, 0xf3, 0x41, 0x0f, 0x10, 0x84, 0x24, 0xb8, 0x00, 0x00, 0x00,
+	0x49, 0x8b, 0x4c, 0x24, 0x18, 0xf3, 0x0f, 0x59, 0x41, 0x34, 0x66, 0x0f,
+	0x3a, 0x0a, 0xc8, 0x09, 0x0f, 0x2e, 0xc1, 0x74, 0x07, 0x7a, 0x05, 0xe9,
+	0x00, 0x00, 0x00, 0x00, 0xb0, 0x01, 0xc3,
+};
+static constexpr uint8_t kSafariWcCave2[63] = {
+	0x6a, 0x02, 0x5e, 0x41, 0x81, 0xfe, 0x00, 0x01, 0x00, 0x00, 0x7c, 0x29,
+	0x6a, 0x08, 0x59, 0xf3, 0x41, 0x0f, 0x2a, 0xce, 0xf3, 0x0f, 0x59, 0xc8,
+	0x66, 0x0f, 0x3a, 0x0a, 0xd1, 0x08, 0xf3, 0x0f, 0x5c, 0xca, 0x66, 0x0f,
+	0x7e, 0xcf, 0x01, 0xff, 0x81, 0xff, 0x00, 0x00, 0x00, 0x77, 0x72, 0x05,
+	0x41, 0xff, 0xce, 0xe2, 0xda, 0x41, 0x87, 0xde, 0xff, 0xce, 0x75, 0xc7,
+	0xb0, 0x01, 0xc3,
+};
+
 // AppleVNCServer Page 0x24000 (+0x0e6, 47B): EncodeDisplayInfo_DispayInfo2Encoding (single display)
 static constexpr uint8_t kVncSite1Orig[47] = {
 	0x0f, 0x2e, 0x05, 0x63, 0xde, 0x09, 0x00, 0x0f, 0x85, 0xfe, 0x00, 0x00,
@@ -365,6 +400,94 @@ static bool fixScreensharingAgent(uint8_t *page, uint64_t offset, const char *bu
 
 static inline bool isGeckoXulWindow(uint64_t offset) {
 	return offset >= 0x1000000ULL && offset < 0x2800000ULL;
+}
+
+static inline bool isSafariWebCoreWindow(uint64_t offset) {
+	return offset >= 0x400000ULL && offset < 0x1800000ULL;
+}
+
+static bool isSafariWebCorePath(vnode_t vp) {
+	char path[256];
+	int len = sizeof(path);
+	if (vn_getpath(vp, path, &len) != 0)
+		return false;
+	const size_t slen = strlen(path);
+	static constexpr char kSuffix[] = "/StagedFrameworks/Safari/WebCore.framework/Versions/A/WebCore";
+	static constexpr size_t kSuffixLen = sizeof(kSuffix) - 1;
+	return slen >= kSuffixLen && memcmp(path + slen - kSuffixLen, kSuffix, kSuffixLen) == 0;
+}
+
+static inline bool isSafariWcTrap22(const uint8_t *p) {
+	return p[0] == 0x48 && p[1] == 0x8d && p[2] == 0x35 &&
+	       p[7] == 0x48 && p[8] == 0x8d && p[9] == 0x15 &&
+	       p[14] == 0xbf &&
+	       p[19] == 0xcc && p[20] == 0x0f && p[21] == 0x0b;
+}
+
+static bool findSafariWcOrigSites(const uint8_t *page, size_t &callOff, size_t &cave1Off, size_t &cave2Off) {
+	bool foundCall = false;
+	for (size_t s = 0; s + 32 <= 0x1000; ++s) {
+		if (page[s] == 0x49 && page[s + 1] == 0x89 && page[s + 2] == 0xc6 &&
+		    memcmp(page + s, kSafariWcOrigCall12, sizeof(kSafariWcOrigCall12)) == 0 &&
+		    memcmp(page + s + 12, kSafariWcPost1, sizeof(kSafariWcPost1)) == 0 &&
+		    page[s + 20] == 0x75 &&
+		    memcmp(page + s + 22, kSafariWcPost2, sizeof(kSafariWcPost2)) == 0) {
+			callOff = s;
+			foundCall = true;
+			break;
+		}
+	}
+	if (!foundCall)
+		return false;
+
+	bool foundCave2 = false;
+	for (size_t c = 0; c + 66 <= 0x1000; ++c) {
+		if (page[c] == 0x48 && isSafariWcTrap22(page + c) &&
+		    isSafariWcTrap22(page + c + 22) && isSafariWcTrap22(page + c + 44)) {
+			cave2Off = c;
+			foundCave2 = true;
+			break;
+		}
+	}
+	if (!foundCave2)
+		return false;
+
+	for (size_t c = 0; c + 44 <= 0x1000; ++c) {
+		if (c + 44 > cave2Off && c < cave2Off + 66)
+			continue;
+		if (page[c] == 0x48 && isSafariWcTrap22(page + c) && isSafariWcTrap22(page + c + 22)) {
+			cave1Off = c;
+			return true;
+		}
+	}
+	return false;
+}
+
+static bool pageHasSafariWcPatchedSite(const uint8_t *page, size_t callOff, size_t cave1Off, size_t cave2Off) {
+	if (callOff + 30 > 0x1000 || cave1Off + sizeof(kSafariWcCave1) > 0x1000 ||
+	    cave2Off + sizeof(kSafariWcCave2) > 0x1000)
+		return false;
+	return memcmp(page + callOff, kSafariWcCallPatchPrefix, sizeof(kSafariWcCallPatchPrefix)) == 0 &&
+	       memcmp(page + callOff + 12, kSafariWcPost1, sizeof(kSafariWcPost1)) == 0 &&
+	       memcmp(page + cave1Off, kSafariWcCave1, kSafariWcCave1JmpOff) == 0 &&
+	       page[cave1Off + kSafariWcCave1JmpOff] == 0xe9 &&
+	       memcmp(page + cave1Off + kSafariWcCave1JmpOff + 5,
+	              kSafariWcCave1 + kSafariWcCave1JmpOff + 5,
+	              sizeof(kSafariWcCave1) - kSafariWcCave1JmpOff - 5) == 0 &&
+	       memcmp(page + cave2Off, kSafariWcCave2, sizeof(kSafariWcCave2)) == 0;
+}
+
+static bool pageLooksLikeSafariWcSite(const uint8_t *page) {
+	for (size_t s = 0; s + 32 <= 0x1000; ++s) {
+		if (page[s + 12] == 0x45 && page[s + 13] == 0x39 && page[s + 14] == 0xb4 &&
+		    memcmp(page + s + 12, kSafariWcPost1, sizeof(kSafariWcPost1)) == 0 &&
+		    page[s + 20] == 0x75 &&
+		    memcmp(page + s + 22, kSafariWcPost2, sizeof(kSafariWcPost2)) == 0 &&
+		    (memcmp(page + s, kSafariWcOrigCall12, sizeof(kSafariWcOrigCall12)) == 0 ||
+		     memcmp(page + s, kSafariWcCallPatchPrefix, sizeof(kSafariWcCallPatchPrefix)) == 0))
+			return true;
+	}
+	return false;
 }
 
 static bool isGeckoXulPath(vnode_t vp) {
@@ -2705,6 +2828,7 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_SuicCgDraw", patchedSuicCgDraw ? "patched" : "inactive");
 	svc->setProperty("Skalea_SuicRbDraw", patchedSuicRbDraw ? "patched" : "inactive");
 	svc->setProperty("Skalea_CdFadeSettle", patchedCdFadeSettle ? "patched" : "inactive");
+	svc->setProperty("Skalea_SafariTiles", patchedSafariTiles ? "patched" : "inactive");
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
 	svc->setProperty("Skalea_PatchedMask", patchedMask, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
@@ -3070,6 +3194,71 @@ static inline bool overlapsSsaPatch(int64_t foffset, size_t bufsize) {
 	       (start <= 0x2b000ULL && end >= 0x2c000ULL);
 }
 
+static inline bool overlapsSafariWcPatch(int64_t foffset, size_t bufsize, uint64_t targetPage) {
+	if (!targetPage || foffset < 0 || bufsize < 0x1000ULL || bufsize > SkaleaPlugin::VerifyScratchSize)
+		return false;
+	if ((static_cast<uint64_t>(foffset) & 0xfffULL) != 0 || (bufsize & 0xfffULL) != 0)
+		return false;
+	const uint64_t start = static_cast<uint64_t>(foffset);
+	const uint64_t end = start + bufsize;
+	if (end < start)
+		return false;
+	return start <= targetPage && end >= targetPage + 0x1000ULL;
+}
+
+bool SkaleaPlugin::isPatchedSafariWc(const uint8_t *page, uint64_t offset, vnode_t vp) {
+	if (!skaleaPlugin.patchedSafariTiles || offset != skaleaPlugin.safariWcPageOff)
+		return false;
+	if (!pageHasSafariWcPatchedSite(page, skaleaPlugin.safariWcCallOff,
+	                                skaleaPlugin.safariWcCave1Off, skaleaPlugin.safariWcCave2Off))
+		return false;
+	if (vp == skaleaPlugin.safariWcVp && vnode_vid(vp) == skaleaPlugin.safariWcVid)
+		return true;
+	return isSafariWebCorePath(vp);
+}
+
+bool SkaleaPlugin::fixSafariWebCore(uint8_t *page, uint64_t offset, vnode_t vp) {
+	if (!isSafariWebCoreWindow(offset))
+		return false;
+	size_t callOff = 0, cave1Off = 0, cave2Off = 0;
+	if (!findSafariWcOrigSites(page, callOff, cave1Off, cave2Off))
+		return false;
+	if (!isSafariWebCorePath(vp))
+		return false;
+
+	skaleaPlugin.safariWcPageOff = offset;
+	skaleaPlugin.safariWcCallOff = callOff;
+	skaleaPlugin.safariWcCave1Off = cave1Off;
+	skaleaPlugin.safariWcCave2Off = cave2Off;
+	memcpy(skaleaPlugin.safariWcOrigCave1, page + cave1Off, sizeof(kSafariWcCave1));
+	memcpy(skaleaPlugin.safariWcOrigCave2, page + cave2Off, sizeof(kSafariWcCave2));
+	skaleaPlugin.safariWcVp = vp;
+	skaleaPlugin.safariWcVid = vnode_vid(vp);
+
+	uint8_t c1[sizeof(kSafariWcCave1)];
+	memcpy(c1, kSafariWcCave1, sizeof(c1));
+	const int32_t relJmp = static_cast<int32_t>(cave2Off) - static_cast<int32_t>(cave1Off + kSafariWcCave1JmpOff + 5);
+	memcpy(c1 + kSafariWcCave1JmpOff + 1, &relJmp, sizeof(relJmp));
+
+	uint8_t callPatch[12];
+	memcpy(callPatch, kSafariWcCallPatchPrefix, sizeof(kSafariWcCallPatchPrefix));
+	const int32_t relCall = static_cast<int32_t>(cave1Off) - static_cast<int32_t>(callOff + 12);
+	memcpy(callPatch + 8, &relCall, sizeof(relCall));
+
+	memcpy(page + cave1Off, c1, sizeof(c1));
+	memcpy(page + cave2Off, kSafariWcCave2, sizeof(kSafariWcCave2));
+	memcpy(page + callOff, callPatch, sizeof(callPatch));
+
+	__sync_synchronize();
+	if (!skaleaPlugin.patchedSafariTiles) {
+		skaleaPlugin.patchedSafariTiles = true;
+		if (skaleaPlugin.wireCall)
+			thread_call_enter(skaleaPlugin.wireCall);
+	}
+	DBGLOG("skalea", "patched Safari Cryptex WebCore TileGrid at page 0x%llx", offset);
+	return true;
+}
+
 // Finder, AppleVNCServer and ScreensharingAgent are APFS-compressed (UF_COMPRESSED / decmpfs)
 // executables on the Sealed System Volume. When macOS evicts a neighboring clean page (e.g.
 // during sleep/memory pressure) while a Skalea-patched page in the same 16 KB verification
@@ -3092,7 +3281,11 @@ int SkaleaPlugin::onApfsVnopVerify(SkaleaVnopVerifyArgs *ap) {
 		                   ap->a_vp == skaleaPlugin.ssaVp &&
 		                   vnode_vid(ap->a_vp) == skaleaPlugin.ssaVid &&
 		                   overlapsSsaPatch(ap->a_foffset, ap->a_bufsize);
-		if (isFinder || isVnc || isSsa) {
+		const bool isSafariWc = skaleaPlugin.patchedSafariTiles &&
+		                        ap->a_vp == skaleaPlugin.safariWcVp &&
+		                        vnode_vid(ap->a_vp) == skaleaPlugin.safariWcVid &&
+		                        overlapsSafariWcPatch(ap->a_foffset, ap->a_bufsize, skaleaPlugin.safariWcPageOff);
+		if (isFinder || isVnc || isSsa || isSafariWc) {
 			const uint64_t start = static_cast<uint64_t>(ap->a_foffset);
 			bool hasPatchedPage = false;
 			for (size_t off = 0; off + 0x1000ULL <= ap->a_bufsize; off += 0x1000ULL) {
@@ -3104,7 +3297,10 @@ int SkaleaPlugin::onApfsVnopVerify(SkaleaVnopVerifyArgs *ap) {
 				      ((pgOff == 0x4b2000ULL || pgOff == 0x6af000ULL) && skaleaPlugin.patchedFinderDrag &&
 				       isPatchedFinderDragBytes(pg, pgOff, skaleaPlugin.matchedBuild)))) ||
 				    (isVnc && isPatchedVncBytes(pg, pgOff, skaleaPlugin.matchedBuild)) ||
-				    (isSsa && isPatchedSsaBytes(pg, pgOff, skaleaPlugin.matchedBuild))) {
+				    (isSsa && isPatchedSsaBytes(pg, pgOff, skaleaPlugin.matchedBuild)) ||
+				    (isSafariWc && pgOff == skaleaPlugin.safariWcPageOff &&
+				     pageHasSafariWcPatchedSite(pg, skaleaPlugin.safariWcCallOff,
+				                                skaleaPlugin.safariWcCave1Off, skaleaPlugin.safariWcCave2Off))) {
 					hasPatchedPage = true;
 					break;
 				}
@@ -3144,6 +3340,12 @@ int SkaleaPlugin::onApfsVnopVerify(SkaleaVnopVerifyArgs *ap) {
 						} else if (pgOff == 0x2b000ULL) {
 							memcpy(pg + 0xf32, kSsaSite3Orig, sizeof(kSsaSite3Orig));
 						}
+					} else if (isSafariWc && pgOff == skaleaPlugin.safariWcPageOff &&
+					           pageHasSafariWcPatchedSite(pg, skaleaPlugin.safariWcCallOff,
+					                                      skaleaPlugin.safariWcCave1Off, skaleaPlugin.safariWcCave2Off)) {
+						memcpy(pg + skaleaPlugin.safariWcCallOff, kSafariWcOrigCall12, sizeof(kSafariWcOrigCall12));
+						memcpy(pg + skaleaPlugin.safariWcCave1Off, skaleaPlugin.safariWcOrigCave1, sizeof(kSafariWcCave1));
+						memcpy(pg + skaleaPlugin.safariWcCave2Off, skaleaPlugin.safariWcOrigCave2, sizeof(kSafariWcCave2));
 					}
 				}
 				SkaleaVnopVerifyArgs copyArgs = *ap;
@@ -3173,6 +3375,13 @@ static inline bool isStandalonePatchRange(uint64_t start, const void *data, size
 	    (start <= 0x4b2000ULL && end >= 0x4b3000ULL) ||
 	    (start <= 0x6af000ULL && end >= 0x6b0000ULL))
 		return true;
+	if (start < 0x1800000ULL && end > 0x400000ULL) {
+		const auto *base = static_cast<const uint8_t *>(data);
+		for (size_t off = 0; off + 0x1000ULL <= size; off += 0x1000ULL) {
+			if (isSafariWebCoreWindow(start + off) && pageLooksLikeSafariWcSite(base + off))
+				return true;
+		}
+	}
 	if (start < 0x2800000ULL && end > 0x1000000ULL) {
 		const auto *base = static_cast<const uint8_t *>(data);
 		for (size_t off = 0; off + 0x1000ULL <= size; off += 0x1000ULL) {
@@ -3208,7 +3417,9 @@ int SkaleaPlugin::onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffse
 			      (isPatchedVnc(pg, pgOff, skaleaPlugin.matchedBuild, vp) ||
 			       isPatchedSsa(pg, pgOff, skaleaPlugin.matchedBuild, vp))) ||
 			     (skaleaPlugin.patchedZenButtons &&
-			      isPatchedZenButtons(pg, pgOff, skaleaPlugin.matchedBuild, vp)))) {
+			      isPatchedZenButtons(pg, pgOff, skaleaPlugin.matchedBuild, vp)) ||
+			     (skaleaPlugin.patchedSafariTiles &&
+			      isPatchedSafariWc(pg, pgOff, vp)))) {
 				off += step;
 				continue;
 			}
@@ -3259,6 +3470,9 @@ int SkaleaPlugin::onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffse
 					if (fixZenButtons(pg, pgOff, skaleaPlugin.matchedBuild, vp))
 						skaleaPlugin.patchedZenButtons = true;
 				}
+				if (isSafariWebCoreWindow(pgOff)) {
+					fixSafariWebCore(pg, pgOff, vp);
+				}
 			}
 			off += step;
 		}
@@ -3286,7 +3500,9 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		     (isPatchedVnc(roPage, pageOffset, skaleaPlugin.matchedBuild, vp) ||
 		      isPatchedSsa(roPage, pageOffset, skaleaPlugin.matchedBuild, vp))) ||
 		    (skaleaPlugin.patchedZenButtons &&
-		     isPatchedZenButtons(roPage, pageOffset, skaleaPlugin.matchedBuild, vp))) {
+		     isPatchedZenButtons(roPage, pageOffset, skaleaPlugin.matchedBuild, vp)) ||
+		    (skaleaPlugin.patchedSafariTiles &&
+		     isPatchedSafariWc(roPage, pageOffset, vp))) {
 			if (validated) *validated = 0xf;
 			if (tainted) *tainted = 0;
 			if (nx) *nx = 0;
@@ -3330,6 +3546,9 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 			}
 			if (fixZenButtons(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
 				skaleaPlugin.patchedZenButtons = true;
+				return;
+			}
+			if (fixSafariWebCore(page, pageOffset, vp)) {
 				return;
 			}
 			if (fixFinderThumb(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {

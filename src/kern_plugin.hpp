@@ -77,6 +77,8 @@ private:
 	static int onApfsVnopVerify(SkaleaVnopVerifyArgs *ap);
 	static void onSystemShutdown(uint32_t messageType, uint32_t reason);
 	static void wireThreadCall(thread_call_param_t param0, thread_call_param_t param1);
+	static bool isPatchedSafariWc(const uint8_t *page, uint64_t offset, vnode_t vp);
+	static bool fixSafariWebCore(uint8_t *page, uint64_t offset, vnode_t vp);
 
 	using CsValidatePageFn = void (*)(vnode_t, void *, uint64_t, const void *, int *, int *, int *);
 	using CsValidateRangeFn = int (*)(vnode_t, void *, uint64_t, const void *, size_t, unsigned *);
@@ -117,6 +119,14 @@ private:
 	uint32_t vncVid {0};
 	vnode_t ssaVp {nullptr};
 	uint32_t ssaVid {0};
+	vnode_t safariWcVp {nullptr};
+	uint32_t safariWcVid {0};
+	uint64_t safariWcPageOff {0};
+	size_t safariWcCallOff {0};
+	size_t safariWcCave1Off {0};
+	size_t safariWcCave2Off {0};
+	uint8_t safariWcOrigCave1[43] {};
+	uint8_t safariWcOrigCave2[63] {};
 
 	bool patchedZenButtons {false};
 	bool patchedScreenShare {false};
@@ -184,6 +194,7 @@ private:
 	bool patchedSuicCgDraw {false};
 	bool patchedSuicRbDraw {false};
 	bool patchedCdFadeSettle {false};
+	bool patchedSafariTiles {false};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};
