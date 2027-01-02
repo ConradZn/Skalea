@@ -37,13 +37,13 @@
 </p>
 
 > [!IMPORTANT]
-> **Supported macOS versions:** `Skalea.kext` currently supports **only the latest 2 macOS 26 Tahoe releases** — **macOS 26.7.4 (`25G429`)** and **macOS 26.7.5 (`25G450`)** (`x86_64`). Older Tahoe builds and earlier macOS versions (Sequoia, Sonoma, etc.) are not supported yet.
+> **Supported macOS versions:** `Skalea.kext` currently supports **only the latest 2 macOS 26 Tahoe releases** — **macOS 26.7.4 (`25G429`)** and **macOS 26.7.5 (`25G450`)** (`x86_64`). macOS Sequoia **15.8.2 (`24H232`)** has [experimental support](#macos-sequoia-experimental). Older Tahoe builds, other Sequoia builds and earlier macOS versions (Sonoma, etc.) are not supported yet.
 
 ---
 
 ## macOS Sequoia (experimental)
 
-The `sequoia` branch adds **macOS 15.8.2 (24H232), x86_64h** only. It was developed on Intel UHD 630 with a 1920×1080 panel, where it boots with every patch applied and drives the 1.5× mode. Sleep/wake, the other scales and longer use have not been checked. Every other Sequoia build is left unpatched and reports `unsupported-build`; `-skaleabeta` does not override this.
+Experimental support covers **macOS 15.8.2 (24H232), x86_64h** only. It was developed on Intel UHD 630 with a 1920×1080 panel, where it boots with every patch applied and drives the 1.5× mode. Sleep/wake, the other scales and longer use have not been checked. Every other Sequoia build is left unpatched and reports `unsupported-build`; `-skaleabeta` does not override this.
 
 Included: the fractional modes, the WindowServer compositing fixes, the AppKit 1 pt layout grid, the QuickLook thumbnail fix and a Sequoia-only fix for a WindowServer crash (window shadow blur radii that only fractional scales produce). Not ported yet: Chromium/Electron window snapping, Firefox/Zen window buttons, System Settings resolution tiles (pick modes under **Advanced… → Show resolutions as list**), SwiftUI, table/button alignment and the performance patches. The Finder and Screen Sharing patches remain Tahoe only.
 
