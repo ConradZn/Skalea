@@ -351,6 +351,10 @@ int main(void) {
 	assert(regionWithRect && regionUnion && regionBounds && regionIsEmpty && regionEqual && regionRelease);
 
 	const size_t count = sizeof(kPatches) / sizeof(kPatches[0]);
+	// With Skalea loaded this process already has the patches; start from the originals.
+	for (size_t i = 0; i < count; i++)
+		if (memcmp(image + kPatches[i].at, kPatches[i].to, kPatches[i].size) == 0)
+			poke(kPatches[i].at, kPatches[i].from, kPatches[i].size);
 	for (size_t i = 0; i < count; i++)
 		if (memcmp(image + kPatches[i].at, kPatches[i].from, kPatches[i].size) != 0) {
 			printf("%s: this CoreDisplay is not the original 24H232 one\n", kPatches[i].name);

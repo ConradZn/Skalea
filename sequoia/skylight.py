@@ -261,3 +261,21 @@ patch("nonaffine_flags", at=0x3673e5, orig="83 fb 01 75 31", group="xform_round"
     testl   %ebx, %ebx
     je      IMG(0x36741b)
 """)
+
+# ---- sl_shadow: Sequoia only -----------------------------------------------
+# determine_shadow_blur_shader_options(bool, unsigned radius, int, desc&) looks
+# the radius (points * window scale, in pixels) up in a map and asserts when it is
+# missing, which kills WindowServer. The map holds ceil(2.8 * i) and twice that
+# for i = 1...128: every radius 1x and 2x can produce, but not most of what a
+# fractional scale produces (85 of 128 at 1.5x). Fill it with every i = 1...718
+# instead. The option bits are computed by the same code as before, from the
+# nearest supported radius, so known radii get the same value. 718 is the largest
+# radius of the original map.
+patch("shadow_every_radius", at=0x1829ee,
+      orig="0f 57 c0 f3 0f 2a c0 f3 0f 59 05 b7 0e 2b 00 66 0f 3a 0a c0 0a f3 4c 0f 2c e8",
+      group="sl_shadow", asm="""
+    movl %eax, %r13d
+""")
+patch("shadow_radius_limit", at=0x182a7c, orig="3d 81 00 00 00", group="sl_shadow", asm="""
+    cmpl $719, %eax
+""")

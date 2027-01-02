@@ -17,10 +17,26 @@
 
 #define CACHE "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64h"
 
+// With Skalea loaded the cache reads back patched. Entries of this table that are
+// running are undone; one that has changed since it was booted shows up below as
+// applied 0 times.
+static size_t restore(uint8_t *page, int file, uint64_t number) {
+	size_t count = 0;
+	for (size_t i = 0; i < kSequoiaEntryCount; ++i) {
+		const SequoiaPatch &p = kSequoiaPatches[i];
+		if (p.page == number && p.file == file &&
+		    memcmp(page + p.off, kSequoiaBytes + p.dataPos, p.len) == 0) {
+			memcpy(page + p.off, kSequoiaBytes + p.checkPos + (p.off - p.checkOff), p.len);
+			++count;
+		}
+	}
+	return count;
+}
+
 int main() {
 	static bool applied[kSequoiaEntryCount];
 	static unsigned hits[kSequoiaEntryCount];
-	size_t pages = 0, changed = 0;
+	size_t pages = 0, changed = 0, live = 0;
 
 	for (int file = 0;; ++file) {
 		char path[sizeof(CACHE) + 8];
@@ -36,15 +52,17 @@ int main() {
 		assert(map != MAP_FAILED);
 
 		for (off_t off = 0; off + 0x1000 <= st.st_size; off += 0x1000, ++pages) {
-			uint8_t page[0x1000];
+			uint8_t page[0x1000], original[0x1000];
 			memcpy(page, map + off, sizeof(page));
+			live += restore(page, file, static_cast<uint64_t>(off) >> 12);
+			memcpy(original, page, sizeof(original));
 			memset(applied, 0, sizeof(applied));
 			if (!sequoiaApply(page, static_cast<uint64_t>(off) >> 12, applied))
 				continue;
 			++changed;
 
 			uint8_t expected[0x1000];
-			memcpy(expected, map + off, sizeof(expected));
+			memcpy(expected, original, sizeof(expected));
 			for (size_t i = 0; i < kSequoiaEntryCount; ++i) {
 				if (!applied[i])
 					continue;
@@ -73,6 +91,8 @@ int main() {
 			return 1;
 		}
 	}
+	if (live)
+		printf("note: %zu running patches were undone first\n", live);
 	printf("ok: %zu pages scanned, %zu patched, %zu entries in %zu groups\n",
 	       pages, changed, kSequoiaEntryCount, kSequoiaGroupCount);
 	return 0;

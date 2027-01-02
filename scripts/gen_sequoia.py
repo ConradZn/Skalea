@@ -18,13 +18,38 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64h"
 INC = os.path.join(ROOT, "src", "sequoia_24H232.inc")
 DISDIR = os.path.join(ROOT, "build", "sequoia-dis")
+LIVE = os.path.join(ROOT, "build", "live")  # tables of the kexts that have been booted
 PAGE = 0x1000
 CHECK = 32
+
+
+def live_patches():
+    """{(file, page): [(off, patched, original)]} from every table that may be running.
+
+    With Skalea loaded, reading the cache returns the patched pages, so they are
+    turned back into the originals before anything is verified against them.
+    """
+    found = {}
+    for path in [INC] + sorted(glob.glob(os.path.join(LIVE, "*.inc"))):
+        if not os.path.exists(path):
+            continue
+        with open(path) as f:
+            text = f.read()
+        blob = bytes(int(x, 16) for x in re.findall(
+            r"0x([0-9a-f]{2}),", text[text.index("kSequoiaBytes[]"):text.index("// page, file, off")]))
+        for row in re.findall(r"^\t\{(0x[0-9a-f]+(?:, \w+){8})\},", text, re.M):
+            page, index, off, check_off, _, length, _, check_pos, data_pos = (int(v, 0) for v in row.split(", "))
+            start = check_pos + off - check_off
+            entry = (off, blob[data_pos:data_pos + length], blob[start:start + length])
+            if entry not in found.setdefault((index, page), []):
+                found[(index, page)].append(entry)
+    return found
 
 
 class Cache:
     def __init__(self):
         self.files, self.maps, self.images = [], [], {}
+        self.live = live_patches()
         paths = [CACHE] + sorted(glob.glob(CACHE + ".[0-9][0-9]"))
         for path in paths:
             with open(path, "rb") as f:
@@ -56,15 +81,28 @@ class Cache:
                 return index, fileoff + addr - start
         sys.exit("unmapped address 0x%x" % addr)
 
+    def page(self, index, start):
+        """One page of a cache file as it is on disk, without running patches."""
+        data = self.files[index][start:start + PAGE]
+        entries = self.live.get((index, start >> 12))
+        if entries:
+            data = bytearray(data)
+            for off, patched, original in entries:
+                if data[off:off + len(patched)] == patched:
+                    data[off:off + len(patched)] = original
+            data = bytes(data)
+        return data
+
     def read(self, addr, count):
-        out = b""
+        out = []
         while count:
             index, off = self.where(addr)
-            step = min(count, PAGE - (off & (PAGE - 1)))
-            out += self.files[index][off:off + step]
+            low = off & (PAGE - 1)
+            step = min(count, PAGE - low)
+            out.append(self.page(index, off - low)[low:low + step])
             addr += step
             count -= step
-        return out
+        return b"".join(out)
 
     def text(self, base):
         """(end of last __TEXT section, page-rounded segment size), relative to base."""
@@ -185,15 +223,15 @@ def build(cache, libs, tmp):
                 else:
                     first = max(0, off - max(0, CHECK - length))
                     last = max(off + length, min(PAGE, first + CHECK))
-                check = cache.files[index][fileoff - off + first:fileoff - off + last]
+                check = cache.page(index, fileoff - off)[first:last]
                 entries.append(dict(page=fileoff >> 12, file=index, off=off, checkOff=first,
                                     check=check, data=code[at:at + length],
                                     group=groups.index(item["group"]),
                                     name=name + " " + item["name"]))
                 at += length
     entries.sort(key=lambda e: (e["page"], e["file"], e["off"]))
-    if len(groups) > 32:
-        sys.exit("more than 32 groups")
+    if len(groups) > 64:
+        sys.exit("more than 64 groups")
     return entries, groups
 
 
@@ -231,6 +269,8 @@ def disasm(cache, name):
     out = os.path.join(DISDIR, name + ".txt")
     path, base = cache.image(name)
     if not os.path.exists(out):
+        if any(cache.where(base)[0] == k[0] for k in cache.live):
+            print("note: dyld_info shows running patches; image may be patched", file=sys.stderr)
         tmp = "%s.%d" % (out, os.getpid())
         with open(tmp, "w") as f:
             subprocess.run(["dyld_info", "-arch", "x86_64h", "-disassemble", path], stdout=f, check=True)
