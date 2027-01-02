@@ -45,7 +45,7 @@
 
 Experimental support covers **macOS 15.8.2 (24H232), x86_64h** only. It was developed on Intel UHD 630 with a 1920×1080 panel, where it boots with every patch applied and drives the 1.5× mode. One short sleep and wake went through; hibernation, the other scales and longer use have not been checked. Every other Sequoia build is left unpatched and reports `unsupported-build`; `-skaleabeta` does not override this.
 
-Included: the fractional modes, the WindowServer compositing fixes, the AppKit 1 pt layout grid, the QuickLook thumbnail fix and a Sequoia-only fix for a WindowServer crash (window shadow blur radii that only fractional scales produce). Also Chromium window size snapping (nothing to do at 1.5×; not yet tried in a real Chromium app), Firefox/Zen window buttons, the System Settings resolution tiles, images in AppKit buttons, sharper SwiftUI text, clipped legacy checkboxes, Safari tile seams and, Sequoia only, the window buttons, help buttons, slider thumbs and stepper arrows that CoreUI draws with their sides cut off. Table alignment and SwiftUI coordinate rounding are left out: on Sequoia they were not needed or did harm in testing. Of the performance patches only the first one below is included.
+Included: the fractional modes, the WindowServer compositing fixes, the AppKit 1 pt layout grid, the QuickLook thumbnail fix and a Sequoia-only fix for a WindowServer crash (window shadow blur radii that only fractional scales produce). Also Chromium window size snapping (nothing to do at 1.5×; not yet tried in a real Chromium app), Firefox/Zen window buttons, the System Settings resolution tiles, images in AppKit buttons, sharper SwiftUI text, clipped legacy checkboxes, Safari tile seams and, Sequoia only, the window buttons, help buttons, slider thumbs and stepper arrows that CoreUI draws with their sides cut off, as well as combo boxes and circular sliders, which it draws too large. Table alignment and SwiftUI coordinate rounding are left out: on Sequoia they were not needed or did harm in testing. Of the performance patches only the first one below is included.
 
 Performance patches, checked by rendering with Core Animation off screen (`tests/test_quartzcore_perf.m`), without a measurement on the running desktop:
 
@@ -58,6 +58,7 @@ Also ported: the Finder and Screen Sharing patches. The Finder ones are applied 
 
 Things to know:
 
+- Apps that draw AppKit cells into their own graphics context, not through a control in a window, still get push buttons, pop-up buttons, search fields and several other bezels with artwork of the wrong size at fractional scales. Apple does the same without Skalea.
 - The tiles work by marking the panel as Retina, so it is named **Built-in Retina Display**.
 - Window size snapping does not apply to a frame that arrives from the window server, and at 1.125× a full-width Chromium window ends 3 pt short.
 - While Firefox's `XUL` is patched in memory, reading the file returns the patched bytes, so `codesign --verify` of Firefox fails and a byte copy carries the patch. The patched 4 KB page is accepted on the patched bytes alone, as on Tahoe.

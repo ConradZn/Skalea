@@ -36,8 +36,9 @@ static void find(const char *name) {
 	assert(image);
 }
 
-enum { kPoints = 40, kHelp = 6, kSlider = 7, kKinds = 8 };
-static const char *kNames[] = {"check", "check small", "check mini", "radio", "radio small", "radio mini", "help", "slider"};
+// From kPopup on: controls the patches must leave alone.
+enum { kPoints = 40, kHelp = 6, kSlider = 7, kCombo = 8, kDial = 9, kComboRtl = 10, kPopup = 11, kPush = 12, kField = 13, kKinds = 14 };
+static const char *kNames[] = {"check", "check small", "check mini", "radio", "radio small", "radio mini", "help", "slider", "combo", "dial", "combo right to left", "popup", "push", "text field"};
 
 static NSBitmapImageRep *draw(int kind, int state, double scale, bool hitheme) {
 	const int px = ceil(kPoints * scale);
@@ -55,9 +56,23 @@ static NSBitmapImageRep *draw(int kind, int state, double scale, bool hitheme) {
 		return rep;
 	}
 	NSControl *v;
-	if (kind == kSlider) {
-		v = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 0, kPoints, kPoints)];
+	if (kind == kSlider || kind == kDial) {
+		NSSlider *sl = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 0, kPoints, kPoints)];
+		if (kind == kDial) sl.sliderType = NSSliderTypeCircular;
+		v = sl;
 		v.doubleValue = 0.5;
+	} else if (kind == kCombo || kind == kComboRtl) {
+		v = [[NSComboBox alloc] initWithFrame:NSMakeRect(0, 0, kPoints, kPoints)];
+		if (kind == kComboRtl) v.userInterfaceLayoutDirection = NSUserInterfaceLayoutDirectionRightToLeft;
+	} else if (kind == kPopup) {
+		v = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(0, 0, kPoints, kPoints) pullsDown:NO];
+	} else if (kind == kPush) {
+		NSButton *b = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, kPoints, kPoints)];
+		b.bezelStyle = NSBezelStyleRounded;
+		b.title = @"";
+		v = b;
+	} else if (kind == kField) {
+		v = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, kPoints, kPoints)];
 	} else {
 		NSButton *b = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, kPoints, kPoints)];
 		b.buttonType = kind == kHelp ? NSButtonTypeMomentaryLight : kind < 3 ? NSButtonTypeSwitch : NSButtonTypeRadio;
@@ -114,7 +129,7 @@ int main(int argc, char **argv) {
 						assert(same(before, draw(kind, state, scale, hi))); // repeatable
 						apply(true);
 						NSBitmapImageRep *after = draw(kind, state, scale, hi);
-						if (s < 2) { // whole scales: same pixels
+						if (s < 2 || kind >= kPopup) { // whole scales and other controls: same pixels
 							assert(same(before, after));
 							continue;
 						}
@@ -123,6 +138,8 @@ int main(int argc, char **argv) {
 							if (argc > 1 || error(a, want) >= error(b, want))
 								printf("%s %d at %.3f: error %.1f%% before, %.1f%% after\n", kNames[kind], state, scale, 100 * error(b, want), 100 * error(a, want));
 							assert(!same(before, after) && error(a, want) < error(b, want));
+							if (kind >= kCombo) // combo box and dial: drawn as at 2x, so close at every scale
+								assert(error(a, want) < 0.07);
 							continue;
 						}
 						const Ink b = ink(before, scale), a = ink(after, scale);
