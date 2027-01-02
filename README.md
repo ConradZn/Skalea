@@ -58,6 +58,7 @@ Also ported: the Finder and Screen Sharing patches. The Finder ones are applied 
 
 Things to know:
 
+- An app that assumes a whole-number screen scale draws wrongly. LibreOffice fills only 2/3 of its window at 1.5×; `launchctl setenv SAL_FORCE_HIDPI_SCALING 2` before it starts fixes that (put it in a LaunchAgent to keep it after logout).
 - Apps that draw AppKit cells into their own graphics context, not through a control in a window, still get push buttons, pop-up buttons, search fields and several other bezels with artwork of the wrong size at fractional scales. Apple does the same without Skalea.
 - The tiles work by marking the panel as Retina, so it is named **Built-in Retina Display**.
 - Window size snapping does not apply to a frame that arrives from the window server, and at 1.125× a full-width Chromium window ends 3 pt short.
