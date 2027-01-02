@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Skalea — Native 1:1 HiDPI scaling for macOS</title>
   <meta name="description" content="Native 1:1 fractional HiDPI scaling (1.125×–1.875×) right inside macOS System Settings → Displays — zero app required, zero 2× supersampling." />
-  <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=8" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=8" />
+  <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=9" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=9" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -126,7 +126,9 @@
       width: 24px;
       height: 24px;
       border-radius: 6px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14), inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+      outline: 1px solid rgba(0, 0, 0, 0.08);
+      outline-offset: -1px;
     }
     .bar__nav {
       display: inline-flex;
@@ -1466,7 +1468,7 @@
   <div class="bar-wrap">
     <header class="bar">
       <a class="bar__brand" href="#">
-        <img src="./apple-touch-icon.png?v=8" alt="Skalea" />
+        <img src="./apple-touch-icon.png?v=9" alt="Skalea" />
         <span>Skalea</span>
       </a>
       <nav class="bar__nav" aria-label="Primary">
@@ -2062,7 +2064,7 @@
   <footer class="foot reveal">
     <div class="foot__art-badge">
       <img class="bg" src="./art/etretat-dusk.jpg" alt="" />
-      <img class="ico" src="./apple-touch-icon.png?v=8" alt="Skalea" />
+      <img class="ico" src="./apple-touch-icon.png?v=9" alt="Skalea" />
     </div>
     <h2 class="foot__title" data-i18n="footTitle">Native 1:1 scaling for macOS Tahoe.</h2>
     <p class="foot__sub tnum">Version 1.0.56 · macOS 26.7.4 / 26.7.5 (x86_64) · OpenCore &amp; Lilu · Pure Kext</p>
