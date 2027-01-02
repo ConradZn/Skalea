@@ -35,8 +35,10 @@ public:
 	void setServiceInstance(IOService *service);
 	void publishTelemetry();
 
+	static constexpr size_t MaxSequoiaPatches = 512;
+	static constexpr size_t MaxWiredChunks = 128;
+
 private:
-	static constexpr size_t MaxWiredChunks = 64;
 	static constexpr size_t ScVnodeCacheSize = 16;
 	static constexpr size_t NonScVnodeCacheSize = 64;
 	static constexpr uint64_t ChunkSize = 0x10000ULL;
@@ -68,6 +70,7 @@ private:
 	bool isSharedCacheVnode(vnode_t vp);
 	void enqueueWireChunk(vnode_t vp, uint64_t pageOffset);
 	void processWireQueue();
+	void publishSequoiaTelemetry();
 	void releaseWiredChunks();
 
 	static void onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset,
@@ -75,6 +78,8 @@ private:
 	static int onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffset,
 	                             const void *data, size_t size, unsigned *tainted);
 	static int onApfsVnopVerify(SkaleaVnopVerifyArgs *ap);
+	static int onSequoiaVnopVerify(SkaleaVnopVerifyArgs *ap);
+	bool isStandaloneVnode(unsigned file, vnode_t vp);
 	static void onSystemShutdown(uint32_t messageType, uint32_t reason);
 	static void wireThreadCall(thread_call_param_t param0, thread_call_param_t param1);
 	static bool isPatchedSafariWc(const uint8_t *page, uint64_t offset, vnode_t vp);
@@ -149,6 +154,8 @@ private:
 	bool patchedLiveResize {false};
 	bool patchedFinderDrag {false};
 	bool patchedFinderThumb {false};
+	bool sequoiaStandalone[8] {}; // one per kStandaloneSites entry
+	VnodeCacheEntry standaloneVnodes[3] {}; // last known vnode per StandaloneFile, under vnodeCacheLock
 	bool patchedCrackAlign {false};
 	bool patchedQlThumbScale {false};
 	bool patchedAlloc {false};
@@ -210,6 +217,8 @@ private:
 	bool patchedWcBordersTopBot {false};
 	bool patchedWcBordersLeftRight {false};
 	bool patchedWcEdgeTiles {false};
+
+	bool sequoiaApplied[MaxSequoiaPatches] {};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};

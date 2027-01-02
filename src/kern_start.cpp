@@ -31,7 +31,7 @@ PluginConfiguration ADDPR(config) {
 	arrsize(bootargDebug),
 	bootargBeta,
 	arrsize(bootargBeta),
-	KernelVersion::Tahoe,
+	KernelVersion::Sequoia,
 	KernelVersion::Tahoe,
 	[]() {
 		skaleaPlugin.init();

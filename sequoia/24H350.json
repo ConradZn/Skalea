@@ -1,0 +1,447 @@
+{
+ "libs": {
+  "AppKit": {
+   "at": {
+    "0xc9067d": "0xc90d2d",
+    "0x368208": "0x368168",
+    "0xa512f8": "0xa518a8",
+    "0xfc2cc": "0xfc2cc",
+    "0xab7fe": "0xab7fe",
+    "0xabc94": "0xabc94",
+    "0xabd05": "0xabd05",
+    "0xac045": "0xac045",
+    "0xac129": "0xac129",
+    "0xc90053": "0xc90703",
+    "0x9893eb": "0x98999b",
+    "0x89d307": "0x89d277",
+    "0xdc5ae2": "0xdc6192",
+    "0x8ae3a": "0x8ae3a",
+    "0xfb56aa": "0xfb5eda"
+   },
+   "orig": {
+    "view_integralization": "41bf01000000440f45f8",
+    "window_align": "488d4510488b153de2b33a0f10000f1048100f114c24100f1104244c8d65c04c89e7",
+    "screen_align": "488b15014b453a0f2845100f284d200f114c24100f1104244c8d65a04c89e7",
+    "window_points": "488b05c55d123e",
+    "view_points": "488b053b64173e",
+    "crack_point_to": "488b357dcddf3a",
+    "crack_point_from": "488b3514cddf3a",
+    "crack_rect_to": "488b1564a3df3a",
+    "crack_rect_from": "488b1590a2df3a",
+    "view_align": "89ca",
+    "baseline": "488b15663a513a660f1045c0",
+    "image_view_size": "f20f12c0660f58ec660f59e0660f280db5d48e00660f28d4660f54d1660f281d75638f00660f56d3660f58d4660f3a09d20b660f5ed0660f299510ffffff660f59e8",
+    "button_image_clip": "f20f104da8f2410f10442410660f2ec87717f20f104db0f2410f10442418660f2ec8772a",
+    "win_set_frame": "48898580feffff",
+    "win_valid_frame": "0f284520488d55c00f2902"
+   },
+   "img": {
+    "0x3682ac": "0x36820c",
+    "0x38e323": "0x38e293",
+    "0x98942a": "0x9899da",
+    "0xa51365": "0xa51915",
+    "0xdc5b0b": "0xdc61bb",
+    "0xdc5b1e": "0xdc61ce",
+    "0x10ba248": "0x10bd24e",
+    "0x10bbade": "0x10beae4",
+    "0x10bbaea": "0x10beaf0",
+    "0x10bbb02": "0x10beb08",
+    "0x10bbb0e": "0x10beb14",
+    "0x11874c0": "0x118a740",
+    "0x1190390": "0x1193610",
+    "0x3aea0f38": "0x3ae9c5b8",
+    "0x3aeaad28": "0x3aea63a8",
+    "0x3aeaad38": "0x3aea63b8",
+    "0x3aeaf4a0": "0x3aeaab20",
+    "0x3aec6d50": "0x3aec2420",
+    "0x3aec6e28": "0x3aec24f8"
+   }
+  },
+  "CoreDisplay": {
+   "at": {
+    "0x9c142": "0x9c142",
+    "0x9cea7": "0x9cea7",
+    "0xb93d6": "0xb93d6",
+    "0xb93f0": "0xb93f0",
+    "0xb949a": "0xb949a"
+   },
+   "orig": {
+    "mode_alloc": "428d3c7502000000",
+    "mode_finalize": "498985880100004589bd84010000",
+    "region_scale": "f20f590502d20300f2440f2ce8",
+    "region_offset": "418b5e08410fafddffc3c1fb08450faf6e0c41ffc541c1fd08",
+    "region_rect": "8b459c410fafc5ffc0c1f80889459c8b4d98410fafcdffc1c1f908894d988b5594410fafd54401fac1fa088955948b7590410faff54401fec1fe08897590"
+   },
+   "img": {}
+  },
+  "CoreGraphics": {
+   "at": {
+    "0xd5171": "0xd54c1",
+    "0xd5229": "0xd5579",
+    "0xd52c4": "0xd5614",
+    "0x8dc77": "0x8e0b7",
+    "0x8ddec": "0x8e22c"
+   },
+   "orig": {
+    "scale_prep": "f20f5905a7007c00f2440f2cf8",
+    "scale_spill": "44897d84",
+    "scale_loop": "448b65908b4584440fafe041ffc441c1fc0844896590448b7d94440faff841ffc741c1ff0844897d948b5d980fafd8b9ff00000001cbc1fb08895d98448b6d9c440fafe84101cd41c1fd0844896d9c",
+    "xform_rect": "f2410f58e9",
+    "xform_bounds": "4183f9017531"
+   },
+   "img": {
+    "0x8dc7c": "0x8e0bc",
+    "0x8ddf2": "0x8e232",
+    "0x8de23": "0x8e263",
+    "0x8de52": "0x8e292",
+    "0xd517e": "0xd54ce"
+   }
+  },
+  "CoreUI": {
+   "at": {
+    "0x2c714": "0x2c714",
+    "0x14caa": "0x14caa",
+    "0x52e80": "0x52e80"
+   },
+   "orig": {
+    "cui_one_part": "660f288550ffffff",
+    "cui_scale": "ff50704189c7",
+    "cui_dial": "e81b000000"
+   },
+   "img": {
+    "0x35525": "0x35525",
+    "0x3739d": "0x3739d",
+    "0x3b765": "0x3b765",
+    "0x4b7eb": "0x4b7eb",
+    "0x4f230": "0x4f230",
+    "0x5015c": "0x5015c",
+    "0x52ea0": "0x52ea0",
+    "0x10a4d9": "0x10a849",
+    "0x10a5e1": "0x10a951",
+    "0x10a995": "0x10ad05",
+    "0x10dcd2": "0x10e042",
+    "0x10dcde": "0x10e04e",
+    "0x10dce4": "0x10e054",
+    "0x10dcf6": "0x10e066"
+   }
+  },
+  "MonitorPanel": {
+   "at": {
+    "0x2008": "0x2008",
+    "0x351b": "0x351b"
+   },
+   "orig": {
+    "mp_is_hidpi": "f30f1087e00000000f2e05ad5f01007509",
+    "mp_promote": "4180bff500000000740a4180bfef00000000752a"
+   },
+   "img": {
+    "0x3559": "0x3559"
+   }
+  },
+  "QuartzCore": {
+   "at": {
+    "0x8af9a": "0x8ad1a",
+    "0x107f41": "0x107d11",
+    "0x108060": "0x107e30",
+    "0x108422": "0x1081f2",
+    "0xa136a": "0xa10e6",
+    "0xa3a4a": "0xa37c6",
+    "0x139727": "0x139773",
+    "0xa42a9": "0xa4015",
+    "0xa43b7": "0xa4123",
+    "0xa4552": "0xa42be",
+    "0xa48d9": "0xa4645",
+    "0xa499b": "0xa4707",
+    "0xa4a16": "0xa4782",
+    "0xa4b06": "0xa4872",
+    "0xae61c": "0xae3bc",
+    "0xb01a0": "0xaff4c",
+    "0xa70c8": "0xa6e44",
+    "0xa7130": "0xa6eac"
+   },
+   "orig": {
+    "set_device_scale": "83f9020f9d87d4000000",
+    "render_dirty": "660f57c04c8dbdf0e2ffff66410f29074c89fee835c6f3ff",
+    "render_separated_clip": "8b83d000000085c00f8e6009000048c785f0e2ffff00000000f30f7e83e0000000660f6ec8660f70c950660f3840c8660fd68df8e2ffff",
+    "render_clear": "4c8ba598e2ffff",
+    "layer_image_framing": "0f857d1d0000",
+    "layer_image_transform": "0f57c0f2410f2a82d0000000",
+    "layer_transform": "0f57c0f2410f2a86d0000000",
+    "roi_occlusion": "0f44d1",
+    "roi_update": "448bb8d00000008bb0d80000008b90dc0000004c89f7e888672100488945904889df4489fe4489fae89d692100",
+    "roi_bounds": "8b80d000000083f80174530f57d2f20f2ad0",
+    "roi_opaque": "448bb8d00000008bb0d80000008b90dc0000004c89f7e866622100488945c0488d7dc04489fe4489fa4c8bbd60ffffffe873642100",
+    "roi_cull_enable": "0f84e1faffff",
+    "roi_cull_clip": "83f90174363dfeffff3f7f12660f7ec20fafd189559089c20fafd189559848c1e8203dfeffff3f7f12660f3a16c2010fafd18955940fafc189459c",
+    "roi_cull_test": "83f901743881fafeffff3f7f12660f7ec60faff189759089d60faff189759848c1ea2081fafeffff3f7f12660f3a16c6010faff18975940fafd189559c",
+    "filter_roi": "418b85d000000083f8017445660f7ec981f9ffffff3f7d130fafc8660fefc9660f3a0ec103660f3a22c102660f3a16c10381f9feffff3f7f18660f3a16c2010fafd0660f3a22c2010fafc8660f3a22c103",
+    "backdrop_shapes": "0f84c0010000",
+    "bg_cull_enable": "4585ff0f84c4010000",
+    "bg_cull_shape": "418bb1d8000000418b91dc0000004c89ef4c89cbe8013a21004c8db548fdffff4989064c89f74489fe4489fae8103c2100410fb744243c0fb755cc4d8b2e"
+   },
+   "img": {
+    "0x444e2": "0x4422a",
+    "0x44616": "0x4435e",
+    "0x85afc": "0x85834",
+    "0xa30ed": "0xa2e69",
+    "0xb0203": "0xaffaf",
+    "0xb031f": "0xb00cb",
+    "0x108054": "0x107e24",
+    "0x108429": "0x1081f9",
+    "0x108430": "0x108200",
+    "0x2ba3cc": "0x2ba494",
+    "0x2ba7fe": "0x2ba8c6",
+    "0x2baa25": "0x2baaed"
+   }
+  },
+  "QuickLookThumbnailing": {
+   "at": {
+    "0x4f27": "0x4f27"
+   },
+   "orig": {
+    "thumb_scale": "0f84aa000000"
+   },
+   "img": {}
+  },
+  "SkyLight": {
+   "at": {
+    "0x3e1c38": "0x3e1c38",
+    "0x3e1c9f": "0x3e1c9f",
+    "0x18110e": "0x18110e",
+    "0x1811ad": "0x1811ad",
+    "0xf1478": "0xf1478",
+    "0x2bd763": "0x2bd763",
+    "0x2bdb77": "0x2bdb77",
+    "0x2be0f4": "0x2be0f4",
+    "0x2bf142": "0x2bf142",
+    "0x2e93d3": "0x2e93d3",
+    "0xc4b2d": "0xc4b2d",
+    "0xc4939": "0xc4939",
+    "0x3673e5": "0x3673e5",
+    "0x1829ee": "0x1829ee",
+    "0x182a7c": "0x182a7c"
+   },
+   "orig": {
+    "iosurf_conv": "f34c0f2cf9",
+    "iosurf_store": "4489f80f57c0f3480f2ac0f3410f114668",
+    "metal_conv": "f34c0f2ca570ffffff",
+    "metal_store": "4489e00f57c0f3480f2ac0f3410f114568",
+    "capture_copy": "4c89ffbe0100000031d2e8c98333004c89bd78ffffff4c89ffe84e8333004585ed4c8b7d80741c4989c44c89f74c89e64889dae8188d33004d01fc4901de49ffcd75e7488bbd78ffffffbe0100000031d2e8b2833300",
+    "drawmesh_size": "0f281db64c17000f28d10f54d3440f283528501700410f56d6f30f58d10f57c9660f3a0aca0b8995ecfeffff0f57d2f30f2ad2f30f2cc18985f4fefffff30f59d40f28ca0f54cb410f56cef30f58ca660f3a0ac90bf30f2cc18985f8feffff",
+    "drawmesh_origin": "0f28c80f540d9f4817000f560d184c17000f58c8660f3a08c10b",
+    "affine_scissor": "0f5bc5f3410f12c90f59c80f28051a4317000f54c10f5605904617000f57d2f3410f2ad60f58c1f3410f59d10f280d39421700f30f101d215817000f54d90f28e10f55e20f56e3f30f58e20f57d2660f3a0ad40bf3440f2cf2660f3a08c00b0f57d2f30f2ad3f30f5be8f3410f59d10f55ca0f56cbf30f58ca0f57c0660f3a0ac10bf30f2cd8eb09",
+    "render3d_scissor": "0f57d2f30f2ad6f30f59d40f2805cc3217000f28da0f54d80f280d3f3617000f56d9f30f58da0f57d2660f3a0ad30bf30f2cf20f57d2f30f2ad2f30f59d40f28da0f54d80f56d9f30f58da0f57d2660f3a0ad30bf30f2cd20f57d2f3410f2ad7f30f59d40f28da0f54d80f56d9f30f58da0f57d2660f3a0ad30bf3440f2cfa0f57d2f30f2ad30f29a520fefffff30f59d40f54c20f56c1f30f58c2660f3a0ac00bf30f2cd8eb0f",
+    "dilate_call": "e86d1ce5ff",
+    "update_region_flags": "be01000000",
+    "dest_offset": "f30f2cf0f30f2cd1",
+    "nonaffine_flags": "83fb017531",
+    "shadow_every_radius": "0f57c0f30f2ac0f30f5905c70e2b00660f3a0ac00af34c0f2ce8",
+    "shadow_radius_limit": "3d81000000"
+   },
+   "img": {
+    "0x13b045": "0x13b045",
+    "0x234260": "0x234260",
+    "0x2be185": "0x2be185",
+    "0x2bf1f8": "0x2bf1f8",
+    "0x36741b": "0x36741b",
+    "0x4289f4": "0x428a04",
+    "0x428f88": "0x428f98",
+    "0x428f94": "0x428fa4",
+    "0x428f9a": "0x428faa",
+    "0x4297d4": "0x4297e4",
+    "0x429840": "0x429850",
+    "0x429870": "0x429880",
+    "0x42a1b8": "0x42a1c8",
+    "0x431b80": "0x431b90"
+   }
+  },
+  "SwiftUI": {
+   "at": {
+    "0xcd841f": "0xcd841f"
+   },
+   "orig": {
+    "sui_view_init": "e8f8382f00"
+   },
+   "img": {
+    "0xfcbd1c": "0xfcbd1c",
+    "0x301d8b90": "0x301c0cb0"
+   },
+   "const": {
+    "0x8e694": "0x8e6c9"
+   }
+  },
+  "SwiftUICore": {
+   "at": {
+    "0xbe77d": "0xbe77d"
+   },
+   "orig": {
+    "sui_core_anchor": "e83a9c9100"
+   },
+   "img": {
+    "0x9d83bc": "0x9d83bc",
+    "0x32a2e118": "0x32a2b178"
+   },
+   "const": {
+    "0x8e694": "0x8e6c9"
+   }
+  },
+  "WebCore": {
+   "at": {
+    "0x26eab10": "0x26eab10"
+   },
+   "orig": {
+    "wc_tile_size": "4989c649c1ee20"
+   },
+   "img": {}
+  }
+ },
+ "standalone": [
+  {
+   "file": "kStandaloneFinder",
+   "name": "FinderThumb",
+   "orig": "4c89a568ffffff488d7d80488b75c88b55d4e842ebffff4c8d7d884d8b67f84d39fc7451488d5db04c8db560fffffff2410f10442420f20f118560ffffff4889df4c89f6e8ceabe2ff498b4c24084885c9740d4889c8488b094885c975f5eb0d498b4424104c39204989c475f34989c44c39f875ba48837dc0000f95c3488d7d80488b7708e82708dfff41b601845dd00f8410ffffff31db4c8ba568ffffffe9e7feffff",
+   "page": 2207744,
+   "start": 733,
+   "patchAt": 855,
+   "patch": "31db90"
+  },
+  {
+   "file": "kStandaloneFinder",
+   "name": "FinderDrag",
+   "orig": "488b3566b54a004889df4c89f24c89f9ff1587f03600807dc8017509488d7da0e85ccca2ff488b35e1be49004c89ffff1568f036004889c7e8266214004989c44889c7e8dc6ce1ff488b1d96f036004c89e7ffd34c89ffffd34c89f7ffd3",
+   "page": 6709248,
+   "start": 2075,
+   "patchAt": 2142,
+   "patch": "9090909090"
+  },
+  {
+   "file": "kStandaloneVnc",
+   "name": "Vnc1",
+   "orig": "4489efe86a6705000f2e05079609000f85fe0000000f8af80000004489efe857af060085c00f84e8000000e8b442060084c07441488b3dfb260a0031f6e814b8060084c0742f4c8d8530ffffff6641c7000000488d3d8c0bfeff488b35d5260a00488d0d3e20090031d241b902000000e849b306004883ec084c8d1580670700488d3da6650700488d0d38670700beb7000000ba9401000041b8070000004531c931c04152e8c74606004883c4104c8da530ffffff4c89e74489eee805600500",
+   "page": 143360,
+   "start": 1050,
+   "patchAt": 1058,
+   "patch": "660f7ec02d0100803f3dfeff7f000f869200000083f8ff0f85ee0000004489efe84daf060085c00f84de000000e974000000"
+  },
+  {
+   "file": "kStandaloneVnc",
+   "name": "Vnc2",
+   "orig": "450fb7e4428bbca560ffffffe8b25405000f2e054f8309000f859f0000000f8a99000000428bbca560ffffffe89a9c060085c00f8484000000e8f72f060084c074384c89f731f6e85ba5060084c0742a66c78530ffffff0000488d3dd7f8fdff4c89f631d2488d0d8b0d09004d89e841b902000000e895a006004883ec08488d3df9520700beb7000000bab1010000488d0d8154070041b8070000004531c931c053e81b3406004883c410428bb4a560ffffff4c89efe85b4d0500eb10428bb4a560ffffff4c89efe8e09b0600",
+   "page": 147456,
+   "start": 1737,
+   "patchAt": 1754,
+   "patch": "660f7ec02d0100803f3dfeff7f000f868600000083f8ff0f858f000000428bbca560ffffffe8909c060085c00f847a000000e963000000"
+  },
+  {
+   "file": "kStandaloneVnc",
+   "name": "Vnc3",
+   "orig": "8b43240fc88943244585e40f84ae0000004489ffe8e35b02000f2e05808a06000f85990000000f8a93000000e83d37030084c0743e488b3d841b070031f6e89dac030084c0742c4c8d45b06641c7000000488d3d1800fbff488b35611b0700488d0d2716060031d241b902000000e8d5",
+   "page": 339968,
+   "start": 3984,
+   "patchAt": 3992,
+   "patch": "4489ffe8ec5b0200660f7ec02d0100803f3dfeff7f00770f48b83ff0000000000000488903eb7d4585e40f848700000083f8ff0f857e000000eb69"
+  },
+  {
+   "file": "kStandaloneSsa",
+   "name": "Ssa1",
+   "orig": "0fb7db8bbc9d60ffffffe86ee301000f2e05f8a202004c89a518ffffff0f85510400000f8a4b0400008bbc9d60ffffffe8c599020085c00f8437040000e85b35020084c07441488b3dd1ea040031f6e890a0020084c0742f4c8d8540ffffff6641c7000000488d3d92b1fdff488b35abea0400488d0df4ff020031d241b902000000e8d99c02004883ec084c8d15cdb00300488d3df0ab0300488d0d2db00300bec8000000ba3803000041b8070000004531c931c04152e86e3902004883c4108bb49d60ffffff488d9d40ffffff4889dfe8fadb0100e9af030000",
+   "page": 163840,
+   "start": 3586,
+   "patchAt": 3601,
+   "patch": "4c89a518ffffff660f7ec02d0100803f3dfeff7f000f869600000083f8ff0f85410400008bbc9d60ffffffe8bb99020085c00f842d040000e974000000"
+  },
+  {
+   "file": "kStandaloneSsa",
+   "name": "Ssa2",
+   "orig": "428bbcb560ffffffe8bae001000f2e0544a002000f85b30000000f8aad000000428bbcb560ffffffe81797020085c00f8498000000e8ad32020084c07444488b3d23e8040031f6e8e29d020084c0743266c78540ffffff0000488d3de8aefdff488b3501e8040031d2488d0d48fd02004c8d8540ffffff41b902000000e8289a02004883ec08488d3d46a90300bec8000000ba570300004c89e141b8070000004531c931c04c8d15fdad03004152e8c13602004883c410428bb4b560ffffff488dbd40ffffffe84fd90100eb14428bb4b560ffffff488dbd40ffffffe83f960200",
+   "page": 167936,
+   "start": 184,
+   "patchAt": 197,
+   "patch": "660f7ec02d0100803f3dfeff7f000f869600000083f8ff0f85a3000000428bbcb560ffffffe80d97020085c00f848e000000e973000000"
+  },
+  {
+   "file": "kStandaloneSsa",
+   "name": "Ssa3",
+   "orig": "8b43240fc88943244585ff0f84a80000004489e7e8a0cf01000f2e052a8f02000f85930000000f8a8d000000e8a821020084c0743e488b3d1ed7040031f6e8dd8c020084c0742c4c8d45b06641c7000000488d3de29dfdff488b35fbd60400488d0d66f3020031d241b902000000e829890200488d05d0a3030048890424488d3d40980300488d0d80a30300bec8000000ba5b04000041b8070000004531c931c0e8c0250200f30f7e431c660f380005e68e0200660fd64314",
+   "page": 172032,
+   "start": 454,
+   "patchAt": 462,
+   "patch": "4489e7e8a9cf0100660f7ec02d0100803f3dfeff7f00770f48b83ff0000000000000488903eb774585ff0f848100000083f8ff0f8578000000eb63"
+  }
+ ],
+ "notes": [
+  "AppKit: function 0xab7fa has 38 identical copies, taken in order",
+  "AppKit: function 0xabc84 has 2 identical copies, taken in order",
+  "AppKit: function 0x7c2d42 has 9 identical copies, taken in order",
+  "AppKit: function 0x1c0f99 has 2 identical copies, taken in order",
+  "AppKit: function 0x371c0e has 2 identical copies, taken in order",
+  "AppKit: function 0x4082b0 has 9 identical copies, taken in order",
+  "AppKit: function 0x440990 has 9 identical copies, taken in order",
+  "AppKit: function 0x4515b0 has 9 identical copies, taken in order",
+  "AppKit: function 0x499770 has 9 identical copies, taken in order",
+  "AppKit: function 0xafc604 has 13 identical copies, taken in order",
+  "AppKit: function 0xb58644 has 13 identical copies, taken in order",
+  "AppKit: function 0xc5f208 has 13 identical copies, taken in order",
+  "AppKit: function 0xf411f8 has 13 identical copies, taken in order",
+  "AppKit: function 0x10416a0 has 13 identical copies, taken in order",
+  "AppKit: function 0x6b996d has 13 identical copies, taken in order",
+  "AppKit: function 0xfef756 has 2 identical copies, taken in order",
+  "AppKit: function 0x620894 has 2 identical copies, taken in order",
+  "AppKit: function 0xdd4f5e has 2 identical copies, taken in order",
+  "AppKit: function 0x231d0 has 18 identical copies, taken in order",
+  "AppKit: function 0x23414 has 18 identical copies, taken in order",
+  "AppKit: function 0x23468 has 18 identical copies, taken in order",
+  "AppKit: 0xd95dcd: NOT FOUND (function 0xd95dc9)",
+  "AppKit: function 0xe7411e has 50 identical copies, taken in order",
+  "AppKit: function 0x212f85 has 2 identical copies, taken in order",
+  "AppKit: function 0x27cfba has 2 identical copies, taken in order",
+  "AppKit: function 0xfb578d has 4 identical copies, taken in order",
+  "AppKit: 0x3aec6e28 -> 0x3aec24f8 rests on one reference",
+  "CoreUI: function 0x4f008 has 2 identical copies, taken in order",
+  "CoreUI: function 0x4ff34 has 2 identical copies, taken in order",
+  "SkyLight: function 0x71448 has 23 identical copies, taken in order",
+  "SkyLight: function 0x143251 has 6 identical copies, taken in order",
+  "SkyLight: function 0x32c27b has 6 identical copies, taken in order",
+  "SkyLight: function 0x131b7a has 4 identical copies, taken in order",
+  "SkyLight: function 0x68c6d has 4 identical copies, taken in order",
+  "SkyLight: function 0x194ad1 has 4 identical copies, taken in order",
+  "SkyLight: function 0xaa124 has 2 identical copies, taken in order",
+  "SkyLight: function 0xaa0b1 has 2 identical copies, taken in order",
+  "SkyLight: function 0x61c8b has 23 identical copies, taken in order",
+  "SkyLight: function 0x6028c has 23 identical copies, taken in order",
+  "SkyLight: function 0x16ec5c has 23 identical copies, taken in order",
+  "SkyLight: function 0x16fbfc has 23 identical copies, taken in order",
+  "SkyLight: function 0x17078c has 23 identical copies, taken in order",
+  "SkyLight: function 0x61b1b has 23 identical copies, taken in order",
+  "SwiftUI: function 0x42c80 has 13 identical copies, taken in order",
+  "SwiftUI: function 0xd3870 has 13 identical copies, taken in order",
+  "SwiftUI: function 0x22a3f0 has 13 identical copies, taken in order",
+  "SwiftUI: function 0x22b630 has 13 identical copies, taken in order",
+  "SwiftUI: function 0x2e37e0 has 13 identical copies, taken in order",
+  "SwiftUI: function 0x300100 has 13 identical copies, taken in order",
+  "SwiftUI: function 0x9ef910 has 2 identical copies, taken in order",
+  "SwiftUI: function 0x9efa20 has 2 identical copies, taken in order",
+  "SwiftUICore: function 0x1dcee0 has 7 identical copies, taken in order",
+  "SwiftUICore: function 0x232690 has 7 identical copies, taken in order",
+  "AppleVNCServer: 0x1f422: function 0x1f1b6 differs; placed by 12+12 instructions around it -> 0x1f422",
+  "AppleVNCServer: 0x4fee8: function 0x4fdf9 differs; placed by 12+12 instructions around it -> 0x4fee8",
+  "AppleVNCServer: 0x1f438: function 0x1f1b6 differs; placed by 12+12 instructions around it -> 0x1f438",
+  "AppleVNCServer: 0x206f5: function 0x1f1b6 differs; placed by 12+12 instructions around it -> 0x206f5",
+  "AppleVNCServer: 0x206da: function 0x1f1b6 differs; placed by 12+12 instructions around it -> 0x206da",
+  "AppleVNCServer: 0x4fee8: function 0x4fdf9 differs; placed by 12+12 instructions around it -> 0x4fee8",
+  "AppleVNCServer: 0x1f438: function 0x1f1b6 differs; placed by 12+12 instructions around it -> 0x1f438",
+  "AppleVNCServer: 0x206f5: function 0x1f1b6 differs; placed by 12+12 instructions around it -> 0x206f5",
+  "AppleVNCServer: 0x4ff98: function 0x4fdf9 differs; placed by 8+24 instructions around it -> 0x4ff98",
+  "AppleVNCServer: 0x75b8c: function 0x75b8c differs; placed by 12+12 instructions around it -> 0x75b8c",
+  "ScreensharingAgent: 0x24e11: function 0x24a74 differs; placed by 8+24 instructions around it -> 0x24e11",
+  "ScreensharingAgent: 0x2610f: function 0x25fa9 differs; placed by 12+12 instructions around it -> 0x2610f",
+  "ScreensharingAgent: 0x24e32: function 0x24a74 differs; placed by 12+12 instructions around it -> 0x24e32",
+  "ScreensharingAgent: 0x250e0: function 0x24a74 differs; placed by 12+12 instructions around it -> 0x250e0",
+  "ScreensharingAgent: 0x250c5: function 0x24a74 differs; placed by 12+12 instructions around it -> 0x250c5",
+  "ScreensharingAgent: 0x2610f: function 0x25fa9 differs; placed by 12+12 instructions around it -> 0x2610f",
+  "ScreensharingAgent: 0x24e32: function 0x24a74 differs; placed by 12+12 instructions around it -> 0x24e32",
+  "ScreensharingAgent: 0x250e0: function 0x24a74 differs; placed by 12+12 instructions around it -> 0x250e0",
+  "ScreensharingAgent: 0x261ce: function 0x25fa9 differs; placed by 8+24 instructions around it -> 0x261ce",
+  "ScreensharingAgent: 0x4317f: function 0x4317f differs; placed by 12+12 instructions around it -> 0x4317f"
+ ]
+}

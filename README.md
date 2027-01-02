@@ -37,7 +37,58 @@
 </p>
 
 > [!IMPORTANT]
-> **Supported macOS versions:** `Skalea.kext` currently supports **only the latest 2 macOS 26 Tahoe releases** — **macOS 26.7.4 (`25G429`)** and **macOS 26.7.5 (`25G450`)** (`x86_64`). Older Tahoe builds and earlier macOS versions (Sequoia, Sonoma, etc.) are not supported yet.
+> **Supported macOS versions:** `Skalea.kext` currently supports **only the latest 2 macOS 26 Tahoe releases** — **macOS 26.7.4 (`25G429`)** and **macOS 26.7.5 (`25G450`)** (`x86_64`). macOS Sequoia **15.8.2 (`24H232`)** and **15.8.5 (`24H350`)** have [experimental support](#macos-sequoia-experimental). Older Tahoe builds, other Sequoia builds and earlier macOS versions (Sonoma, etc.) are not supported yet.
+
+---
+
+## macOS Sequoia (experimental)
+
+Experimental support covers **macOS 15.8.2 (24H232) and 15.8.5 (24H350), x86_64h** only. It was developed on 15.8.2 on Intel UHD 630 with a 1920×1080 panel, where it boots with every patch applied and drives the 1.5× mode. One short sleep and wake went through; hibernation, the other scales and longer use have not been checked. Every other Sequoia build is left unpatched and reports `unsupported-build`; `-skaleabeta` does not override this.
+
+The 15.8.5 patches were carried over from 15.8.2 by `scripts/port_sequoia.py`. The same machine has since been updated to 15.8.5: it boots with them and works at 1.5×. Sleep and wake have not been checked there. Before you update macOS, have a way to edit `config.plist`, and add `-skaleaoff` for the update itself.
+
+Included: the fractional modes, the WindowServer compositing fixes, the AppKit 1 pt layout grid, the QuickLook thumbnail fix and a Sequoia-only fix for a WindowServer crash (window shadow blur radii that only fractional scales produce). Also Chromium window size snapping (nothing to do at 1.5×; not yet tried in a real Chromium app), Firefox/Zen window buttons, the System Settings resolution tiles, images in AppKit buttons, sharper SwiftUI text, clipped legacy checkboxes, Safari tile seams and, Sequoia only, the window buttons, help buttons, slider thumbs and stepper arrows that CoreUI draws with their sides cut off, as well as push, pop-up, combo, segmented and toolbar buttons, rounded text and search fields, scrollers and circular sliders, which it draws too large (the focus ring of a search field lost its top and bottom). Table alignment and SwiftUI coordinate rounding are left out: on Sequoia they were not needed or did harm in testing. Of the performance patches only the first one below is included.
+
+Performance patches, checked by rendering with Core Animation off screen (`tests/test_quartzcore_perf.m`), without a measurement on the running desktop:
+
+- **Z12, ported** (`Skalea_qc_bg_cull`): at fractional scales a layer's background was drawn in full behind its opaque sublayers. Now that part is skipped as at 1× and 2×, including an Apple defect of those scales: a corner radius larger than half the layer's short side, with only some corners masked, can leave a hole at a corner. 30 overlapping full-size layers at 1.5×: about 3.3 → 2.8 ms per frame; pixels stay within ±1 of 255.
+- **Z13, left out**: the wait for the GPU every 128 render passes exists on Intel (about 3 ms of CPU time in a frame with 151 passes), but equally at 1× and 2×, and why Apple waits there is unknown.
+- **Z15, left out**: AppKit layers on Sequoia have no edge antialiasing mask, so they never take the slow path. For other layers the patch would change the edge pixels.
+- **Z18, left out**: the thresholds apply only to blurs of `high` quality. They change pixels at every scale, without a clear gain.
+
+Also ported: the Finder and Screen Sharing patches. The Finder ones are applied on the development machine; Screen Sharing has not been tried, as it is turned off there. Finder requests finished thumbnails again and again at fractional scales (seen at 1.5× as constant CPU load), and posts a wrong drag position while it updates a drag preview (seen in the code, not on screen). The drag bug does not depend on the scale, so that patch applies at every scale, including 1× and 2×. Screen Sharing tells the viewer a scale that it does not know; the fix matters only on a Mac that shares its screen. These files are compressed on the sealed system volume, so the kext also hooks APFS verification (`_apfs_vnop_verify`) to hash the original bytes of the patched pages. If that hook cannot be installed, `Skalea_ApfsVerify` stays `inactive` and these files are not patched. `Skalea_FinderThumb`, `Skalea_FinderDrag` and `Skalea_ScreenShare` turn to `patched` only once the code is first used.
+
+Things to know:
+
+- An app that assumes a whole-number screen scale draws wrongly. LibreOffice fills only 2/3 of its window at 1.5×; `launchctl setenv SAL_FORCE_HIDPI_SCALING 2` before it starts fixes that (put it in a LaunchAgent to keep it after logout).
+- CoreUI still draws the artwork of progress bars, level indicators, color wells, switches, disclosure triangles, separators and a few other parts too large at fractional scales: the fix for buttons shows lines on them or comes out worse.
+- Where two pieces of a button meet, there can be a faint 1 px line, most visible on filled segmented buttons.
+- The tiles work by marking the panel as Retina, so it is named **Built-in Retina Display**.
+- Window size snapping does not apply to a frame that arrives from the window server, and at 1.125× a full-width Chromium window ends 3 pt short.
+- While Firefox's `XUL` is patched in memory, reading the file returns the patched bytes, so `codesign --verify` of Firefox fails and a byte copy carries the patch. The patched 4 KB page is accepted on the patched bytes alone, as on Tahoe.
+
+Install like below, with `MinKernel` `24.0.0`. Try it on a USB EFI first, and keep `-skaleaoff` at hand: a bad patch can stop WindowServer before the login screen.
+
+The patches are fixed bytes generated from `sequoia/*.py`, which are written against 15.8.2. Another build has its places in `sequoia/<build>.json`. The generator reads the shared cache of the running system, and for each other build the copy in `build/<build>/cache`:
+
+```bash
+python3 -I scripts/gen_sequoia.py          # writes src/sequoia_<build>.inc for every build
+clang++ -std=c++14 -O2 -Isrc tests/test_sequoia_table.cpp -o build/test_sequoia_table && build/test_sequoia_table
+clang++ -std=c++14 -O1 -Isrc tests/test_standalone.cpp -framework CoreGraphics -o build/test_standalone && build/test_standalone
+./scripts/build.sh Release
+ioreg -rn Skalea | grep Skalea_            # after booting: each fix reports patched/partial/inactive
+```
+
+To port to one more build, take the x86_64h shared cache, `Finder`, `AppleVNCServer` and `ScreensharingAgent` from it, then:
+
+```bash
+python3 -I scripts/port_sequoia.py <build> <its dyld_shared_cache_x86_64h> <root of its system files>
+python3 -I scripts/gen_sequoia.py
+build/test_sequoia_table <build> <its dyld_shared_cache_x86_64h>
+build/test_standalone <build> <root of its system files>
+```
+
+The porting tool prints what it had to guess (functions that changed, or that exist more than once). Read those before using the result, and add the new table to `src/sequoia_patch.hpp`.
 
 ---
 

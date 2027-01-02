@@ -28,6 +28,19 @@ SkaleaPlugin skaleaPlugin;
 
 namespace {
 
+#include "sequoia_patch.hpp"
+#include "sequoia_gecko.hpp"
+// The table of the running Sequoia build; nullptr until checkOsBuild() has found it.
+static const SequoiaTable *sequoiaBuildTable = nullptr;
+static constexpr size_t kSequoiaMaxGroups = 64;
+static constexpr bool sequoiaTablesFit(size_t i) {
+	return i == sizeof(kSequoiaTables) / sizeof(kSequoiaTables[0]) ||
+	       (kSequoiaTables[i].entryCount <= SkaleaPlugin::MaxSequoiaPatches &&
+	        kSequoiaTables[i].groupCount <= kSequoiaMaxGroups &&
+	        kSequoiaTables[i].chunkCount <= SkaleaPlugin::MaxWiredChunks && sequoiaTablesFit(i + 1));
+}
+static_assert(sequoiaTablesFit(0), "enlarge MaxSequoiaPatches, MaxWiredChunks or kSequoiaMaxGroups");
+
 // Verified on macOS 26.7.4 (Build 25G429) CoreDisplay.framework
 static constexpr const char *kVerifiedBuild = "25G429";
 
@@ -681,6 +694,15 @@ static bool isGeckoXulPath(vnode_t vp) {
 	return slen >= kSuffixLen && memcmp(path + slen - kSuffixLen, kSuffix, kSuffixLen) == 0;
 }
 
+// Browsers ship the same binary for both systems, so Sequoia shares the Zen patch.
+static bool hasGeckoPatch(const char *build) {
+	return hasKnownLayout(build) || sequoiaTable(build);
+}
+
+static bool isSequoiaGecko(const uint8_t *page, uint64_t offset, const char *build, bool patched) {
+	return geckoMatches(page, offset, patched) && sequoiaTable(build);
+}
+
 static bool pageHasZenSite(const uint8_t *page, bool lookForPatched) {
 	for (size_t s = 26; s + 342 <= 0x1000; ++s) {
 		if (lookForPatched) {
@@ -708,9 +730,9 @@ static bool pageHasZenSite(const uint8_t *page, bool lookForPatched) {
 }
 
 static bool isPatchedZenButtons(const uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
-	if (!isGeckoXulWindow(offset) || !hasKnownLayout(build))
+	if (!isGeckoXulWindow(offset) || !hasGeckoPatch(build))
 		return false;
-	if (!pageHasZenSite(page, true))
+	if (!isSequoiaGecko(page, offset, build, true) && !pageHasZenSite(page, true))
 		return false;
 	return isGeckoXulPath(vp);
 }
@@ -762,12 +784,17 @@ static bool isPatchedFinderThumb(const uint8_t *page, uint64_t offset, const cha
 }
 
 static bool fixZenButtons(uint8_t *page, uint64_t offset, const char *build, vnode_t vp) {
-	if (!isGeckoXulWindow(offset) || !hasKnownLayout(build))
+	if (!isGeckoXulWindow(offset) || !hasGeckoPatch(build))
 		return false;
-	if (!pageHasZenSite(page, false))
+	const bool sequoia = isSequoiaGecko(page, offset, build, false);
+	if (!sequoia && !pageHasZenSite(page, false))
 		return false;
 	if (!isGeckoXulPath(vp))
 		return false;
+	if (sequoia) {
+		geckoApply(page);
+		return true;
+	}
 
 	bool patchedAny = false;
 	for (size_t s = 26; s + 342 <= 0x1000; ++s) {
@@ -2939,10 +2966,13 @@ void SkaleaPlugin::init() {
 		static_cast<SkaleaPlugin *>(user)->onPatcherLoad(patcher);
 	}, this);
 
-	lilu.onKextLoad(&kKextApfs, 1, [](void *user, KernelPatcher &patcher, size_t index,
-	                                  mach_vm_address_t address, size_t size) {
-		static_cast<SkaleaPlugin *>(user)->onApfsLoad(patcher, index, address, size);
-	}, this);
+	// The APFS hook only serves the Finder and Screen Sharing patches.
+	if (getKernelVersion() == KernelVersion::Tahoe || getKernelVersion() == KernelVersion::Sequoia) {
+		lilu.onKextLoad(&kKextApfs, 1, [](void *user, KernelPatcher &patcher, size_t index,
+		                                  mach_vm_address_t address, size_t size) {
+			static_cast<SkaleaPlugin *>(user)->onApfsLoad(patcher, index, address, size);
+		}, this);
+	}
 }
 
 void SkaleaPlugin::setServiceInstance(IOService *service) {
@@ -2953,6 +2983,11 @@ void SkaleaPlugin::publishTelemetry() {
 	auto *svc = serviceInstance;
 	if (!svc)
 		return;
+
+	if (getKernelVersion() == KernelVersion::Sequoia) {
+		publishSequoiaTelemetry();
+		return;
+	}
 
 	uint32_t patchedMask = (patchedAlloc ? 1u : 0u)
 	                     | (patchedCall ? 2u : 0u)
@@ -3089,6 +3124,53 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_Scales", "1.125,1.20,1.25,1.333,1.429,1.50,1.60,1.75,1.875");
 }
 
+void SkaleaPlugin::publishSequoiaTelemetry() {
+	auto *svc = serviceInstance;
+	// Before the build is known, or on an unsupported one, every patch shows as inactive.
+	const SequoiaTable &table = sequoiaBuildTable ? *sequoiaBuildTable : kSequoiaTables[0];
+	uint32_t applied = 0;
+	uint32_t total[kSequoiaMaxGroups] {};
+	uint32_t done[kSequoiaMaxGroups] {};
+	for (size_t i = 0; i < table.entryCount; ++i) {
+		total[table.patches[i].group]++;
+		if (sequoiaApplied[i]) {
+			done[table.patches[i].group]++;
+			applied++;
+		}
+	}
+
+	const char *status = "waiting";
+	if (buildMatchState == 2)
+		status = "unsupported-build";
+	else if (applied == table.entryCount)
+		status = "active";
+	else if (applied > 0)
+		status = "partial";
+
+	svc->setProperty("Skalea_Version", xStringify(MODULE_VERSION));
+	svc->setProperty("Skalea_Status", status);
+	svc->setProperty("Skalea_Build", matchedBuild[0] ? matchedBuild : "pending");
+	for (size_t g = 0; g < table.groupCount; ++g) {
+		char key[48];
+		snprintf(key, sizeof(key), "Skalea_%s", table.groups[g]);
+		svc->setProperty(key, done[g] == total[g] ? "patched" : done[g] ? "partial" : "inactive");
+	}
+	svc->setProperty("Skalea_ZenButtons", patchedZenButtons ? "patched" : "inactive");
+	// Finder and Screen Sharing pages are patched when they are first used.
+	static_assert(kStandaloneSiteCount == sizeof(sequoiaStandalone), "one flag per site");
+	bool screenShare = false;
+	for (size_t i = 0; i < kStandaloneSiteCount; ++i)
+		screenShare |= table.sites[i].file != kStandaloneFinder && sequoiaStandalone[i];
+	svc->setProperty("Skalea_FinderThumb", sequoiaStandalone[0] ? "patched" : "inactive");
+	svc->setProperty("Skalea_FinderDrag", sequoiaStandalone[1] ? "patched" : "inactive");
+	svc->setProperty("Skalea_ScreenShare", screenShare ? "patched" : "inactive");
+	svc->setProperty("Skalea_ApfsVerify", hookedApfsVerify ? "hooked" : "inactive");
+	svc->setProperty("Skalea_AppliedPatches", applied, 32);
+	svc->setProperty("Skalea_TotalPatches", table.entryCount, 32);
+	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
+	svc->setProperty("Skalea_Scales", "1.125,1.20,1.25,1.333,1.429,1.50,1.60,1.75,1.875");
+}
+
 void SkaleaPlugin::onPatcherLoad(KernelPatcher &patcher) {
 	auto osVer = patcher.solveSymbol(KernelPatcher::KernelID, "_osversion");
 	if (osVer) {
@@ -3146,7 +3228,11 @@ void SkaleaPlugin::onPatcherLoad(KernelPatcher &patcher) {
 		onCsValidateRange,
 		orgCsValidateRange
 	};
-	if (!patcher.routeMultipleLong(KernelPatcher::KernelID, &csRangeReq, 1, 0, 0, true, false)) {
+	// The Finder and Screen Sharing patches need this on Tahoe. On Sequoia file pages
+	// arrive one at a time through _cs_validate_page: in the 24H232 kernel only
+	// _load_machfile and a function without callers use _cs_validate_range.
+	if (getKernelVersion() == KernelVersion::Tahoe &&
+	    !patcher.routeMultipleLong(KernelPatcher::KernelID, &csRangeReq, 1, 0, 0, true, false)) {
 		patcher.clearError();
 		SYSLOG("skalea", "failed to route _cs_validate_range (non-fatal)");
 	}
@@ -3190,6 +3276,15 @@ bool SkaleaPlugin::checkOsBuild() {
 
 	if (i < 5)
 		return false;
+
+	// Sequoia patches are fixed offsets, so -skaleabeta cannot widen this.
+	if (getKernelVersion() == KernelVersion::Sequoia) {
+		sequoiaBuildTable = sequoiaTable(matchedBuild);
+		buildMatchState = sequoiaBuildTable ? 1 : 2;
+		if (buildMatchState == 2)
+			SYSLOG("skalea", "unsupported build %s (no Sequoia patches for it)", matchedBuild);
+		return buildMatchState == 1;
+	}
 
 	// Tahoe uses Darwin 25 across all 26.x releases. The individual page
 	// signatures below still determine which patches can be applied.
@@ -3606,6 +3701,9 @@ bool SkaleaPlugin::fixSafariWebCoreBorders(uint8_t *page, uint64_t offset, vnode
 // ONLY our exact verified patch bytes in that private copy (never touching live UBC RAM), and
 // let Apple's full cryptographic SSV verification run on the restored block.
 int SkaleaPlugin::onApfsVnopVerify(SkaleaVnopVerifyArgs *ap) {
+	if (getKernelVersion() == KernelVersion::Sequoia)
+		return onSequoiaVnopVerify(ap);
+
 	if (ap && ap->a_vp && ap->a_buf && skaleaPlugin.verifyLock && skaleaPlugin.checkOsBuild()) {
 		const bool isFinder = (skaleaPlugin.patchedFinderDrag || skaleaPlugin.patchedFinderThumb) &&
 		                      ap->a_vp == skaleaPlugin.finderVp &&
@@ -3719,6 +3817,58 @@ int SkaleaPlugin::onApfsVnopVerify(SkaleaVnopVerifyArgs *ap) {
 	}
 
 	return FunctionCast(onApfsVnopVerify, skaleaPlugin.orgApfsVnopVerify)(ap);
+}
+
+// Sequoia recognizes the patched pages by their exact bytes and offset alone, so no
+// vnode has to be tracked. APFS still hashes everything else as it is on disk.
+int SkaleaPlugin::onSequoiaVnopVerify(SkaleaVnopVerifyArgs *ap) {
+	// vnop_verify_args ends before a_verifykind here (72 bytes, 24H232 KDK).
+	constexpr size_t argsSize = offsetof(SkaleaVnopVerifyArgs, a_verifykind);
+	static_assert(argsSize == 72, "Sequoia vnop_verify_args size");
+
+	// A verification context covers one exact range, so such a call must not be split.
+	if (ap && ap->a_vp && ap->a_buf && ap->a_foffset >= 0 && skaleaPlugin.verifyLock &&
+	    (ap->a_bufsize <= VerifyScratchSize || !ap->a_verify_ctxp) &&
+	    skaleaPlugin.checkOsBuild() &&
+	    standaloneHasPatch(sequoiaBuildTable->sites, ap->a_buf, static_cast<uint64_t>(ap->a_foffset), ap->a_bufsize)) {
+		SkaleaVnopVerifyArgs part {};
+		memcpy(&part, ap, argsSize);
+		IOLockLock(skaleaPlugin.verifyLock);
+		const int err = standaloneVerify(sequoiaBuildTable->sites, ap->a_buf, static_cast<uint64_t>(ap->a_foffset), ap->a_bufsize,
+			skaleaPlugin.verifyScratch, VerifyScratchSize,
+			[&part](uint64_t offset, const uint8_t *data, size_t size) {
+				part.a_foffset = static_cast<int64_t>(offset);
+				part.a_buf = const_cast<uint8_t *>(data);
+				part.a_bufsize = size;
+				return FunctionCast(onApfsVnopVerify, skaleaPlugin.orgApfsVnopVerify)(&part);
+			});
+		IOLockUnlock(skaleaPlugin.verifyLock);
+		return err;
+	}
+
+	return FunctionCast(onApfsVnopVerify, skaleaPlugin.orgApfsVnopVerify)(ap);
+}
+
+// A patched page is validated again while it stays resident. vn_getpath can fail then, and
+// hashing our bytes would get the process killed, so a vnode is looked up by path only once.
+// Callers patch a page only after this returned true, so a patched vnode is remembered.
+bool SkaleaPlugin::isStandaloneVnode(unsigned file, vnode_t vp) {
+	static_assert(sizeof(standaloneVnodes) / sizeof(VnodeCacheEntry) == kStandaloneFileCount, "one vnode per file");
+	const uint32_t vid = vnode_vid(vp);
+	IOSimpleLockLock(vnodeCacheLock);
+	const bool known = standaloneVnodes[file].vp == vp && standaloneVnodes[file].vid == vid;
+	IOSimpleLockUnlock(vnodeCacheLock);
+	if (known)
+		return true;
+
+	char path[256];
+	int len = sizeof(path);
+	if (vn_getpath(vp, path, &len) != 0 || strcmp(path, kStandalonePaths[file]) != 0)
+		return false;
+	IOSimpleLockLock(vnodeCacheLock);
+	standaloneVnodes[file] = {vp, vid};
+	IOSimpleLockUnlock(vnodeCacheLock);
+	return true;
 }
 
 static inline bool isStandalonePatchRange(uint64_t start, const void *data, size_t size) {
@@ -3862,6 +4012,15 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 	// Return 0xf (VMP_CS_ALL_TRUE) for *validated to match _cs_validate_page on Tahoe x86_64.
 	if (vp && data && skaleaPlugin.checkOsBuild() && !skaleaPlugin.isSharedCacheVnode(vp)) {
 		const auto *roPage = static_cast<const uint8_t *>(data);
+		if (getKernelVersion() == KernelVersion::Sequoia && skaleaPlugin.hookedApfsVerify && sequoiaBuildTable) {
+			auto *site = standaloneFind(sequoiaBuildTable->sites, roPage, pageOffset, true);
+			if (site && skaleaPlugin.isStandaloneVnode(site->file, vp)) {
+				if (validated) *validated = 0xf;
+				if (tainted) *tainted = 0;
+				if (nx) *nx = 0;
+				return;
+			}
+		}
 		if ((skaleaPlugin.patchedFinderDrag &&
 		     isPatchedFinderDrag(roPage, pageOffset, skaleaPlugin.matchedBuild, vp)) ||
 		    (skaleaPlugin.patchedFinderThumb &&
@@ -3898,6 +4057,20 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		// If a clean page is ever evicted, macOS re-reads it from disk and
 		// onCsValidatePage / onCsValidateRange re-applies the self-contained patch cleanly.
 		if (validated && *validated && tainted && !*tainted && nx && !*nx) {
+			// Without the APFS hook a patched page would later fail verification (SIGBUS).
+			if (getKernelVersion() == KernelVersion::Sequoia && skaleaPlugin.hookedApfsVerify) {
+				auto *site = standaloneFind(sequoiaBuildTable->sites, page, pageOffset, false);
+				if (site && skaleaPlugin.isStandaloneVnode(site->file, vp)) {
+					standaloneApply(*site, page);
+					bool &done = skaleaPlugin.sequoiaStandalone[site - sequoiaBuildTable->sites];
+					if (!done) {
+						done = true;
+						if (skaleaPlugin.wireCall)
+							thread_call_enter(skaleaPlugin.wireCall);
+					}
+					return;
+				}
+			}
 			if (fixAppleVnc(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
 				skaleaPlugin.vncVp = vp;
 				skaleaPlugin.vncVid = vnode_vid(vp);
@@ -3919,7 +4092,11 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 				return;
 			}
 			if (fixZenButtons(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
+				// Sequoia has no later event that would publish this.
+				const bool first = !skaleaPlugin.patchedZenButtons;
 				skaleaPlugin.patchedZenButtons = true;
+				if (first && getKernelVersion() == KernelVersion::Sequoia && skaleaPlugin.wireCall)
+					thread_call_enter(skaleaPlugin.wireCall);
 				return;
 			}
 			if (fixSafariWebCore(page, pageOffset, vp) ||
@@ -3939,6 +4116,12 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 				skaleaPlugin.patchedFinderDrag = true;
 			}
 		}
+		return;
+	}
+
+	if (getKernelVersion() == KernelVersion::Sequoia) {
+		if (sequoiaApply(*sequoiaBuildTable, page, pageOffset >> 12, skaleaPlugin.sequoiaApplied))
+			skaleaPlugin.enqueueWireChunk(vp, pageOffset);
 		return;
 	}
 
