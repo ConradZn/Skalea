@@ -1,6 +1,6 @@
 # CoreUI: artwork drawn unscaled at a fractional scale: window buttons, slider
 # thumbs and ticks, stepper arrows, legacy checkboxes and radio buttons, and, with
-# patches of their own at the end, combo boxes and circular sliders.
+# patches of their own at the end, buttons of three parts and circular sliders.
 # Tahoe: the "checkbox" patch (kCheckSetup, kCheckGeometry, tests/checkbox30.s).
 lib("CoreUI")
 
@@ -79,76 +79,127 @@ Lcui_half:
     .double 0.5, 0.5
 """)
 
-# The combo box (three-part art) and the circular slider (DrawDialCore) take the 2x
-# artwork too and draw it at its own pixel size, without any rectangle of the right
-# size to borrow. Both are drawn here the way they are at 2x, into a rectangle that
-# is 2/scale times as large, with the context scaled down by scale/2. Only for
-# scales between 1 and 2; every other scale takes Apple's instructions.
-
-# CUICoreThemeRenderer::DrawSimple(), the call of -[CUIThemeFacet drawInFrame:isFocused:
-# focusRingColor:context:effects:]. %r14 = descriptor (widget id at 0x0, 0x189 to 0x18d =
-# the combo boxes, scale at 0xe0; 0xc0 is the layout direction), %r8 = context, the frame
-# is on the stack, %rax is free. The nop keeps the return address, 0x3739d, which
-# cui_one_part_fit looks for.
-patch("cui_combo", at=0x37397, orig="ff 15 9b a8 a4 34", group="cui_combo", asm="""
+# Push, pop-up, combo, segmented and toolbar buttons, the rounded text field and
+# search field (with the mask AppKit draws the focus ring around, which grows so
+# far that the ring is cut off) and the scroller take the 2x artwork too and draw
+# it at its own pixel size, without any rectangle of the right size to borrow.
+# They are drawn here the way they are at 2x, into a rectangle that is 2/scale
+# times as large, with the context scaled down by scale/2. Only for scales between
+# 1 and 2; every other scale and widget takes Apple's instructions.
+#
+# The piece boundaries then fall between pixels. In a mask, drawn over itself, that
+# would leave lines that AppKit outlines with the focus ring, so the pieces of a
+# mask are added (kCGBlendModePlusLighter) instead. Opaque art can show a faint
+# line where two pieces meet; only artwork drawn through a buffer could avoid it.
+#
+# CUIRenderer::Draw(), the dispatch to the function of the widget. %rdi = renderer,
+# %rsi = descriptor (widget id at 0x0, rectangle at 0x8, context at 0x48, flags at
+# 0x71 with 0x40 = mask only, scale at 0xe0), %rdx = return information, with the
+# drawn rectangle at 0x0, and a CGAffineTransform on the stack. The result goes to
+# %r15d. %r15 is the renderer until then, so it can hold the return address.
+#
+# The list has the widgets that a comparison with 2x showed to be wrong without
+# this and better with it, in no size worse. Left out among others: the widgets
+# cui_one_part_fit and cui_dial_fit handle, progress and level indicators, color
+# well, switch and disclosure triangle, which show lines or come out worse.
+patch("cui_scale", at=0x14caa, orig="ff 50 70 41 89 c7", group="cui_scale", asm="""
+    call CAVE(cui_scale_fit)
     nop
-    call CAVE(cui_combo_fit)
 """)
 
-cave("cui_combo_fit", group="cui_combo", asm="""
-    movq (%r14), %rax
-    subq $0x189, %rax
-    cmpq $4, %rax
+cave("cui_scale_fit", group="cui_scale", asm="""
+    movq (%rsi), %rcx
+    subq $0x184, %rcx                   # the first widget of the list
+    cmpq $127, %rcx
     ja 9f
-    movsd 0xe0(%r14), %xmm0
-    ucomisd Lcombo_one(%rip), %xmm0
+    btq %rcx, Lscale_ids(%rip)
+    jnc 9f
+    cmpq $0, 0x48(%rsi)
+    je 9f
+    movsd 0xe0(%rsi), %xmm0
+    ucomisd Lscale_one(%rip), %xmm0
     jbe 9f                              # 1x or less
-    ucomisd Lcombo_two(%rip), %xmm0
+    ucomisd Lscale_two(%rip), %xmm0
     jae 9f                              # 2x or more
     pushq %rbp
     movq %rsp, %rbp
     pushq %rdi                          # -0x8
     pushq %rsi                          # -0x10
     pushq %rdx                          # -0x18
-    pushq %rcx                          # -0x20
-    pushq %r8                           # -0x28
-    pushq %r9                           # -0x30
-    subq $0x30, %rsp                    # frame at 0, factor at 0x20
-    mulsd Lcombo_half(%rip), %xmm0
-    movsd %xmm0, 0x20(%rsp)
-    movq %r8, %rdi
+    pushq %rax                          # -0x20
+    subq $0x60, %rsp                    # transform at 0, factor at 0x30, rectangle at 0x38
+    mulsd Lscale_half(%rip), %xmm0
+    movsd %xmm0, 0x30(%rsp)
+    movupd 0x8(%rsi), %xmm0
+    movupd %xmm0, 0x38(%rsp)
+    movupd 0x18(%rsi), %xmm0
+    movupd %xmm0, 0x48(%rsp)
+    movq 0x48(%rsi), %rdi
     call IMG(0x10dcde)                  # CGContextSaveGState
-    movq -0x28(%rbp), %rdi
-    movsd 0x20(%rsp), %xmm0
+    movq -0x10(%rbp), %rax
+    testb $0x40, 0x71(%rax)
+    jz 1f
+    movq 0x48(%rax), %rdi
+    movl $27, %esi                      # kCGBlendModePlusLighter
+    call IMG(0x10dcf6)                  # CGContextSetBlendMode
+1:
+    movq -0x10(%rbp), %rax
+    movq 0x48(%rax), %rdi
+    movsd 0x30(%rsp), %xmm0
     movapd %xmm0, %xmm1
     call IMG(0x10dce4)                  # CGContextScaleCTM
-    movsd 0x20(%rsp), %xmm1
-    unpcklpd %xmm1, %xmm1
-    movupd 0x10(%rbp), %xmm0
-    divpd %xmm1, %xmm0
-    movupd %xmm0, (%rsp)
-    movupd 0x20(%rbp), %xmm0
-    divpd %xmm1, %xmm0
-    movupd %xmm0, 0x10(%rsp)
-    movq -0x8(%rbp), %rdi
     movq -0x10(%rbp), %rsi
+    movsd 0x30(%rsp), %xmm1
+    unpcklpd %xmm1, %xmm1
+    movupd 0x38(%rsp), %xmm0
+    divpd %xmm1, %xmm0
+    movupd %xmm0, 0x8(%rsi)
+    movupd 0x48(%rsp), %xmm0
+    divpd %xmm1, %xmm0
+    movupd %xmm0, 0x18(%rsi)
+    movups 0x10(%rbp), %xmm0            # the transform
+    movups %xmm0, (%rsp)
+    movups 0x20(%rbp), %xmm0
+    movups %xmm0, 0x10(%rsp)
+    movups 0x30(%rbp), %xmm0
+    movups %xmm0, 0x20(%rsp)
+    movq -0x8(%rbp), %rdi
     movq -0x18(%rbp), %rdx
-    movq -0x20(%rbp), %rcx
-    movq -0x28(%rbp), %r8
-    movq -0x30(%rbp), %r9
-    call *IMG(0x34a81c38)(%rip)         # objc_msgSend
-    movq -0x28(%rbp), %rdi
+    movq -0x20(%rbp), %rax
+    call *0x70(%rax)
+    movl %eax, %r15d
+    movq -0x10(%rbp), %rsi
+    movupd 0x38(%rsp), %xmm0
+    movupd %xmm0, 0x8(%rsi)
+    movupd 0x48(%rsp), %xmm0
+    movupd %xmm0, 0x18(%rsi)
+    movq -0x18(%rbp), %rdx
+    movsd 0x30(%rsp), %xmm1
+    unpcklpd %xmm1, %xmm1
+    movupd (%rdx), %xmm0                # the drawn rectangle, back to the caller's units
+    mulpd %xmm1, %xmm0
+    movupd %xmm0, (%rdx)
+    movupd 0x10(%rdx), %xmm0
+    mulpd %xmm1, %xmm0
+    movupd %xmm0, 0x10(%rdx)
+    movq 0x48(%rsi), %rdi
     call IMG(0x10dcd2)                  # CGContextRestoreGState
     leave
     ret
 9:
-    jmp *IMG(0x34a81c38)(%rip)          # objc_msgSend, the frame is where it expects it
+    popq %r15                           # the return address
+    call *0x70(%rax)                    # the stack arguments are where it expects them
+    pushq %r15
+    movl %eax, %r15d
+    ret
     .p2align 3, 0xcc
-Lcombo_one:
+Lscale_ids:                             # bit n: widget 0x184 + n
+    .quad 0xfffc662cf6738feb, 0x2000000005000003
+Lscale_one:
     .double 1.0
-Lcombo_two:
+Lscale_two:
     .double 2.0
-Lcombo_half:
+Lscale_half:
     .double 0.5
 """)
 

@@ -100,12 +100,12 @@
   "CoreUI": {
    "at": {
     "0x2c714": "0x2c714",
-    "0x37397": "0x37397",
+    "0x14caa": "0x14caa",
     "0x52e80": "0x52e80"
    },
    "orig": {
     "cui_one_part": "660f288550ffffff",
-    "cui_combo": "ff1553a8a434",
+    "cui_scale": "ff50704189c7",
     "cui_dial": "e81b000000"
    },
    "img": {
@@ -122,7 +122,7 @@
     "0x10dcd2": "0x10e042",
     "0x10dcde": "0x10e04e",
     "0x10dce4": "0x10e054",
-    "0x34a81c38": "0x34a81bf0"
+    "0x10dcf6": "0x10e066"
    }
   },
   "MonitorPanel": {
@@ -399,12 +399,6 @@
   "AppKit: 0x3aec6e28 -> 0x3aec24f8 rests on one reference",
   "CoreUI: function 0x4f008 has 2 identical copies, taken in order",
   "CoreUI: function 0x4ff34 has 2 identical copies, taken in order",
-  "CoreUI: function 0x66b82 has 41 identical copies, taken in order",
-  "CoreUI: function 0x69ea2 has 41 identical copies, taken in order",
-  "CoreUI: function 0x86eea has 41 identical copies, taken in order",
-  "CoreUI: function 0x87bde has 41 identical copies, taken in order",
-  "CoreUI: function 0xbf0da has 41 identical copies, taken in order",
-  "CoreUI: function 0xbf912 has 41 identical copies, taken in order",
   "SkyLight: function 0x71448 has 23 identical copies, taken in order",
   "SkyLight: function 0x143251 has 6 identical copies, taken in order",
   "SkyLight: function 0x32c27b has 6 identical copies, taken in order",
