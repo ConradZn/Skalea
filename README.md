@@ -43,16 +43,18 @@
 
 ## macOS Sequoia (experimental)
 
-Experimental support covers **macOS 15.8.2 (24H232), x86_64h** only. It was developed on Intel UHD 630 with a 1920×1080 panel, where it boots with every patch applied and drives the 1.5× mode. Sleep/wake, the other scales and longer use have not been checked. Every other Sequoia build is left unpatched and reports `unsupported-build`; `-skaleabeta` does not override this.
+Experimental support covers **macOS 15.8.2 (24H232), x86_64h** only. It was developed on Intel UHD 630 with a 1920×1080 panel, where it boots with every patch applied and drives the 1.5× mode. One short sleep and wake went through; hibernation, the other scales and longer use have not been checked. Every other Sequoia build is left unpatched and reports `unsupported-build`; `-skaleabeta` does not override this.
 
-Included: the fractional modes, the WindowServer compositing fixes, the AppKit 1 pt layout grid, the QuickLook thumbnail fix and a Sequoia-only fix for a WindowServer crash (window shadow blur radii that only fractional scales produce). Also Chromium window size snapping (nothing to do at 1.5×; not yet tried in a real Chromium app), Firefox/Zen window buttons, the System Settings resolution tiles, images in AppKit buttons, sharper SwiftUI text, clipped legacy checkboxes, Safari tile seams and, Sequoia only, the window buttons, help buttons, slider thumbs and stepper arrows that CoreUI draws with their sides cut off. Table alignment and SwiftUI coordinate rounding are left out: on Sequoia they were not needed or did harm in testing. Of the performance patches only the first one below is included. The Finder and Screen Sharing patches remain Tahoe only.
+Included: the fractional modes, the WindowServer compositing fixes, the AppKit 1 pt layout grid, the QuickLook thumbnail fix and a Sequoia-only fix for a WindowServer crash (window shadow blur radii that only fractional scales produce). Also Chromium window size snapping (nothing to do at 1.5×; not yet tried in a real Chromium app), Firefox/Zen window buttons, the System Settings resolution tiles, images in AppKit buttons, sharper SwiftUI text, clipped legacy checkboxes, Safari tile seams and, Sequoia only, the window buttons, help buttons, slider thumbs and stepper arrows that CoreUI draws with their sides cut off. Table alignment and SwiftUI coordinate rounding are left out: on Sequoia they were not needed or did harm in testing. Of the performance patches only the first one below is included.
 
-Performance patches, checked by rendering with Core Animation off screen (`tests/test_quartzcore_perf.m`), not yet on the running desktop:
+Performance patches, checked by rendering with Core Animation off screen (`tests/test_quartzcore_perf.m`), without a measurement on the running desktop:
 
 - **Z12, ported** (`Skalea_qc_bg_cull`): at fractional scales a layer's background was drawn in full behind its opaque sublayers. Now that part is skipped as at 1× and 2×, including an Apple defect of those scales: a corner radius larger than half the layer's short side, with only some corners masked, can leave a hole at a corner. 30 overlapping full-size layers at 1.5×: about 3.3 → 2.8 ms per frame; pixels stay within ±1 of 255.
 - **Z13, left out**: the wait for the GPU every 128 render passes exists on Intel (about 3 ms of CPU time in a frame with 151 passes), but equally at 1× and 2×, and why Apple waits there is unknown.
 - **Z15, left out**: AppKit layers on Sequoia have no edge antialiasing mask, so they never take the slow path. For other layers the patch would change the edge pixels.
 - **Z18, left out**: the thresholds apply only to blurs of `high` quality. They change pixels at every scale, without a clear gain.
+
+Also ported: the Finder and Screen Sharing patches. The Finder ones are applied on the development machine; Screen Sharing has not been tried, as it is turned off there. Finder requests finished thumbnails again and again at fractional scales (seen at 1.5× as constant CPU load), and posts a wrong drag position while it updates a drag preview (seen in the code, not on screen). The drag bug does not depend on the scale, so that patch applies at every scale, including 1× and 2×. Screen Sharing tells the viewer a scale that it does not know; the fix matters only on a Mac that shares its screen. These files are compressed on the sealed system volume, so the kext also hooks APFS verification (`_apfs_vnop_verify`) to hash the original bytes of the patched pages. If that hook cannot be installed, `Skalea_ApfsVerify` stays `inactive` and these files are not patched. `Skalea_FinderThumb`, `Skalea_FinderDrag` and `Skalea_ScreenShare` turn to `patched` only once the code is first used.
 
 Things to know:
 
@@ -67,6 +69,7 @@ The patches are fixed bytes generated from `sequoia/*.py` against the shared cac
 ```bash
 python3 -I scripts/gen_sequoia.py          # writes src/sequoia_24H232.inc
 clang++ -std=c++14 -O2 -Isrc tests/test_sequoia_table.cpp -o build/test_sequoia_table && build/test_sequoia_table
+clang++ -std=c++14 -O1 -Isrc tests/test_standalone.cpp -framework CoreGraphics -o build/test_standalone && build/test_standalone
 ./scripts/build.sh Release
 ioreg -rn Skalea | grep Skalea_            # after booting: each fix reports patched/partial/inactive
 ```

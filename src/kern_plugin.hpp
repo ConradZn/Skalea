@@ -78,6 +78,8 @@ private:
 	static int onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffset,
 	                             const void *data, size_t size, unsigned *tainted);
 	static int onApfsVnopVerify(SkaleaVnopVerifyArgs *ap);
+	static int onSequoiaVnopVerify(SkaleaVnopVerifyArgs *ap);
+	bool isStandaloneVnode(unsigned file, vnode_t vp);
 	static void onSystemShutdown(uint32_t messageType, uint32_t reason);
 	static void wireThreadCall(thread_call_param_t param0, thread_call_param_t param1);
 	static bool isPatchedSafariWc(const uint8_t *page, uint64_t offset, vnode_t vp);
@@ -146,6 +148,8 @@ private:
 	bool patchedLiveResize {false};
 	bool patchedFinderDrag {false};
 	bool patchedFinderThumb {false};
+	bool sequoiaStandalone[8] {}; // one per kStandaloneSites entry
+	VnodeCacheEntry standaloneVnodes[3] {}; // last known vnode per StandaloneFile, under vnodeCacheLock
 	bool patchedCrackAlign {false};
 	bool patchedQlThumbScale {false};
 	bool patchedAlloc {false};
