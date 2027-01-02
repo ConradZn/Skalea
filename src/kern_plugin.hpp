@@ -78,7 +78,9 @@ private:
 	static void onSystemShutdown(uint32_t messageType, uint32_t reason);
 	static void wireThreadCall(thread_call_param_t param0, thread_call_param_t param1);
 	static bool isPatchedSafariWc(const uint8_t *page, uint64_t offset, vnode_t vp);
+	static bool isPatchedSafariWcBorder(const uint8_t *page, uint64_t offset, vnode_t vp);
 	static bool fixSafariWebCore(uint8_t *page, uint64_t offset, vnode_t vp);
+	static bool fixSafariWebCoreBorders(uint8_t *page, uint64_t offset, vnode_t vp);
 
 	using CsValidatePageFn = void (*)(vnode_t, void *, uint64_t, const void *, int *, int *, int *);
 	using CsValidateRangeFn = int (*)(vnode_t, void *, uint64_t, const void *, size_t, unsigned *);
@@ -127,6 +129,8 @@ private:
 	size_t safariWcCave2Off {0};
 	uint8_t safariWcOrigCave1[44] {};
 	uint8_t safariWcOrigCave2[65] {};
+	uint64_t safariWcBorderPageOff {0};
+	size_t safariWcBorderSiteOff {0};
 
 	bool patchedZenButtons {false};
 	bool patchedScreenShare {false};
@@ -195,6 +199,9 @@ private:
 	bool patchedSuicRbDraw {false};
 	bool patchedCdFadeSettle {false};
 	bool patchedSafariTiles {false};
+	bool patchedSafariBorders {false};
+	bool patchedWcBordersTopBot {false};
+	bool patchedWcBordersLeftRight {false};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};

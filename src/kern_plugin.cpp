@@ -218,6 +218,57 @@ static constexpr uint8_t kSafariWcCave2[65] = {
 	0x09, 0xd6, 0xb0, 0x01, 0xc3,
 };
 
+// Safari App Cryptex WebCore — RenderTableCell::paintCollapsedBorders:
+//   CollapsedBorderValue stores border width in 1/64 px LayoutUnit by truncating
+//   floorToDevicePixel(1px, scale) (e.g. 1/1.42857 = 0.70 -> 44/64 = 0.6875 px -> 0.982 dev px).
+//   paintCollapsedBorders then evaluates floorToDevicePixel(topWidth, scale) == 0, hiding 1px
+//   border-collapse:collapse table borders (e.g. XenForo thread dividers) on fractional scales,
+//   and BorderPainter::snapSizeToDevicePixel also drops ~12.5-50% of rows when width < 1 dev px.
+//   In-place replacement of all 4 floorToDevicePixel checks (zero RIP-rel changes, zero caves):
+//   if devPx != ceilf(devPx), bump the local width slot by +1 LayoutUnit (1/64 px = ceil(64/s))
+//   and test ceilf(devPx) != 0. Exact no-op at 1.0x/2.0x and 0px; 0% drops across all 9 scales.
+static constexpr uint8_t kSafariWcBdrPreTop[8]   = { 0xf3, 0x0f, 0x59, 0xd6, 0xf3, 0x0f, 0x59, 0x15 };
+static constexpr uint8_t kSafariWcBdrPreBot[8]   = { 0xf3, 0x0f, 0x59, 0xde, 0xf3, 0x0f, 0x59, 0x1d };
+static constexpr uint8_t kSafariWcBdrPreLeft[8]  = { 0xf3, 0x0f, 0x59, 0xc6, 0xf3, 0x0f, 0x59, 0x05 };
+static constexpr uint8_t kSafariWcBdrPreRight[8] = { 0xf3, 0x0f, 0x59, 0xce, 0xf3, 0x0f, 0x59, 0x0d };
+static constexpr uint8_t kSafariWcBdrLoadTop[6]   = { 0x8b, 0x45, 0x94, 0x44, 0x01, 0xd0 };
+static constexpr uint8_t kSafariWcBdrLoadBot[7]   = { 0x44, 0x8b, 0x85, 0x6c, 0xff, 0xff, 0xff };
+static constexpr uint8_t kSafariWcBdrLoadLeft[3]  = { 0x8b, 0x75, 0xc4 };
+static constexpr uint8_t kSafariWcBdrLoadRight[7] = { 0x44, 0x2b, 0xb5, 0x68, 0xff, 0xff, 0xff };
+
+static constexpr uint8_t kSafariWcBdrTopOrig[26] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xd2, 0x09, 0xf3, 0x0f, 0x5e, 0xd6, 0x66, 0x0f, 0x57, 0xe4,
+	0xf3, 0x0f, 0xc2, 0xe2, 0x04, 0x66, 0x0f, 0x7e, 0xe6, 0x83, 0xe6, 0x01,
+};
+static constexpr uint8_t kSafariWcBdrTopPatch[26] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xe2, 0x0a, 0x0f, 0x2e, 0xd4, 0x74, 0x03, 0xff, 0x45, 0x94,
+	0xf3, 0x0f, 0x2c, 0xf4, 0x85, 0xf6, 0x40, 0x0f, 0x95, 0xc6, 0x90, 0x90,
+};
+static constexpr uint8_t kSafariWcBdrBotOrig[28] = {
+	0x0f, 0x57, 0xd2, 0x66, 0x0f, 0x3a, 0x0a, 0xd3, 0x09, 0xf3, 0x0f, 0x5e, 0xd6, 0x0f,
+	0x57, 0xdb, 0xf3, 0x0f, 0xc2, 0xda, 0x04, 0x66, 0x0f, 0x7e, 0xd9, 0x83, 0xe1, 0x01,
+};
+static constexpr uint8_t kSafariWcBdrBotPatch[28] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xd3, 0x0a, 0x0f, 0x2e, 0xda, 0x74, 0x06, 0xff, 0x85, 0x6c,
+	0xff, 0xff, 0xff, 0xf3, 0x0f, 0x2c, 0xca, 0x85, 0xc9, 0x0f, 0x95, 0xc1, 0x90, 0x90,
+};
+static constexpr uint8_t kSafariWcBdrLeftOrig[27] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xc0, 0x09, 0xf3, 0x0f, 0x5e, 0xc6, 0x0f, 0x57, 0xd2, 0xf3,
+	0x0f, 0xc2, 0xd0, 0x04, 0x66, 0x41, 0x0f, 0x7e, 0xd7, 0x41, 0x83, 0xe7, 0x01,
+};
+static constexpr uint8_t kSafariWcBdrLeftPatch[27] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xd0, 0x0a, 0x0f, 0x2e, 0xc2, 0x74, 0x03, 0xff, 0x45, 0xc4,
+	0xf3, 0x44, 0x0f, 0x2c, 0xfa, 0x45, 0x85, 0xff, 0x41, 0x0f, 0x95, 0xc7, 0x90,
+};
+static constexpr uint8_t kSafariWcBdrRightOrig[28] = {
+	0x0f, 0x57, 0xc0, 0x66, 0x0f, 0x3a, 0x0a, 0xc1, 0x09, 0xf3, 0x0f, 0x5e, 0xc6, 0x0f,
+	0x57, 0xc9, 0xf3, 0x0f, 0xc2, 0xc8, 0x04, 0x66, 0x0f, 0x7e, 0xc8, 0x83, 0xe0, 0x01,
+};
+static constexpr uint8_t kSafariWcBdrRightPatch[28] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xc1, 0x0a, 0x0f, 0x2e, 0xc8, 0x74, 0x06, 0xff, 0x85, 0x68,
+	0xff, 0xff, 0xff, 0xf3, 0x0f, 0x2c, 0xc0, 0x85, 0xc0, 0x0f, 0x95, 0xc0, 0x90, 0x90,
+};
+
 // AppleVNCServer Page 0x24000 (+0x0e6, 47B): EncodeDisplayInfo_DispayInfo2Encoding (single display)
 static constexpr uint8_t kVncSite1Orig[47] = {
 	0x0f, 0x2e, 0x05, 0x63, 0xde, 0x09, 0x00, 0x0f, 0x85, 0xfe, 0x00, 0x00,
@@ -485,6 +536,54 @@ static bool pageLooksLikeSafariWcSite(const uint8_t *page) {
 		    memcmp(page + s + 22, kSafariWcPost2, sizeof(kSafariWcPost2)) == 0 &&
 		    (memcmp(page + s, kSafariWcOrigCall12, sizeof(kSafariWcOrigCall12)) == 0 ||
 		     memcmp(page + s, kSafariWcCallPatchPrefix, sizeof(kSafariWcCallPatchPrefix)) == 0))
+			return true;
+	}
+	return false;
+}
+
+static bool matchSafariWcBorderAnchors(const uint8_t *page, size_t s) {
+	if (s + 0x421 > 0x1000)
+		return false;
+	return memcmp(page + s, kSafariWcBdrPreTop, sizeof(kSafariWcBdrPreTop)) == 0 &&
+	       memcmp(page + s + 0x3b, kSafariWcBdrPreBot, sizeof(kSafariWcBdrPreBot)) == 0 &&
+	       memcmp(page + s + 0x7b, kSafariWcBdrPreLeft, sizeof(kSafariWcBdrPreLeft)) == 0 &&
+	       memcmp(page + s + 0xc1, kSafariWcBdrPreRight, sizeof(kSafariWcBdrPreRight)) == 0 &&
+	       memcmp(page + s + 0x160, kSafariWcBdrLoadTop, sizeof(kSafariWcBdrLoadTop)) == 0 &&
+	       memcmp(page + s + 0x197, kSafariWcBdrLoadBot, sizeof(kSafariWcBdrLoadBot)) == 0 &&
+	       memcmp(page + s + 0x252, kSafariWcBdrLoadLeft, sizeof(kSafariWcBdrLoadLeft)) == 0 &&
+	       memcmp(page + s + 0x41a, kSafariWcBdrLoadRight, sizeof(kSafariWcBdrLoadRight)) == 0;
+}
+
+static bool findSafariWcBorderOrigSite(const uint8_t *page, size_t &siteOff) {
+	for (size_t s = 0; s + 0x421 <= 0x1000; ++s) {
+		if (page[s] == 0xf3 && page[s + 1] == 0x0f && page[s + 2] == 0x59 && page[s + 3] == 0xd6 &&
+		    matchSafariWcBorderAnchors(page, s) &&
+		    memcmp(page + s + 0x0c, kSafariWcBdrTopOrig, sizeof(kSafariWcBdrTopOrig)) == 0 &&
+		    memcmp(page + s + 0x47, kSafariWcBdrBotOrig, sizeof(kSafariWcBdrBotOrig)) == 0 &&
+		    memcmp(page + s + 0x87, kSafariWcBdrLeftOrig, sizeof(kSafariWcBdrLeftOrig)) == 0 &&
+		    memcmp(page + s + 0xcd, kSafariWcBdrRightOrig, sizeof(kSafariWcBdrRightOrig)) == 0) {
+			siteOff = s;
+			return true;
+		}
+	}
+	return false;
+}
+
+static bool pageHasSafariWcBorderPatchedSite(const uint8_t *page, size_t s) {
+	if (!matchSafariWcBorderAnchors(page, s))
+		return false;
+	return memcmp(page + s + 0x0c, kSafariWcBdrTopPatch, sizeof(kSafariWcBdrTopPatch)) == 0 &&
+	       memcmp(page + s + 0x47, kSafariWcBdrBotPatch, sizeof(kSafariWcBdrBotPatch)) == 0 &&
+	       memcmp(page + s + 0x87, kSafariWcBdrLeftPatch, sizeof(kSafariWcBdrLeftPatch)) == 0 &&
+	       memcmp(page + s + 0xcd, kSafariWcBdrRightPatch, sizeof(kSafariWcBdrRightPatch)) == 0;
+}
+
+static bool pageLooksLikeSafariWcBorderSite(const uint8_t *page) {
+	for (size_t s = 0; s + 0x421 <= 0x1000; ++s) {
+		if (page[s] == 0xf3 && page[s + 1] == 0x0f && page[s + 2] == 0x59 && page[s + 3] == 0xd6 &&
+		    matchSafariWcBorderAnchors(page, s) &&
+		    (memcmp(page + s + 0x0c, kSafariWcBdrTopOrig, sizeof(kSafariWcBdrTopOrig)) == 0 ||
+		     memcmp(page + s + 0x0c, kSafariWcBdrTopPatch, sizeof(kSafariWcBdrTopPatch)) == 0))
 			return true;
 	}
 	return false;
@@ -2650,6 +2749,58 @@ static constexpr uint8_t kAkTblFitCa5Disp[4] = { 0xb4, 0x60, 0xf0, 0x38 };
 static constexpr uint8_t kAkTblFitE1eDisp[4] = { 0x3b, 0x5f, 0xf0, 0x38 };
 static constexpr uint8_t kAkTblFitE61Disp[4] = { 0xd8, 0x5f, 0xf0, 0x38 };
 
+// Pages Z33a / Z33b: dyld_shared_cache WebCore::RenderTableCell::paintCollapsedBorders
+//   Same LayoutUnit floor-truncation fix as Safari Cryptex WebCore, for WKWebView apps.
+//   Z33a (WebCore+0x1cf000): top (+0x549, 26B, %r14d) & bottom (+0x57c, 28B, -0x8c(%rbp))
+//   Z33b (WebCore+0x1d0000): left (+0x2f4, 27B, -0x50(%rbp)) & right (+0x320, 30B, -0x90(%rbp))
+static constexpr size_t kWcBdrTopOff    = 0x549;
+static constexpr size_t kWcBdrBotOff    = 0x57c;
+static constexpr size_t kWcBdrTopAncOff = 0x649;
+static constexpr size_t kWcBdrBotAncOff = 0x69c;
+static constexpr uint8_t kWcBdrTopAnc[3] = { 0x45, 0x01, 0xd6 };
+static constexpr uint8_t kWcBdrBotAnc[7] = { 0x44, 0x2b, 0xb5, 0x74, 0xff, 0xff, 0xff };
+static constexpr uint8_t kWcBdrTopOrig[26] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xd2, 0x09, 0xf3, 0x0f, 0x5e, 0xd6, 0x66, 0x0f, 0x57, 0xe4,
+	0xf3, 0x0f, 0xc2, 0xe2, 0x04, 0x66, 0x0f, 0x7e, 0xe6, 0x83, 0xe6, 0x01,
+};
+static constexpr uint8_t kWcBdrTopPatch[26] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xe2, 0x0a, 0x0f, 0x2e, 0xd4, 0x74, 0x03, 0x41, 0xff, 0xc6,
+	0xf3, 0x0f, 0x2c, 0xf4, 0x85, 0xf6, 0x40, 0x0f, 0x95, 0xc6, 0x90, 0x90,
+};
+static constexpr uint8_t kWcBdrBotOrig[28] = {
+	0x0f, 0x57, 0xd2, 0x66, 0x0f, 0x3a, 0x0a, 0xd3, 0x09, 0xf3, 0x0f, 0x5e, 0xd6, 0x0f,
+	0x57, 0xdb, 0xf3, 0x0f, 0xc2, 0xda, 0x04, 0x66, 0x0f, 0x7e, 0xd9, 0x83, 0xe1, 0x01,
+};
+static constexpr uint8_t kWcBdrBotPatch[28] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xd3, 0x0a, 0x0f, 0x2e, 0xda, 0x74, 0x06, 0xff, 0x85, 0x74,
+	0xff, 0xff, 0xff, 0xf3, 0x0f, 0x2c, 0xca, 0x85, 0xc9, 0x0f, 0x95, 0xc1, 0x90, 0x90,
+};
+
+static constexpr size_t kWcBdrLeftOff     = 0x2f4;
+static constexpr size_t kWcBdrRightOff    = 0x320;
+static constexpr size_t kWcBdrLeftJmpOff  = 0x30f;
+static constexpr size_t kWcBdrRightJmpOff = 0x33e;
+static constexpr uint8_t kWcBdrLeftJmp[5]  = { 0xe9, 0xa2, 0xf2, 0xff, 0xff };
+static constexpr uint8_t kWcBdrRightJmp[5] = { 0xe9, 0x95, 0xf2, 0xff, 0xff };
+static constexpr uint8_t kWcBdrLeftOrig[27] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xc0, 0x09, 0xf3, 0x0f, 0x5e, 0xc6, 0x0f, 0x57, 0xd2, 0xf3,
+	0x0f, 0xc2, 0xd0, 0x04, 0x66, 0x41, 0x0f, 0x7e, 0xd4, 0x41, 0x83, 0xe4, 0x01,
+};
+static constexpr uint8_t kWcBdrLeftPatch[27] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xd0, 0x0a, 0x0f, 0x2e, 0xc2, 0x74, 0x03, 0xff, 0x45, 0xb0,
+	0xf3, 0x44, 0x0f, 0x2c, 0xe2, 0x45, 0x85, 0xe4, 0x41, 0x0f, 0x95, 0xc4, 0x90,
+};
+static constexpr uint8_t kWcBdrRightOrig[30] = {
+	0x0f, 0x57, 0xc0, 0x66, 0x0f, 0x3a, 0x0a, 0xc1, 0x09, 0xf3, 0x0f, 0x5e, 0xc6, 0x0f,
+	0x57, 0xc9, 0xf3, 0x0f, 0xc2, 0xc8, 0x04, 0x66, 0x41, 0x0f, 0x7e, 0xcf, 0x41, 0x83,
+	0xe7, 0x01,
+};
+static constexpr uint8_t kWcBdrRightPatch[30] = {
+	0x66, 0x0f, 0x3a, 0x0a, 0xc1, 0x0a, 0x0f, 0x2e, 0xc8, 0x74, 0x06, 0xff, 0x85, 0x70,
+	0xff, 0xff, 0xff, 0xf3, 0x44, 0x0f, 0x2c, 0xf8, 0x45, 0x85, 0xff, 0x41, 0x0f, 0x95,
+	0xc7, 0x90,
+};
+
 static constexpr uint32_t kUplWireFlags = 0x1441;
 static constexpr int kVmKernMemoryTag   = 0x14;
 
@@ -2829,6 +2980,10 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_SuicRbDraw", patchedSuicRbDraw ? "patched" : "inactive");
 	svc->setProperty("Skalea_CdFadeSettle", patchedCdFadeSettle ? "patched" : "inactive");
 	svc->setProperty("Skalea_SafariTiles", patchedSafariTiles ? "patched" : "inactive");
+	svc->setProperty("Skalea_SafariBorders", patchedSafariBorders ? "patched" : "inactive");
+	svc->setProperty("Skalea_WebCoreBorders",
+	                 (patchedWcBordersTopBot && patchedWcBordersLeftRight) ? "patched"
+	                 : ((patchedWcBordersTopBot || patchedWcBordersLeftRight) ? "partial" : "inactive"));
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
 	svc->setProperty("Skalea_PatchedMask", patchedMask, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
@@ -3217,6 +3372,16 @@ bool SkaleaPlugin::isPatchedSafariWc(const uint8_t *page, uint64_t offset, vnode
 	return isSafariWebCorePath(vp);
 }
 
+bool SkaleaPlugin::isPatchedSafariWcBorder(const uint8_t *page, uint64_t offset, vnode_t vp) {
+	if (!skaleaPlugin.patchedSafariBorders || offset != skaleaPlugin.safariWcBorderPageOff)
+		return false;
+	if (!pageHasSafariWcBorderPatchedSite(page, skaleaPlugin.safariWcBorderSiteOff))
+		return false;
+	if (vp == skaleaPlugin.safariWcVp && vnode_vid(vp) == skaleaPlugin.safariWcVid)
+		return true;
+	return isSafariWebCorePath(vp);
+}
+
 bool SkaleaPlugin::fixSafariWebCore(uint8_t *page, uint64_t offset, vnode_t vp) {
 	if (!isSafariWebCoreWindow(offset))
 		return false;
@@ -3259,6 +3424,35 @@ bool SkaleaPlugin::fixSafariWebCore(uint8_t *page, uint64_t offset, vnode_t vp) 
 	return true;
 }
 
+bool SkaleaPlugin::fixSafariWebCoreBorders(uint8_t *page, uint64_t offset, vnode_t vp) {
+	if (!isSafariWebCoreWindow(offset))
+		return false;
+	size_t siteOff = 0;
+	if (!findSafariWcBorderOrigSite(page, siteOff))
+		return false;
+	if (!isSafariWebCorePath(vp))
+		return false;
+
+	skaleaPlugin.safariWcBorderPageOff = offset;
+	skaleaPlugin.safariWcBorderSiteOff = siteOff;
+	skaleaPlugin.safariWcVp = vp;
+	skaleaPlugin.safariWcVid = vnode_vid(vp);
+
+	memcpy(page + siteOff + 0x0c, kSafariWcBdrTopPatch, sizeof(kSafariWcBdrTopPatch));
+	memcpy(page + siteOff + 0x47, kSafariWcBdrBotPatch, sizeof(kSafariWcBdrBotPatch));
+	memcpy(page + siteOff + 0x87, kSafariWcBdrLeftPatch, sizeof(kSafariWcBdrLeftPatch));
+	memcpy(page + siteOff + 0xcd, kSafariWcBdrRightPatch, sizeof(kSafariWcBdrRightPatch));
+
+	__sync_synchronize();
+	if (!skaleaPlugin.patchedSafariBorders) {
+		skaleaPlugin.patchedSafariBorders = true;
+		if (skaleaPlugin.wireCall)
+			thread_call_enter(skaleaPlugin.wireCall);
+	}
+	DBGLOG("skalea", "patched Safari Cryptex WebCore paintCollapsedBorders at page 0x%llx", offset);
+	return true;
+}
+
 // Finder, AppleVNCServer and ScreensharingAgent are APFS-compressed (UF_COMPRESSED / decmpfs)
 // executables on the Sealed System Volume. When macOS evicts a neighboring clean page (e.g.
 // during sleep/memory pressure) while a Skalea-patched page in the same 16 KB verification
@@ -3281,10 +3475,11 @@ int SkaleaPlugin::onApfsVnopVerify(SkaleaVnopVerifyArgs *ap) {
 		                   ap->a_vp == skaleaPlugin.ssaVp &&
 		                   vnode_vid(ap->a_vp) == skaleaPlugin.ssaVid &&
 		                   overlapsSsaPatch(ap->a_foffset, ap->a_bufsize);
-		const bool isSafariWc = skaleaPlugin.patchedSafariTiles &&
+		const bool isSafariWc = (skaleaPlugin.patchedSafariTiles || skaleaPlugin.patchedSafariBorders) &&
 		                        ap->a_vp == skaleaPlugin.safariWcVp &&
 		                        vnode_vid(ap->a_vp) == skaleaPlugin.safariWcVid &&
-		                        overlapsSafariWcPatch(ap->a_foffset, ap->a_bufsize, skaleaPlugin.safariWcPageOff);
+		                        (overlapsSafariWcPatch(ap->a_foffset, ap->a_bufsize, skaleaPlugin.safariWcPageOff) ||
+		                         overlapsSafariWcPatch(ap->a_foffset, ap->a_bufsize, skaleaPlugin.safariWcBorderPageOff));
 		if (isFinder || isVnc || isSsa || isSafariWc) {
 			const uint64_t start = static_cast<uint64_t>(ap->a_foffset);
 			bool hasPatchedPage = false;
@@ -3298,9 +3493,12 @@ int SkaleaPlugin::onApfsVnopVerify(SkaleaVnopVerifyArgs *ap) {
 				       isPatchedFinderDragBytes(pg, pgOff, skaleaPlugin.matchedBuild)))) ||
 				    (isVnc && isPatchedVncBytes(pg, pgOff, skaleaPlugin.matchedBuild)) ||
 				    (isSsa && isPatchedSsaBytes(pg, pgOff, skaleaPlugin.matchedBuild)) ||
-				    (isSafariWc && pgOff == skaleaPlugin.safariWcPageOff &&
-				     pageHasSafariWcPatchedSite(pg, skaleaPlugin.safariWcCallOff,
-				                                skaleaPlugin.safariWcCave1Off, skaleaPlugin.safariWcCave2Off))) {
+				    (isSafariWc &&
+				     ((skaleaPlugin.patchedSafariTiles && pgOff == skaleaPlugin.safariWcPageOff &&
+				       pageHasSafariWcPatchedSite(pg, skaleaPlugin.safariWcCallOff,
+				                                  skaleaPlugin.safariWcCave1Off, skaleaPlugin.safariWcCave2Off)) ||
+				      (skaleaPlugin.patchedSafariBorders && pgOff == skaleaPlugin.safariWcBorderPageOff &&
+				       pageHasSafariWcBorderPatchedSite(pg, skaleaPlugin.safariWcBorderSiteOff))))) {
 					hasPatchedPage = true;
 					break;
 				}
@@ -3340,12 +3538,21 @@ int SkaleaPlugin::onApfsVnopVerify(SkaleaVnopVerifyArgs *ap) {
 						} else if (pgOff == 0x2b000ULL) {
 							memcpy(pg + 0xf32, kSsaSite3Orig, sizeof(kSsaSite3Orig));
 						}
-					} else if (isSafariWc && pgOff == skaleaPlugin.safariWcPageOff &&
-					           pageHasSafariWcPatchedSite(pg, skaleaPlugin.safariWcCallOff,
-					                                      skaleaPlugin.safariWcCave1Off, skaleaPlugin.safariWcCave2Off)) {
-						memcpy(pg + skaleaPlugin.safariWcCallOff, kSafariWcOrigCall12, sizeof(kSafariWcOrigCall12));
-						memcpy(pg + skaleaPlugin.safariWcCave1Off, skaleaPlugin.safariWcOrigCave1, sizeof(kSafariWcCave1));
-						memcpy(pg + skaleaPlugin.safariWcCave2Off, skaleaPlugin.safariWcOrigCave2, sizeof(kSafariWcCave2));
+					} else if (isSafariWc) {
+						if (skaleaPlugin.patchedSafariTiles && pgOff == skaleaPlugin.safariWcPageOff &&
+						    pageHasSafariWcPatchedSite(pg, skaleaPlugin.safariWcCallOff,
+						                               skaleaPlugin.safariWcCave1Off, skaleaPlugin.safariWcCave2Off)) {
+							memcpy(pg + skaleaPlugin.safariWcCallOff, kSafariWcOrigCall12, sizeof(kSafariWcOrigCall12));
+							memcpy(pg + skaleaPlugin.safariWcCave1Off, skaleaPlugin.safariWcOrigCave1, sizeof(kSafariWcCave1));
+							memcpy(pg + skaleaPlugin.safariWcCave2Off, skaleaPlugin.safariWcOrigCave2, sizeof(kSafariWcCave2));
+						} else if (skaleaPlugin.patchedSafariBorders && pgOff == skaleaPlugin.safariWcBorderPageOff &&
+						           pageHasSafariWcBorderPatchedSite(pg, skaleaPlugin.safariWcBorderSiteOff)) {
+							const size_t s = skaleaPlugin.safariWcBorderSiteOff;
+							memcpy(pg + s + 0x0c, kSafariWcBdrTopOrig, sizeof(kSafariWcBdrTopOrig));
+							memcpy(pg + s + 0x47, kSafariWcBdrBotOrig, sizeof(kSafariWcBdrBotOrig));
+							memcpy(pg + s + 0x87, kSafariWcBdrLeftOrig, sizeof(kSafariWcBdrLeftOrig));
+							memcpy(pg + s + 0xcd, kSafariWcBdrRightOrig, sizeof(kSafariWcBdrRightOrig));
+						}
 					}
 				}
 				SkaleaVnopVerifyArgs copyArgs = *ap;
@@ -3378,7 +3585,8 @@ static inline bool isStandalonePatchRange(uint64_t start, const void *data, size
 	if (start < 0x1800000ULL && end > 0x400000ULL) {
 		const auto *base = static_cast<const uint8_t *>(data);
 		for (size_t off = 0; off + 0x1000ULL <= size; off += 0x1000ULL) {
-			if (isSafariWebCoreWindow(start + off) && pageLooksLikeSafariWcSite(base + off))
+			if (isSafariWebCoreWindow(start + off) &&
+			    (pageLooksLikeSafariWcSite(base + off) || pageLooksLikeSafariWcBorderSite(base + off)))
 				return true;
 		}
 	}
@@ -3419,7 +3627,9 @@ int SkaleaPlugin::onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffse
 			     (skaleaPlugin.patchedZenButtons &&
 			      isPatchedZenButtons(pg, pgOff, skaleaPlugin.matchedBuild, vp)) ||
 			     (skaleaPlugin.patchedSafariTiles &&
-			      isPatchedSafariWc(pg, pgOff, vp)))) {
+			      isPatchedSafariWc(pg, pgOff, vp)) ||
+			     (skaleaPlugin.patchedSafariBorders &&
+			      isPatchedSafariWcBorder(pg, pgOff, vp)))) {
 				off += step;
 				continue;
 			}
@@ -3471,7 +3681,8 @@ int SkaleaPlugin::onCsValidateRange(vnode_t vp, void *pager, uint64_t rangeOffse
 						skaleaPlugin.patchedZenButtons = true;
 				}
 				if (isSafariWebCoreWindow(pgOff)) {
-					fixSafariWebCore(pg, pgOff, vp);
+					if (!fixSafariWebCore(pg, pgOff, vp))
+						fixSafariWebCoreBorders(pg, pgOff, vp);
 				}
 			}
 			off += step;
@@ -3502,7 +3713,9 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		    (skaleaPlugin.patchedZenButtons &&
 		     isPatchedZenButtons(roPage, pageOffset, skaleaPlugin.matchedBuild, vp)) ||
 		    (skaleaPlugin.patchedSafariTiles &&
-		     isPatchedSafariWc(roPage, pageOffset, vp))) {
+		     isPatchedSafariWc(roPage, pageOffset, vp)) ||
+		    (skaleaPlugin.patchedSafariBorders &&
+		     isPatchedSafariWcBorder(roPage, pageOffset, vp))) {
 			if (validated) *validated = 0xf;
 			if (tainted) *tainted = 0;
 			if (nx) *nx = 0;
@@ -3548,7 +3761,8 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 				skaleaPlugin.patchedZenButtons = true;
 				return;
 			}
-			if (fixSafariWebCore(page, pageOffset, vp)) {
+			if (fixSafariWebCore(page, pageOffset, vp) ||
+			    fixSafariWebCoreBorders(page, pageOffset, vp)) {
 				return;
 			}
 			if (fixFinderThumb(page, pageOffset, skaleaPlugin.matchedBuild, vp)) {
@@ -4253,6 +4467,30 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		skaleaPlugin.patchedCdFadeSettle = true;
 		modified = true;
 		DBGLOG("skalea", "patched CoreDisplay CGXDisplayFade settle hold at page 0x%llx", pageOffset);
+	}
+
+	// Page Z33a: WebCore::RenderTableCell::paintCollapsedBorders (top & bottom 1px collapsed borders)
+	if (memcmp(page + kWcBdrTopOff, kWcBdrTopOrig, sizeof(kWcBdrTopOrig)) == 0 &&
+	    memcmp(page + kWcBdrBotOff, kWcBdrBotOrig, sizeof(kWcBdrBotOrig)) == 0 &&
+	    memcmp(page + kWcBdrTopAncOff, kWcBdrTopAnc, sizeof(kWcBdrTopAnc)) == 0 &&
+	    memcmp(page + kWcBdrBotAncOff, kWcBdrBotAnc, sizeof(kWcBdrBotAnc)) == 0) {
+		memcpy(page + kWcBdrTopOff, kWcBdrTopPatch, sizeof(kWcBdrTopPatch));
+		memcpy(page + kWcBdrBotOff, kWcBdrBotPatch, sizeof(kWcBdrBotPatch));
+		skaleaPlugin.patchedWcBordersTopBot = true;
+		modified = true;
+		DBGLOG("skalea", "patched WebCore paintCollapsedBorders (top/bottom) at page 0x%llx", pageOffset);
+	}
+
+	// Page Z33b: WebCore::RenderTableCell::paintCollapsedBorders (left & right 1px collapsed borders)
+	if (memcmp(page + kWcBdrLeftOff, kWcBdrLeftOrig, sizeof(kWcBdrLeftOrig)) == 0 &&
+	    memcmp(page + kWcBdrRightOff, kWcBdrRightOrig, sizeof(kWcBdrRightOrig)) == 0 &&
+	    memcmp(page + kWcBdrLeftJmpOff, kWcBdrLeftJmp, sizeof(kWcBdrLeftJmp)) == 0 &&
+	    memcmp(page + kWcBdrRightJmpOff, kWcBdrRightJmp, sizeof(kWcBdrRightJmp)) == 0) {
+		memcpy(page + kWcBdrLeftOff, kWcBdrLeftPatch, sizeof(kWcBdrLeftPatch));
+		memcpy(page + kWcBdrRightOff, kWcBdrRightPatch, sizeof(kWcBdrRightPatch));
+		skaleaPlugin.patchedWcBordersLeftRight = true;
+		modified = true;
+		DBGLOG("skalea", "patched WebCore paintCollapsedBorders (left/right) at page 0x%llx", pageOffset);
 	}
 
 	if (modified) {
