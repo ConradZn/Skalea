@@ -30,8 +30,16 @@ namespace {
 
 #include "sequoia_patch.hpp"
 #include "sequoia_gecko.hpp"
-#include "sequoia_standalone.hpp"
-static_assert(kSequoiaEntryCount <= SkaleaPlugin::MaxSequoiaPatches, "enlarge MaxSequoiaPatches");
+// The table of the running Sequoia build; nullptr until checkOsBuild() has found it.
+static const SequoiaTable *sequoiaBuildTable = nullptr;
+static constexpr size_t kSequoiaMaxGroups = 64;
+static constexpr bool sequoiaTablesFit(size_t i) {
+	return i == sizeof(kSequoiaTables) / sizeof(kSequoiaTables[0]) ||
+	       (kSequoiaTables[i].entryCount <= SkaleaPlugin::MaxSequoiaPatches &&
+	        kSequoiaTables[i].groupCount <= kSequoiaMaxGroups &&
+	        kSequoiaTables[i].chunkCount <= SkaleaPlugin::MaxWiredChunks && sequoiaTablesFit(i + 1));
+}
+static_assert(sequoiaTablesFit(0), "enlarge MaxSequoiaPatches, MaxWiredChunks or kSequoiaMaxGroups");
 
 // Verified on macOS 26.7.4 (Build 25G429) CoreDisplay.framework
 static constexpr const char *kVerifiedBuild = "25G429";
@@ -607,11 +615,11 @@ static bool isGeckoXulPath(vnode_t vp) {
 
 // Browsers ship the same binary for both systems, so Sequoia shares the Zen patch.
 static bool hasGeckoPatch(const char *build) {
-	return hasKnownLayout(build) || strcmp(build, kSequoiaBuild) == 0;
+	return hasKnownLayout(build) || sequoiaTable(build);
 }
 
 static bool isSequoiaGecko(const uint8_t *page, uint64_t offset, const char *build, bool patched) {
-	return geckoMatches(page, offset, patched) && strcmp(build, kSequoiaBuild) == 0;
+	return geckoMatches(page, offset, patched) && sequoiaTable(build);
 }
 
 static bool pageHasZenSite(const uint8_t *page, bool lookForPatched) {
@@ -3018,16 +3026,16 @@ void SkaleaPlugin::publishTelemetry() {
 }
 
 void SkaleaPlugin::publishSequoiaTelemetry() {
-	static_assert(kSequoiaChunkCount <= MaxWiredChunks, "enlarge MaxWiredChunks");
-
 	auto *svc = serviceInstance;
+	// Before the build is known, or on an unsupported one, every patch shows as inactive.
+	const SequoiaTable &table = sequoiaBuildTable ? *sequoiaBuildTable : kSequoiaTables[0];
 	uint32_t applied = 0;
-	uint32_t total[kSequoiaGroupCount] {};
-	uint32_t done[kSequoiaGroupCount] {};
-	for (size_t i = 0; i < kSequoiaEntryCount; ++i) {
-		total[kSequoiaPatches[i].group]++;
+	uint32_t total[kSequoiaMaxGroups] {};
+	uint32_t done[kSequoiaMaxGroups] {};
+	for (size_t i = 0; i < table.entryCount; ++i) {
+		total[table.patches[i].group]++;
 		if (sequoiaApplied[i]) {
-			done[kSequoiaPatches[i].group]++;
+			done[table.patches[i].group]++;
 			applied++;
 		}
 	}
@@ -3035,7 +3043,7 @@ void SkaleaPlugin::publishSequoiaTelemetry() {
 	const char *status = "waiting";
 	if (buildMatchState == 2)
 		status = "unsupported-build";
-	else if (applied == kSequoiaEntryCount)
+	else if (applied == table.entryCount)
 		status = "active";
 	else if (applied > 0)
 		status = "partial";
@@ -3043,9 +3051,9 @@ void SkaleaPlugin::publishSequoiaTelemetry() {
 	svc->setProperty("Skalea_Version", xStringify(MODULE_VERSION));
 	svc->setProperty("Skalea_Status", status);
 	svc->setProperty("Skalea_Build", matchedBuild[0] ? matchedBuild : "pending");
-	for (size_t g = 0; g < kSequoiaGroupCount; ++g) {
+	for (size_t g = 0; g < table.groupCount; ++g) {
 		char key[48];
-		snprintf(key, sizeof(key), "Skalea_%s", kSequoiaGroups[g]);
+		snprintf(key, sizeof(key), "Skalea_%s", table.groups[g]);
 		svc->setProperty(key, done[g] == total[g] ? "patched" : done[g] ? "partial" : "inactive");
 	}
 	svc->setProperty("Skalea_ZenButtons", patchedZenButtons ? "patched" : "inactive");
@@ -3053,13 +3061,13 @@ void SkaleaPlugin::publishSequoiaTelemetry() {
 	static_assert(kStandaloneSiteCount == sizeof(sequoiaStandalone), "one flag per site");
 	bool screenShare = false;
 	for (size_t i = 0; i < kStandaloneSiteCount; ++i)
-		screenShare |= kStandaloneSites[i].file != kStandaloneFinder && sequoiaStandalone[i];
+		screenShare |= table.sites[i].file != kStandaloneFinder && sequoiaStandalone[i];
 	svc->setProperty("Skalea_FinderThumb", sequoiaStandalone[0] ? "patched" : "inactive");
 	svc->setProperty("Skalea_FinderDrag", sequoiaStandalone[1] ? "patched" : "inactive");
 	svc->setProperty("Skalea_ScreenShare", screenShare ? "patched" : "inactive");
 	svc->setProperty("Skalea_ApfsVerify", hookedApfsVerify ? "hooked" : "inactive");
 	svc->setProperty("Skalea_AppliedPatches", applied, 32);
-	svc->setProperty("Skalea_TotalPatches", kSequoiaEntryCount, 32);
+	svc->setProperty("Skalea_TotalPatches", table.entryCount, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
 	svc->setProperty("Skalea_Scales", "1.125,1.20,1.25,1.333,1.429,1.50,1.60,1.75,1.875");
 }
@@ -3172,9 +3180,10 @@ bool SkaleaPlugin::checkOsBuild() {
 
 	// Sequoia patches are fixed offsets, so -skaleabeta cannot widen this.
 	if (getKernelVersion() == KernelVersion::Sequoia) {
-		buildMatchState = strcmp(matchedBuild, kSequoiaBuild) == 0 ? 1 : 2;
+		sequoiaBuildTable = sequoiaTable(matchedBuild);
+		buildMatchState = sequoiaBuildTable ? 1 : 2;
 		if (buildMatchState == 2)
-			SYSLOG("skalea", "unsupported build %s (Sequoia patches are for %s)", matchedBuild, kSequoiaBuild);
+			SYSLOG("skalea", "unsupported build %s (no Sequoia patches for it)", matchedBuild);
 		return buildMatchState == 1;
 	}
 
@@ -3667,11 +3676,11 @@ int SkaleaPlugin::onSequoiaVnopVerify(SkaleaVnopVerifyArgs *ap) {
 	if (ap && ap->a_vp && ap->a_buf && ap->a_foffset >= 0 && skaleaPlugin.verifyLock &&
 	    (ap->a_bufsize <= VerifyScratchSize || !ap->a_verify_ctxp) &&
 	    skaleaPlugin.checkOsBuild() &&
-	    standaloneHasPatch(ap->a_buf, static_cast<uint64_t>(ap->a_foffset), ap->a_bufsize)) {
+	    standaloneHasPatch(sequoiaBuildTable->sites, ap->a_buf, static_cast<uint64_t>(ap->a_foffset), ap->a_bufsize)) {
 		SkaleaVnopVerifyArgs part {};
 		memcpy(&part, ap, argsSize);
 		IOLockLock(skaleaPlugin.verifyLock);
-		const int err = standaloneVerify(ap->a_buf, static_cast<uint64_t>(ap->a_foffset), ap->a_bufsize,
+		const int err = standaloneVerify(sequoiaBuildTable->sites, ap->a_buf, static_cast<uint64_t>(ap->a_foffset), ap->a_bufsize,
 			skaleaPlugin.verifyScratch, VerifyScratchSize,
 			[&part](uint64_t offset, const uint8_t *data, size_t size) {
 				part.a_foffset = static_cast<int64_t>(offset);
@@ -3844,8 +3853,8 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 	// Return 0xf (VMP_CS_ALL_TRUE) for *validated to match _cs_validate_page on Tahoe x86_64.
 	if (vp && data && skaleaPlugin.checkOsBuild() && !skaleaPlugin.isSharedCacheVnode(vp)) {
 		const auto *roPage = static_cast<const uint8_t *>(data);
-		if (getKernelVersion() == KernelVersion::Sequoia && skaleaPlugin.hookedApfsVerify) {
-			auto *site = standaloneFind(roPage, pageOffset, true);
+		if (getKernelVersion() == KernelVersion::Sequoia && skaleaPlugin.hookedApfsVerify && sequoiaBuildTable) {
+			auto *site = standaloneFind(sequoiaBuildTable->sites, roPage, pageOffset, true);
 			if (site && skaleaPlugin.isStandaloneVnode(site->file, vp)) {
 				if (validated) *validated = 0xf;
 				if (tainted) *tainted = 0;
@@ -3889,10 +3898,10 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		if (validated && *validated && tainted && !*tainted && nx && !*nx) {
 			// Without the APFS hook a patched page would later fail verification (SIGBUS).
 			if (getKernelVersion() == KernelVersion::Sequoia && skaleaPlugin.hookedApfsVerify) {
-				auto *site = standaloneFind(page, pageOffset, false);
+				auto *site = standaloneFind(sequoiaBuildTable->sites, page, pageOffset, false);
 				if (site && skaleaPlugin.isStandaloneVnode(site->file, vp)) {
 					standaloneApply(*site, page);
-					bool &done = skaleaPlugin.sequoiaStandalone[site - kStandaloneSites];
+					bool &done = skaleaPlugin.sequoiaStandalone[site - sequoiaBuildTable->sites];
 					if (!done) {
 						done = true;
 						if (skaleaPlugin.wireCall)
@@ -3949,7 +3958,7 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 	}
 
 	if (getKernelVersion() == KernelVersion::Sequoia) {
-		if (sequoiaApply(page, pageOffset >> 12, skaleaPlugin.sequoiaApplied))
+		if (sequoiaApply(*sequoiaBuildTable, page, pageOffset >> 12, skaleaPlugin.sequoiaApplied))
 			skaleaPlugin.enqueueWireChunk(vp, pageOffset);
 		return;
 	}

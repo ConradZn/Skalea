@@ -1,7 +1,8 @@
 #pragma once
 
-// Finder and Screen Sharing patches for macOS Sequoia 15.8.2 (24H232), shared by
-// the kext and tests/test_standalone.cpp. Offsets are file offsets: the x86_64
+// Finder and Screen Sharing patches for macOS Sequoia, shared by the kext and
+// tests/test_standalone.cpp. The sites here are those of 15.8.2 (24H232); other
+// builds have their own kStandaloneSites in src/sequoia_<build>.inc. Offsets are file offsets: the x86_64
 // slice starts at 0x4000 of each file. All three files are APFS-compressed on the
 // sealed system volume, so they are patched only while _apfs_vnop_verify is hooked.
 //
@@ -251,10 +252,11 @@ static inline bool standaloneMatches(const StandaloneSite &s, const uint8_t *pag
 }
 
 // The site that this page holds in the given state, or nullptr.
-static inline const StandaloneSite *standaloneFind(const uint8_t *page, uint64_t offset, bool patched) {
-	for (const auto &s : kStandaloneSites)
-		if (offset == s.page && standaloneMatches(s, page, patched))
-			return &s;
+static inline const StandaloneSite *standaloneFind(const StandaloneSite *sites, const uint8_t *page,
+                                                   uint64_t offset, bool patched) {
+	for (size_t i = 0; i < kStandaloneSiteCount; ++i)
+		if (offset == sites[i].page && standaloneMatches(sites[i], page, patched))
+			return &sites[i];
 	return nullptr;
 }
 
@@ -266,12 +268,14 @@ static inline void standaloneRestore(const StandaloneSite &s, uint8_t *page) {
 	memcpy(page + s.patchAt, s.orig + (s.patchAt - s.start), s.patchSize);
 }
 
-static inline bool standaloneHasPatch(const uint8_t *buf, uint64_t offset, size_t size) {
+static inline bool standaloneHasPatch(const StandaloneSite *sites, const uint8_t *buf, uint64_t offset, size_t size) {
 	if (!buf || (offset & 0xfff) != 0 || (size & 0xfff) != 0 || offset + size < offset)
 		return false;
-	for (const auto &s : kStandaloneSites)
+	for (size_t i = 0; i < kStandaloneSiteCount; ++i) {
+		const StandaloneSite &s = sites[i];
 		if (s.page >= offset && s.page < offset + size && standaloneMatches(s, buf + (s.page - offset), true))
 			return true;
+	}
 	return false;
 }
 
@@ -280,7 +284,7 @@ static inline bool standaloneHasPatch(const uint8_t *buf, uint64_t offset, size_
 // the scratch is split at multiples of its size (a power of two that holds whole
 // verification blocks). Stops at the first error.
 template <typename Verify>
-static inline int standaloneVerify(const uint8_t *buf, uint64_t offset, size_t size,
+static inline int standaloneVerify(const StandaloneSite *sites, const uint8_t *buf, uint64_t offset, size_t size,
                                    uint8_t *scratch, size_t scratchSize, Verify verify) {
 	const bool split = size > scratchSize;
 	for (size_t done = 0; done < size; ) {
@@ -291,10 +295,10 @@ static inline int standaloneVerify(const uint8_t *buf, uint64_t offset, size_t s
 				step = room;
 		}
 		const uint8_t *data = buf + done;
-		if (standaloneHasPatch(data, offset + done, step)) {
+		if (standaloneHasPatch(sites, data, offset + done, step)) {
 			memcpy(scratch, data, step);
 			for (size_t at = 0; at < step; at += 0x1000)
-				if (auto *s = standaloneFind(scratch + at, offset + done + at, true))
+				if (auto *s = standaloneFind(sites, scratch + at, offset + done + at, true))
 					standaloneRestore(*s, scratch + at);
 			data = scratch;
 		}

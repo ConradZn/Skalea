@@ -37,13 +37,15 @@
 </p>
 
 > [!IMPORTANT]
-> **Supported macOS versions:** `Skalea.kext` currently supports **only the latest 2 macOS 26 Tahoe releases** — **macOS 26.7.4 (`25G429`)** and **macOS 26.7.5 (`25G450`)** (`x86_64`). macOS Sequoia **15.8.2 (`24H232`)** has [experimental support](#macos-sequoia-experimental). Older Tahoe builds, other Sequoia builds and earlier macOS versions (Sonoma, etc.) are not supported yet.
+> **Supported macOS versions:** `Skalea.kext` currently supports **only the latest 2 macOS 26 Tahoe releases** — **macOS 26.7.4 (`25G429`)** and **macOS 26.7.5 (`25G450`)** (`x86_64`). macOS Sequoia **15.8.2 (`24H232`)** and **15.8.5 (`24H350`)** have [experimental support](#macos-sequoia-experimental). Older Tahoe builds, other Sequoia builds and earlier macOS versions (Sonoma, etc.) are not supported yet.
 
 ---
 
 ## macOS Sequoia (experimental)
 
-Experimental support covers **macOS 15.8.2 (24H232), x86_64h** only. It was developed on Intel UHD 630 with a 1920×1080 panel, where it boots with every patch applied and drives the 1.5× mode. One short sleep and wake went through; hibernation, the other scales and longer use have not been checked. Every other Sequoia build is left unpatched and reports `unsupported-build`; `-skaleabeta` does not override this.
+Experimental support covers **macOS 15.8.2 (24H232) and 15.8.5 (24H350), x86_64h** only. It was developed on 15.8.2 on Intel UHD 630 with a 1920×1080 panel, where it boots with every patch applied and drives the 1.5× mode. One short sleep and wake went through; hibernation, the other scales and longer use have not been checked. Every other Sequoia build is left unpatched and reports `unsupported-build`; `-skaleabeta` does not override this.
+
+**15.8.5 has not been booted.** Its patches were carried over from 15.8.2 by `scripts/port_sequoia.py` and checked against the files of Apple's installer: every patch finds its original bytes, and the kernel functions that Skalea hooks are unchanged. How the screen looks there is unknown. Before you update, have a way to edit `config.plist`, and add `-skaleaoff` for the update itself.
 
 Included: the fractional modes, the WindowServer compositing fixes, the AppKit 1 pt layout grid, the QuickLook thumbnail fix and a Sequoia-only fix for a WindowServer crash (window shadow blur radii that only fractional scales produce). Also Chromium window size snapping (nothing to do at 1.5×; not yet tried in a real Chromium app), Firefox/Zen window buttons, the System Settings resolution tiles, images in AppKit buttons, sharper SwiftUI text, clipped legacy checkboxes, Safari tile seams and, Sequoia only, the window buttons, help buttons, slider thumbs and stepper arrows that CoreUI draws with their sides cut off, as well as combo boxes and circular sliders, which it draws too large. Table alignment and SwiftUI coordinate rounding are left out: on Sequoia they were not needed or did harm in testing. Of the performance patches only the first one below is included.
 
@@ -66,15 +68,26 @@ Things to know:
 
 Install like below, with `MinKernel` `24.0.0`. Try it on a USB EFI first, and keep `-skaleaoff` at hand: a bad patch can stop WindowServer before the login screen.
 
-The patches are fixed bytes generated from `sequoia/*.py` against the shared cache of the machine that builds them:
+The patches are fixed bytes generated from `sequoia/*.py`, which are written against 15.8.2. Another build has its places in `sequoia/<build>.json`. The generator reads the shared cache of the running system, and for each other build the copy in `build/<build>/cache`:
 
 ```bash
-python3 -I scripts/gen_sequoia.py          # writes src/sequoia_24H232.inc
+python3 -I scripts/gen_sequoia.py          # writes src/sequoia_<build>.inc for every build
 clang++ -std=c++14 -O2 -Isrc tests/test_sequoia_table.cpp -o build/test_sequoia_table && build/test_sequoia_table
 clang++ -std=c++14 -O1 -Isrc tests/test_standalone.cpp -framework CoreGraphics -o build/test_standalone && build/test_standalone
 ./scripts/build.sh Release
 ioreg -rn Skalea | grep Skalea_            # after booting: each fix reports patched/partial/inactive
 ```
+
+To port to one more build, take the x86_64h shared cache, `Finder`, `AppleVNCServer` and `ScreensharingAgent` from it, then:
+
+```bash
+python3 -I scripts/port_sequoia.py <build> <its dyld_shared_cache_x86_64h> <root of its system files>
+python3 -I scripts/gen_sequoia.py
+build/test_sequoia_table <build> <its dyld_shared_cache_x86_64h>
+build/test_standalone <build> <root of its system files>
+```
+
+The porting tool prints what it had to guess (functions that changed, or that exist more than once). Read those before using the result, and add the new table to `src/sequoia_patch.hpp`.
 
 ---
 

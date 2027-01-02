@@ -1,26 +1,51 @@
 #!/usr/bin/env python3
-"""Build the Sequoia patch table from sequoia/*.py specs and the local dyld shared cache.
+"""Build the Sequoia patch tables from sequoia/*.py specs and the dyld shared caches.
 
-  gen              write src/sequoia_24H232.inc
-  check            fail if the .inc is out of date
+The specs are written against 24H232. sequoia/<build>.json, made by port_sequoia.py,
+moves them to another build. The cache of the running build is read from the system,
+any other from build/<build>/cache/.
+
+  gen              write src/sequoia_<build>.inc for every build
+  check            fail if an .inc is out of date
   show <lib>       disassemble the patched ranges of one library
   dis <lib> <offset|symbol-substring> [count] [before]
   syms <lib> <regex>
   bytes <lib> <offset> <count>
   find <lib> <hex with ??>
 
+The commands below work on the running build, or on SQ_BUILD.
 Offsets are relative to the image base (start of __TEXT).
 """
-import glob, mmap, os, re, struct, subprocess, sys, tempfile
+import glob, json, mmap, os, re, struct, subprocess, sys, tempfile
 
-BUILD = "24H232"
+BASE = "24H232"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE = "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64h"
-INC = os.path.join(ROOT, "src", "sequoia_24H232.inc")
-DISDIR = os.path.join(ROOT, "build", "sequoia-dis")
+SYSTEM_CACHE = "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64h"
+RUNNING = subprocess.run(["sw_vers", "-buildVersion"], capture_output=True, text=True, check=True).stdout.strip()
+BUILDS = [BASE] + sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(ROOT, "sequoia", "*.json")))
+BUILD = os.environ.get("SQ_BUILD") or (RUNNING if RUNNING in BUILDS else BASE)
+DISDIR = os.path.join(ROOT, "build", "sequoia-dis" + ("" if BUILD == BASE else "-" + BUILD))
 LIVE = os.path.join(ROOT, "build", "live")  # tables of the kexts that have been booted
 PAGE = 0x1000
 CHECK = 32
+
+
+def cache_path(build):
+    if build == RUNNING:
+        return SYSTEM_CACHE
+    return os.path.join(ROOT, "build", build, "cache", os.path.basename(SYSTEM_CACHE))
+
+
+def inc_path(build):
+    return os.path.join(ROOT, "src", "sequoia_%s.inc" % build)
+
+
+def port(build):
+    """What port_sequoia.py found for a build; None for the build of the specs."""
+    if build == BASE:
+        return None
+    with open(os.path.join(ROOT, "sequoia", build + ".json")) as f:
+        return json.load(f)
 
 
 def live_patches():
@@ -30,9 +55,7 @@ def live_patches():
     turned back into the originals before anything is verified against them.
     """
     found = {}
-    for path in [INC] + sorted(glob.glob(os.path.join(LIVE, "*.inc"))):
-        if not os.path.exists(path):
-            continue
+    for path in sorted(glob.glob(inc_path("*")) + glob.glob(os.path.join(LIVE, "*.inc"))):
         with open(path) as f:
             text = f.read()
         blob = bytes(int(x, 16) for x in re.findall(
@@ -47,10 +70,13 @@ def live_patches():
 
 
 class Cache:
-    def __init__(self):
+    def __init__(self, cache=None):
+        cache = cache or cache_path(BUILD)
+        if not os.path.exists(cache):
+            sys.exit("no shared cache " + cache)
         self.files, self.maps, self.images = [], [], {}
         self.live = live_patches()
-        paths = [CACHE] + sorted(glob.glob(CACHE + ".[0-9][0-9]"))
+        paths = [cache] + sorted(glob.glob(cache + ".[0-9][0-9]"))
         for path in paths:
             with open(path, "rb") as f:
                 m = mmap.mmap(f.fileno(), 0, prot=mmap.PROT_READ)
@@ -122,7 +148,7 @@ class Cache:
         sys.exit("no __TEXT")
 
 
-def load_specs():
+def load_specs(build=None):
     libs = {}
     only = os.environ.get("SQ_ONLY")  # a single spec file, while others are being edited
     for path in sorted(glob.glob(os.path.join(ROOT, "sequoia", only or "*.py"))):
@@ -140,7 +166,42 @@ def load_specs():
 
         with open(path) as f:
             exec(compile(f.read(), path, "exec"), {"lib": lib, "patch": patch, "cave": cave})
+    found = port(build or BUILD)
+    if found:
+        move_specs(libs, found)
     return libs
+
+
+def dropped_groups(libs, found):
+    """Groups with a site or an address that has no place in the build."""
+    groups = set()
+    for name, spec in libs.items():
+        moved = found["libs"].get(name, {"at": {}, "img": {}})
+        for item in spec["patches"] + spec["caves"]:
+            lost = "at" in item and not moved["at"].get("0x%x" % item["at"])
+            lost = lost or any(not moved["img"].get("0x%x" % int(x, 16))
+                               for x in re.findall(r"IMG\((0x[0-9a-fA-F]+)\)", item["asm"]))
+            if lost:
+                groups.add(item["group"])
+    return groups
+
+
+def move_specs(libs, found):
+    dropped = dropped_groups(libs, found)
+    for name, spec in libs.items():
+        moved = found["libs"].get(name)
+        for kind in ("patches", "caves"):
+            spec[kind] = [item for item in spec[kind] if item["group"] not in dropped]
+        for item in spec["patches"] + spec["caves"]:
+            if "at" in item:
+                item["orig"] = bytes.fromhex(moved["orig"][item["name"]])
+                item["at"] = int(moved["at"]["0x%x" % item["at"]], 16)
+            item["asm"] = re.sub(r"IMG\((0x[0-9a-fA-F]+)\)",
+                                 lambda m: "IMG(%s)" % moved["img"]["0x%x" % int(m.group(1), 16)], item["asm"])
+            for old, new in moved.get("const", {}).items():
+                item["asm"] = re.sub(r"\b%s\b" % old, new, item["asm"])
+    for name in [n for n, s in libs.items() if not s["patches"] and not s["caves"]]:
+        del libs[name]
 
 
 def expand(asm):
@@ -206,7 +267,7 @@ def assemble(cache, name, spec, tmp):
     return base, code, ranges, obj
 
 
-def build(cache, libs, tmp):
+def build_table(cache, libs, tmp):
     entries, groups = [], []
     for name, spec in libs.items():
         base, code, ranges, _ = assemble(cache, name, spec, tmp)
@@ -235,7 +296,24 @@ def build(cache, libs, tmp):
     return entries, groups
 
 
-def render(entries, groups):
+def render_standalone(sites):
+    out = ["", "// Finder and Screen Sharing, in the order of kStandaloneSites in sequoia_standalone.hpp."]
+    rows = []
+    for s in sites:
+        if s.get("orig") is None:
+            rows.append("\t{%s, 0xffffffff, 0, 0, nullptr, 0, 0, nullptr}, // %s: not found" % (s["file"], s["name"]))
+            continue
+        for kind in ("orig", "patch"):
+            data = bytes.fromhex(s[kind])
+            out.append("static constexpr uint8_t kSeq%s%s[] = {" % (s["name"], kind.title()))
+            out += ["\t" + " ".join("0x%02x," % b for b in data[i:i + 12]) for i in range(0, len(data), 12)]
+            out.append("};")
+        rows.append("\t{%s, 0x%06x, 0x%x, sizeof(kSeq%sOrig), kSeq%sOrig, 0x%x, sizeof(kSeq%sPatch), kSeq%sPatch}," % (
+            s["file"], s["page"], s["start"], s["name"], s["name"], s["patchAt"], s["name"], s["name"]))
+    return out + ["static constexpr StandaloneSite kStandaloneSites[] = {"] + rows + ["};"]
+
+
+def render(build, entries, groups):
     chunks = len({(e["file"], e["page"] >> 4) for e in entries})
     blob = bytearray()
     rows = []
@@ -247,8 +325,9 @@ def render(entries, groups):
         rows.append("\t{0x%x, %d, 0x%x, 0x%x, %d, %d, %d, %d, %d}, // %s" % (
             e["page"], e["file"], e["off"], e["checkOff"], len(e["check"]), len(e["data"]),
             e["group"], check_pos, data_pos, e["name"]))
-    out = ["// Generated by scripts/gen_sequoia.py for macOS %s. Do not edit." % BUILD, "",
-           "static constexpr const char *kSequoiaBuild = \"%s\";" % BUILD,
+    out = ["// Generated by scripts/gen_sequoia.py for macOS %s. Do not edit." % build, "",
+           "namespace sequoia_%s {" % build, "",
+           "static constexpr const char *kSequoiaBuild = \"%s\";" % build,
            "static constexpr size_t kSequoiaGroupCount = %d;" % len(groups),
            "static constexpr size_t kSequoiaEntryCount = %d;" % len(entries),
            "static constexpr size_t kSequoiaChunkCount = %d;" % chunks, "",
@@ -260,7 +339,11 @@ def render(entries, groups):
     out += ["};", "",
             "// page, file, off, checkOff, checkLen, len, group, checkPos, dataPos",
             "static constexpr SequoiaPatch kSequoiaPatches[] = {"]
-    out += rows + ["};", ""]
+    out += rows + ["};"]
+    found = port(build)
+    if found:
+        out += render_standalone(found["standalone"])
+    out += ["", "} // namespace sequoia_%s" % build, ""]
     return "\n".join(out)
 
 
@@ -290,40 +373,44 @@ def disasm(cache, name):
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "gen"
     args = sys.argv[2:]
+    if cmd in ("gen", "check"):
+        for build in BUILDS:
+            cache = Cache(cache_path(build))
+            libs = load_specs(build)
+            with tempfile.TemporaryDirectory() as tmp:
+                entries, groups = build_table(cache, libs, tmp)
+            text = render(build, entries, groups)
+            chunks = {(e["file"], e["page"] >> 4) for e in entries}
+            if cmd == "check":
+                with open(inc_path(build)) as f:
+                    if f.read() != text:
+                        sys.exit("sequoia_%s.inc is out of date" % build)
+            else:
+                with open(inc_path(build), "w") as f:
+                    f.write(text)
+            print("%s: %d entries, %d groups, %d wired 64KB chunks" % (build, len(entries), len(groups), len(chunks)))
+        return
     cache = Cache()
-    if cmd in ("gen", "check", "show"):
+    if cmd == "show":
         libs = load_specs()
         with tempfile.TemporaryDirectory() as tmp:
-            if cmd == "show":
-                _, _, ranges, obj = assemble(cache, args[0], libs[args[0]], tmp)
-                listing = subprocess.run(["otool", "-tvj", obj], capture_output=True, text=True, check=True).stdout
-                spans = [(r[0], r[1], r[2]["name"]) for r in ranges]
-                k = 0
-                for line in listing.splitlines():
-                    m = re.match(r"^([0-9a-f]{16})\s", line)
-                    if not m:
-                        continue
-                    a = int(m.group(1), 16)
-                    while k < len(spans) and a >= spans[k][1]:
-                        k += 1
-                    if k == len(spans):
-                        break
-                    if a >= spans[k][0]:
-                        if a == spans[k][0]:
-                            print("== %s 0x%x..0x%x" % (spans[k][2], spans[k][0], spans[k][1]))
-                        print(line)
-                return
-            entries, groups = build(cache, libs, tmp)
-        text = render(entries, groups)
-        chunks = {(e["file"], e["page"] >> 4) for e in entries}
-        if cmd == "check":
-            with open(INC) as f:
-                if f.read() != text:
-                    sys.exit("sequoia_24H232.inc is out of date")
-        else:
-            with open(INC, "w") as f:
-                f.write(text)
-        print("%d entries, %d groups, %d wired 64KB chunks" % (len(entries), len(groups), len(chunks)))
+            _, _, ranges, obj = assemble(cache, args[0], libs[args[0]], tmp)
+            listing = subprocess.run(["otool", "-tvj", obj], capture_output=True, text=True, check=True).stdout
+            spans = [(r[0], r[1], r[2]["name"]) for r in ranges]
+            k = 0
+            for line in listing.splitlines():
+                m = re.match(r"^([0-9a-f]{16})\s", line)
+                if not m:
+                    continue
+                a = int(m.group(1), 16)
+                while k < len(spans) and a >= spans[k][1]:
+                    k += 1
+                if k == len(spans):
+                    break
+                if a >= spans[k][0]:
+                    if a == spans[k][0]:
+                        print("== %s 0x%x..0x%x" % (spans[k][2], spans[k][0], spans[k][1]))
+                    print(line)
         return
     base = cache.image(args[0])[1]
     if cmd == "bytes":

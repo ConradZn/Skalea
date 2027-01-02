@@ -4,6 +4,7 @@
 //
 //   clang++ -std=c++14 -O1 -Wall -Wextra -Isrc tests/test_standalone.cpp \
 //     -framework CoreGraphics -o build/test_standalone && build/test_standalone
+//   build/test_standalone 24H350 build/24H350/root   # the files of another build
 
 #undef NDEBUG
 #include <CoreGraphics/CoreGraphics.h>
@@ -14,7 +15,9 @@
 #include <iterator>
 #include <vector>
 
-#include "sequoia_standalone.hpp"
+#include <string>
+
+#include "sequoia_patch.hpp"
 
 using Bytes = std::vector<uint8_t>;
 static constexpr size_t kScratch = 0x10000;
@@ -70,15 +73,37 @@ static int runSite(uint32_t entry, Exits x, float scale, bool mirror, bool third
 	return result;
 }
 
-int main() {
+// The first call in the patched bytes of a site, as an offset in the slice.
+static uint32_t firstCall(const StandaloneSite &s, uint32_t entry) {
+	for (uint32_t i = 0; i + 5 <= s.patchSize; ++i)
+		if (s.patch[i] == 0xe8) {
+			int32_t rel;
+			memcpy(&rel, s.patch + i + 1, sizeof(rel));
+			return entry + i + 5 + rel;
+		}
+	assert(false);
+	return 0;
+}
+
+int main(int argc, char **argv) {
+	const SequoiaTable *table = argc > 1 ? sequoiaTable(argv[1]) : &kSequoiaTables[0];
+	assert(table);
+	const StandaloneSite *sites = table->sites;
+	const std::string root = argc > 2 ? argv[2] : "";
 	Bytes files[kStandaloneFileCount];
 	for (int f = 0; f < kStandaloneFileCount; ++f) {
-		files[f] = load(kStandalonePaths[f]);
+		files[f] = load((root + kStandalonePaths[f]).c_str());
 		assert(files[f].size() > 0x8000);
+		// A running kext's patches can show in the file that is read back.
+		for (size_t i = 0; i < kStandaloneSiteCount; ++i)
+			if (sites[i].file == f && sites[i].page + 0x1000 <= files[f].size() &&
+			    standaloneMatches(sites[i], &files[f][sites[i].page], true))
+				standaloneRestore(sites[i], &files[f][sites[i].page]);
 	}
 	static uint8_t scratch[kScratch];
 
-	for (const auto &s : kStandaloneSites) {
+	for (const StandaloneSite *p = sites; p != sites + kStandaloneSiteCount; ++p) {
+		const StandaloneSite &s = *p;
 		const Bytes &file = files[s.file];
 		assert((s.page & 0xfff) == 0 && s.patchAt >= s.start);
 		assert(s.patchAt + s.patchSize <= s.start + s.size && s.start + s.size <= 0x1000);
@@ -91,12 +116,12 @@ int main() {
 		assert(hits == 1);
 
 		const Bytes original(&file[s.page], &file[s.page] + 0x1000);
-		assert(standaloneFind(original.data(), s.page, false) == &s);
-		assert(!standaloneFind(original.data(), s.page, true));
-		assert(!standaloneFind(original.data(), s.page + 0x1000, false));
+		assert(standaloneFind(sites, original.data(), s.page, false) == &s);
+		assert(!standaloneFind(sites, original.data(), s.page, true));
+		assert(!standaloneFind(sites, original.data(), s.page + 0x1000, false));
 		Bytes page = original;
 		standaloneApply(s, page.data());
-		assert(standaloneFind(page.data(), s.page, true) == &s && !standaloneFind(page.data(), s.page, false));
+		assert(standaloneFind(sites, page.data(), s.page, true) == &s && !standaloneFind(sites, page.data(), s.page, false));
 		for (size_t i = 0; i < 0x1000; ++i)
 			assert(page[i] == original[i] || (i >= s.patchAt && i < size_t(s.patchAt + s.patchSize)));
 		// Any changed byte of the site rejects the page in both states.
@@ -104,7 +129,7 @@ int main() {
 			Bytes bad = original, badPatched = page;
 			bad[i] ^= 0x40;
 			badPatched[i] ^= 0x40;
-			assert(!standaloneFind(bad.data(), s.page, false) && !standaloneFind(badPatched.data(), s.page, true));
+			assert(!standaloneFind(sites, bad.data(), s.page, false) && !standaloneFind(sites, badPatched.data(), s.page, true));
 		}
 		standaloneRestore(s, page.data());
 		assert(page == original);
@@ -114,12 +139,13 @@ int main() {
 	for (int f = 0; f < kStandaloneFileCount; ++f) {
 		const Bytes &file = files[f];
 		Bytes live = file;
-		for (const auto &s : kStandaloneSites)
-			if (s.file == f)
-				standaloneApply(s, &live[s.page]);
+		for (const StandaloneSite *p = sites; p != sites + kStandaloneSiteCount; ++p)
+			if (p->file == f)
+				standaloneApply(*p, &live[p->page]);
 		const Bytes before = live;
 		const size_t whole = live.size() & ~size_t(0xfff);
-		for (const auto &s : kStandaloneSites) {
+		for (const StandaloneSite *p = sites; p != sites + kStandaloneSiteCount; ++p) {
+		const StandaloneSite &s = *p;
 			if (s.file != f)
 				continue;
 			for (size_t size : {0x1000, 0x4000, 0x8000, 0x10000, 0x14000, 0x40000, 0x110000}) {
@@ -127,9 +153,9 @@ int main() {
 					const size_t start = (s.page & ~size_t(size < 0x4000 ? 0xfff : 0x3fff)) - back;
 					if (start > s.page || start + size > whole)
 						continue;
-					assert(standaloneHasPatch(&live[start], start, size));
+					assert(standaloneHasPatch(sites, &live[start], start, size));
 					size_t next = start;
-					const int err = standaloneVerify(&live[start], start, size, scratch, kScratch,
+					const int err = standaloneVerify(sites, &live[start], start, size, scratch, kScratch,
 						[&](uint64_t offset, const uint8_t *data, size_t n) {
 							assert(offset == next && n && n <= (size > kScratch ? kScratch : size));
 							assert(size < 0x4000 || (offset & 0x3fff) == 0);
@@ -141,16 +167,16 @@ int main() {
 				}
 			}
 			int calls = 0;
-			assert(standaloneVerify(&live[s.page], s.page, 0x1000, scratch, kScratch,
+			assert(standaloneVerify(sites, &live[s.page], s.page, 0x1000, scratch, kScratch,
 				[&](uint64_t, const uint8_t *, size_t) { ++calls; return 94; }) == 94 && calls == 1);
 			// Damage elsewhere in the page still reaches APFS.
 			Bytes bad(&live[s.page], &live[s.page] + 0x1000);
 			bad[s.start ? 0 : 0xfff] ^= 1;
-			assert(standaloneVerify(bad.data(), s.page, 0x1000, scratch, kScratch,
+			assert(standaloneVerify(sites, bad.data(), s.page, 0x1000, scratch, kScratch,
 				[&](uint64_t offset, const uint8_t *data, size_t n) { return memcmp(data, &file[offset], n) ? 94 : 0; }) == 94);
 		}
 		assert(live == before);
-		assert(!standaloneHasPatch(file.data(), 0, whole));
+		assert(!standaloneHasPatch(sites, file.data(), 0, whole));
 	}
 
 	// Run the patched Screen Sharing decisions with their calls and exits stubbed.
@@ -165,9 +191,13 @@ int main() {
 	gImage = static_cast<uint8_t *>(mmap(nullptr, 0x100000, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANON, -1, 0));
 	assert(gImage != MAP_FAILED);
 	for (const auto &c : cases) {
-		const auto &s = kStandaloneSites[c.site];
+		const auto &s = sites[c.site];
 		const uint32_t slicePage = s.page - 0x4000;
-		assert(c.entry == slicePage + s.patchAt);
+		// The other offsets move with the patch: the code around it is the same in every build.
+		const uint32_t entry = slicePage + s.patchAt, delta = entry - c.entry;
+		assert(argc > 1 || delta == 0);
+		const Exits exits = {c.exits.native + delta, c.exits.other + delta, firstCall(s, entry)};
+		assert(argc > 1 || exits.call == c.exits.call);
 		memset(gImage, 0xcc, 0x100000);
 		memcpy(gImage + slicePage, &files[s.file][s.page], 0x1000);
 		standaloneApply(s, gImage + slicePage);
@@ -176,7 +206,7 @@ int main() {
 				const bool fractional = scale > 1.f && scale < 2.f;
 				const uint64_t untouched = 0x1122334455667788;
 				gRecord[0] = untouched;
-				const int got = runSite(c.entry, c.exits, scale, mirror, c.third);
+				const int got = runSite(entry, exits, scale, mirror, c.third);
 				assert(got == (fractional || (scale == 1.f && mirror)));
 				if (c.third) {
 					// The record holds the scale as a big-endian double.
