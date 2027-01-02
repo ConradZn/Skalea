@@ -125,8 +125,8 @@ private:
 	size_t safariWcCallOff {0};
 	size_t safariWcCave1Off {0};
 	size_t safariWcCave2Off {0};
-	uint8_t safariWcOrigCave1[43] {};
-	uint8_t safariWcOrigCave2[63] {};
+	uint8_t safariWcOrigCave1[44] {};
+	uint8_t safariWcOrigCave2[65] {};
 
 	bool patchedZenButtons {false};
 	bool patchedScreenShare {false};
