@@ -109,7 +109,7 @@ EOF
 		-DMODULE_VERSION="${MODULE_VERSION}"
 		-DPRODUCT_NAME="${PROJECT_NAME}"
 		-DLILU_CUSTOM_IOKIT_INIT=1
-		-mmacosx-version-min=26.0
+		-mmacosx-version-min=15.0
 		-isystem "${MACKERNELSDK_DIR}/Headers"
 		-isystem "${LILU_KEXT_DIR}/Contents/Resources"
 		-I "${ROOT_DIR}/src"
@@ -151,7 +151,7 @@ EOF
 		-nostdlib \
 		-Xlinker -kext \
 		-L"${MACKERNELSDK_DIR}/Library/x86_64" \
-		-mmacosx-version-min=26.0 \
+		-mmacosx-version-min=15.0 \
 		"${objs[@]}" \
 		-lkmod \
 		-o "${bin_path}"

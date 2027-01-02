@@ -3,4 +3,5 @@ Lilu.kext/
 MacKernelSDK/
 .DS_Store
 *.o
+__pycache__/
 tests/test_cave

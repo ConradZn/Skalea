@@ -41,6 +41,25 @@
 
 ---
 
+## macOS Sequoia (experimental)
+
+The `sequoia` branch adds **macOS 15.8.2 (24H232), x86_64h** only. It was developed on Intel UHD 630 with a 1920×1080 panel, where it boots with every patch applied and drives the 1.5× mode. Sleep/wake, the other scales and longer use have not been checked. Every other Sequoia build is left unpatched and reports `unsupported-build`; `-skaleabeta` does not override this.
+
+Included: the fractional modes, the WindowServer compositing fixes, the AppKit 1 pt layout grid and the QuickLook thumbnail fix. Not ported yet: Chromium/Electron window snapping, Firefox/Zen window buttons, System Settings resolution tiles (pick modes under **Advanced… → Show resolutions as list**), SwiftUI, table/button alignment and the performance patches. The Finder and Screen Sharing patches remain Tahoe only.
+
+Install like below, with `MinKernel` `24.0.0`. Try it on a USB EFI first, and keep `-skaleaoff` at hand: a bad patch can stop WindowServer before the login screen.
+
+The patches are fixed bytes generated from `sequoia/*.py` against the shared cache of the machine that builds them:
+
+```bash
+python3 -I scripts/gen_sequoia.py          # writes src/sequoia_24H232.inc
+clang++ -std=c++14 -O2 -Isrc tests/test_sequoia_table.cpp -o build/test_sequoia_table && build/test_sequoia_table
+./scripts/build.sh Release
+ioreg -rn Skalea | grep Skalea_            # after booting: each fix reports patched/partial/inactive
+```
+
+---
+
 ## Reporting Issues & Diagnostics
 
 Hit a bug, refresh-rate problem, visual glitch, or stutter? Open a [GitHub Issue](https://github.com/ConradZn/Skalea/issues/new) and attach `skalea-diagnostics.txt`:
