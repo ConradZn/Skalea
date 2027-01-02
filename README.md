@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://conradzn.github.io/Skalea/"><strong>Website</strong></a> ·
-  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.53</a> ·
+  <a href="https://github.com/ConradZn/Skalea/releases/latest">Download v1.0.54</a> ·
   <a href="#reporting-issues--diagnostics">Report an Issue</a> ·
   <a href="#why-skalea">Why Skalea</a> ·
   <a href="#supported-modes">Supported Modes</a> ·
@@ -110,7 +110,7 @@ Skalea dynamically injects **9 native-framebuffer fractional HiDPI modes** deriv
 
 **Zen Browser & Firefox** — `Skalea.kext` (`v1.0.44+`) automatically fixes overlapping macOS window controls across Zen Browser and Firefox updates (version- and path-independent `XUL` patch). If you installed the [previous CSS workaround](extras/zen/README.md), remove the Skalea rules from your profile after updating.
 
-1. Download **`Skalea-v1.0.53-Kext.zip`** from **[Releases](https://github.com/ConradZn/Skalea/releases/latest)**.
+1. Download **`Skalea-v1.0.54-Kext.zip`** from **[Releases](https://github.com/ConradZn/Skalea/releases/latest)**.
 2. Copy **`Skalea.kext`** into `EFI/OC/Kexts/`.
 3. Add **`Skalea.kext`** to `EFI/OC/config.plist` under `Kernel -> Add` **after `Lilu.kext`** (`MinKernel`: `25.0.0`, `Enabled`: `true`).
 4. Reboot macOS.
@@ -133,7 +133,7 @@ ioreg -rn Skalea | grep Skalea_
 
 Example on macOS 26.7.5 (the build number and patch count can vary):
 ```text
-"Skalea_Version" = "1.0.53"
+"Skalea_Version" = "1.0.54"
 "Skalea_Status" = "active"
 "Skalea_Build" = "25G450"
 "Skalea_MpTiles" = "patched"
@@ -178,7 +178,7 @@ The compiled kext will be output to `build/Release/Skalea.kext`.
 
 ## Known Issues
 
-No known issues currently reported in `v1.0.53`. If you notice a visual, refresh-rate, or performance issue on a specific macOS Tahoe build, GPU, or display, please open an [issue](https://github.com/ConradZn/Skalea/issues) using the [diagnostics section](#reporting-issues--diagnostics) at the top of this README.
+No known issues currently reported in `v1.0.54`. If you notice a visual, refresh-rate, or performance issue on a specific macOS Tahoe build, GPU, or display, please open an [issue](https://github.com/ConradZn/Skalea/issues) using the [diagnostics section](#reporting-issues--diagnostics) at the top of this README.
 
 ## Release history
 
@@ -222,6 +222,7 @@ The table follows development order. Testing moved from Tahoe 26.7.4 (25G429) to
 | [v1.0.51](https://github.com/ConradZn/Skalea/releases/tag/v1.0.51) | **Safari 1px tile seam fix (#5), Apple Music `1.125×` crash fix (#6), and QHD/165Hz Retina tiles fix (#7):** Snaps `WebCore::TileGrid::revalidateTiles` (`Page Z21`) tile dimensions to exact physical pixel multiples of `m_scale * deviceScaleFactor` on fractional scales (`1.20×`, `1.333×`, `1.429×`, `1.60×`) to eliminate 1px horizontal/vertical grid seams in Safari; aligns remaining AppKit fractional-grid paths (`NSTableView`, `NSTableCellView`, `_NSSimpleImageView`, `NSCoordinateSpace`, `NSCellImageRectWithSize`, and `NSButtonAppearanceBasedVisualProvider`, Pages `Z22`–`Z29`) to the 1.0 pt AutoLayout grid to fix Apple Music's 300-pass layout loop crash at `1.125×`; and fixes `MonitorPanel` (`Page Z19`) so displays whose trimmed mode list narrows to 3 unique modes or includes non-native 1× modes still unlock native Retina scaling tiles (thanks `@Ce1lo`). |
 | [v1.0.52](https://github.com/ConradZn/Skalea/releases/tag/v1.0.52) | **Crisp SwiftUI / System Settings text (`Skalea_SuicCgDraw` & `Skalea_SuicRbDraw`):** Enables `contentsAlignsToPixels = YES` in `SwiftUICore::CGDrawingLayer.init(options:)` and `SwiftUICore::RBDrawingLayer.init(options:)` (`Pages Z30–Z31`, `25G450`), eliminating bilinear Metal blurring of SwiftUI text and sidebar icons in System Settings, Control Center, and Widgets on fractional scales. Tip: pair with `defaults -currentHost write -g AppleFontSmoothing -int 1` for the best text clarity on non-Retina displays. |
 | [v1.0.53](https://github.com/ConradZn/Skalea/releases/tag/v1.0.53) | **Fixed intermittent Finder / Liquid Glass window clipping during animations (`Skalea_QcBgSub`):** Initializes `sy` (`%xmm1 = %xmm0`) before calling `CA::Shape::scale_and_dilate` in `CA::OGL::render_contents_background` (`Page Z12`, `25G429` & `25G450`), preventing position-dependent vertical over-subtraction of opaque window contents. Also ensures `Skalea_PatchedMask` IORegistry telemetry refreshes immediately when multiple patches share a 64 KB wired chunk. |
+| [v1.0.54](https://github.com/ConradZn/Skalea/releases/tag/v1.0.54) | **Smooth display resolution transitions without black wallpaper strips (`Skalea_CdFadeSettle`):** Hooks `CoreDisplay::CGXDisplayFade` (`Page Z32`, build-independent dynamic RIP relocation) to asynchronously hold the fade-in from black by 300 ms without blocking WindowServer's RunLoop while `WallpaperImageExtension` & Dock finish resizing the wallpaper, paired with a crisp 250 ms cosine fade-in so switching from a smaller logical resolution to a larger one never exposes a black right/bottom strip. |
 
 ---
 

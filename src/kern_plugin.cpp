@@ -2387,6 +2387,54 @@ static constexpr uint8_t kSuicRbDrawPat3[14] = {
 	0xc0, 0xe8,
 };
 
+// Page Z32: CoreDisplay::CGXDisplayFade (0x92000, build-independent dynamic RIP relocation)
+//   When switching live from a smaller logical resolution to a larger one (e.g. 1280x720 ->
+//   1600x900), macOS starts the async fade-in from black immediately while WallpaperImageExtension
+//   still needs ~220ms to re-render the wallpaper at the new size, exposing an ugly black
+//   right/bottom L-shaped strip as the screen fades back in.
+//   Fix: skip the non-functional os_signpost block (+0x60d..+0x67a, 110B cave) and redirect
+//   the initial `addsd 1/60(%rip), %xmm0` timer setup at +0x700 to an intra-page helper (+0x610).
+//   For async fade-ins from black (sync == 0 && start == 1.0f && end == 0.0f), asynchronously
+//   shift gFadeState->startTime forward by +0.30s (without blocking WindowServer's RunLoop so
+//   WallpaperImageExtension & Dock finish resizing behind the black curtain) and cap duration
+//   to min(duration, 0.25s) for a crisp, clean fade-in with zero exposed black wallpaper edges.
+static constexpr size_t kCdFadeCaveOff   = 0x60d;
+static constexpr size_t kCdFadePat1Off   = 0x61d;
+static constexpr size_t kCdFadePat2Off   = 0x67b;
+static constexpr size_t kCdFadeRefOff    = 0x688;
+static constexpr size_t kCdFadePat3Off   = 0x68f;
+static constexpr size_t kCdFadeTickOff   = 0x700;
+static constexpr size_t kCdFadePat4Off   = 0x708;
+static constexpr size_t kCdFadeMovqOff   = 0x16;
+static constexpr uint8_t kCdFadePat1[11] = {
+	0x84, 0xc0, 0x74, 0x5a, 0xf3, 0x0f, 0x2c, 0x45, 0xbc, 0x85, 0xc0,
+};
+static constexpr uint8_t kCdFadePat2[16] = {
+	0x66, 0x0f, 0x57, 0xc0, 0xf2, 0x0f, 0x10, 0x4d, 0xb0, 0x66, 0x0f, 0x2e,
+	0xc8, 0x48, 0x8b, 0x05,
+};
+static constexpr uint8_t kCdFadePat3[10] = {
+	0x75, 0x43, 0x7a, 0x41, 0xc6, 0x40, 0x05, 0x00, 0xf3, 0x0f,
+};
+static constexpr uint8_t kCdFadePat4[15] = {
+	0x48, 0x8d, 0x3d, 0x5d, 0x01, 0x00, 0x00, 0x45, 0x31, 0xff, 0x31, 0xf6,
+	0x41, 0xff, 0xd4,
+};
+static constexpr uint8_t kCdFadeTickPrefix[4] = { 0xf2, 0x0f, 0x58, 0x05 };
+static constexpr uint8_t kCdFadeHelperTemplate[96] = {
+	0xeb, 0x6c, 0x90, 0x84, 0xdb, 0x75, 0x35, 0x81, 0x7d, 0xa0, 0x00, 0x00,
+	0x80, 0x3f, 0x75, 0x2c, 0x83, 0x7d, 0xbc, 0x00, 0x75, 0x26, 0x48, 0x8b,
+	0x0d, 0x00, 0x00, 0x00, 0x00, 0xf2, 0x0f, 0x58, 0x05, 0x23, 0x00, 0x00,
+	0x00, 0xf2, 0x0f, 0x11, 0x41, 0x10, 0xf2, 0x0f, 0x10, 0x0d, 0x1e, 0x00,
+	0x00, 0x00, 0xf2, 0x0f, 0x5d, 0x49, 0x18, 0xf2, 0x0f, 0x11, 0x49, 0x18,
+	0xf2, 0x0f, 0x58, 0x05, 0x14, 0x00, 0x00, 0x00, 0xc3, 0x0f, 0x1f, 0x00,
+	0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0xd3, 0x3f, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0xd0, 0x3f, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x91, 0x3f,
+};
+static constexpr uint8_t kCdFadeCallPatch[8] = {
+	0xe8, 0x0b, 0xff, 0xff, 0xff, 0x90, 0x90, 0x90,
+};
+
 // AppKit __TEXT offsets (Build 25G429 / 25G450 — Issue #6: Apple Music 1.125x AutoLayout loop):
 //   Page Z22 (0x0c3000): -[NSTableView _cacheTableColumnPositions] (+0xf30 / +0xf3b)
 //   Page Z23 (0x0e4000): -[NSTableCellView viewWillDraw] (+0x5fa / +0x645)
@@ -2656,6 +2704,7 @@ void SkaleaPlugin::publishTelemetry() {
 	svc->setProperty("Skalea_BtnCellSz", patchedBtnCellSz ? "patched" : "inactive");
 	svc->setProperty("Skalea_SuicCgDraw", patchedSuicCgDraw ? "patched" : "inactive");
 	svc->setProperty("Skalea_SuicRbDraw", patchedSuicRbDraw ? "patched" : "inactive");
+	svc->setProperty("Skalea_CdFadeSettle", patchedCdFadeSettle ? "patched" : "inactive");
 	svc->setProperty("Skalea_PatchedPages", patchedCount, 32);
 	svc->setProperty("Skalea_PatchedMask", patchedMask, 32);
 	svc->setProperty("Skalea_WiredChunks", wiredCount, 32);
@@ -3966,6 +4015,25 @@ void SkaleaPlugin::onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset
 		skaleaPlugin.patchedSuicRbDraw = true;
 		modified = true;
 		DBGLOG("skalea", "patched SwiftUICore RBDrawingLayer contentsAlignsToPixels at page 0x%llx", pageOffset);
+	}
+
+	// Page Z32: CoreDisplay::CGXDisplayFade (async fade-in settle hold for clean resolution transitions)
+	if (memcmp(page + kCdFadePat1Off, kCdFadePat1, sizeof(kCdFadePat1)) == 0 &&
+	    memcmp(page + kCdFadePat2Off, kCdFadePat2, sizeof(kCdFadePat2)) == 0 &&
+	    memcmp(page + kCdFadePat3Off, kCdFadePat3, sizeof(kCdFadePat3)) == 0 &&
+	    memcmp(page + kCdFadeTickOff, kCdFadeTickPrefix, sizeof(kCdFadeTickPrefix)) == 0 &&
+	    memcmp(page + kCdFadePat4Off, kCdFadePat4, sizeof(kCdFadePat4)) == 0) {
+		int32_t origDisp = 0;
+		memcpy(&origDisp, page + kCdFadeRefOff + 3, sizeof(origDisp));
+		const int32_t newDisp = origDisp + static_cast<int32_t>((kCdFadeRefOff + 7) - (kCdFadeCaveOff + kCdFadeMovqOff + 7));
+		uint8_t helper[sizeof(kCdFadeHelperTemplate)];
+		memcpy(helper, kCdFadeHelperTemplate, sizeof(helper));
+		memcpy(helper + kCdFadeMovqOff + 3, &newDisp, sizeof(newDisp));
+		memcpy(page + kCdFadeCaveOff, helper, sizeof(helper));
+		memcpy(page + kCdFadeTickOff, kCdFadeCallPatch, sizeof(kCdFadeCallPatch));
+		skaleaPlugin.patchedCdFadeSettle = true;
+		modified = true;
+		DBGLOG("skalea", "patched CoreDisplay CGXDisplayFade settle hold at page 0x%llx", pageOffset);
 	}
 
 	if (modified) {

@@ -183,6 +183,7 @@ private:
 	bool patchedBtnCellSz {false};
 	bool patchedSuicCgDraw {false};
 	bool patchedSuicRbDraw {false};
+	bool patchedCdFadeSettle {false};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};
