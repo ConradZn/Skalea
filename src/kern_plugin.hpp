@@ -35,10 +35,10 @@ public:
 	void setServiceInstance(IOService *service);
 	void publishTelemetry();
 
-	static constexpr size_t MaxSequoiaPatches = 256;
+	static constexpr size_t MaxSequoiaPatches = 512;
 
 private:
-	static constexpr size_t MaxWiredChunks = 64;
+	static constexpr size_t MaxWiredChunks = 128;
 	static constexpr size_t ScVnodeCacheSize = 16;
 	static constexpr size_t NonScVnodeCacheSize = 64;
 	static constexpr uint64_t ChunkSize = 0x10000ULL;
