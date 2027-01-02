@@ -78,8 +78,10 @@ private:
 	static void onSystemShutdown(uint32_t messageType, uint32_t reason);
 	static void wireThreadCall(thread_call_param_t param0, thread_call_param_t param1);
 	static bool isPatchedSafariWc(const uint8_t *page, uint64_t offset, vnode_t vp);
+	static bool isPatchedSafariWcEdge(const uint8_t *page, uint64_t offset, vnode_t vp);
 	static bool isPatchedSafariWcBorder(const uint8_t *page, uint64_t offset, vnode_t vp);
 	static bool fixSafariWebCore(uint8_t *page, uint64_t offset, vnode_t vp);
+	static bool fixSafariWebCoreEdgeTiles(uint8_t *page, uint64_t offset, vnode_t vp);
 	static bool fixSafariWebCoreBorders(uint8_t *page, uint64_t offset, vnode_t vp);
 
 	using CsValidatePageFn = void (*)(vnode_t, void *, uint64_t, const void *, int *, int *, int *);
@@ -129,6 +131,10 @@ private:
 	size_t safariWcCave2Off {0};
 	uint8_t safariWcOrigCave1[44] {};
 	uint8_t safariWcOrigCave2[65] {};
+	uint64_t safariWcEdgePageOff {0};
+	size_t safariWcEdgeCallOff {0};
+	size_t safariWcEdgeCaveOff {0};
+	uint8_t safariWcEdgeOrigCave[90] {};
 	uint64_t safariWcBorderPageOff {0};
 	size_t safariWcBorderSiteOff {0};
 
@@ -199,9 +205,11 @@ private:
 	bool patchedSuicRbDraw {false};
 	bool patchedCdFadeSettle {false};
 	bool patchedSafariTiles {false};
+	bool patchedSafariEdgeTiles {false};
 	bool patchedSafariBorders {false};
 	bool patchedWcBordersTopBot {false};
 	bool patchedWcBordersLeftRight {false};
+	bool patchedWcEdgeTiles {false};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};
