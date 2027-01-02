@@ -1,4 +1,5 @@
-# CoreUI: legacy checkboxes and radio buttons at a fractional scale.
+# CoreUI: artwork drawn unscaled at a fractional scale: window buttons, slider
+# thumbs and ticks, stepper arrows, legacy checkboxes and radio buttons.
 # Tahoe: the "checkbox" patch (kCheckSetup, kCheckGeometry, tests/checkbox30.s).
 lib("CoreUI")
 
@@ -14,7 +15,12 @@ lib("CoreUI")
 #     have the same code and the same fault.
 #   - The artwork must be at least half a pixel too large in both directions. At 1x
 #     and 2x the two sizes are equal and nothing changes.
-#   - Other callers (sliders, help and bevel buttons) are left alone as on Tahoe.
+#   - The window buttons (a 32x32 px image in a 21x24 px bitmap at 1.5, so the
+#     circles lose their sides), sliders and steppers, which Tahoe does not have to
+#     fix. Each of these computes artwork * scale / 2 like the two above, and
+#     passes equal sizes at 1x and 2x.
+#   - DrawSimple() also draws the help button, which is fixed with it. Other callers
+#     (bevel buttons) are left alone.
 
 # %xmm1 = size the artwork is centred with, -0x60(%rbp) = size it is drawn with,
 # -0xb0(%rbp) = size of the rectangle, -0x70(%rbp) = its origin. The code after the
@@ -42,6 +48,18 @@ cave("cui_one_part_fit", group="cui_check", asm="""
     cmpq %rax, %rcx
     je 1f
     leaq IMG(0x5015c)(%rip), %rax       # CUICoreThemeRenderer::DrawRadioButton
+    cmpq %rax, %rcx
+    je 1f
+    leaq IMG(0x35525)(%rip), %rax       # CUICoreThemeRenderer::DrawTitlebarButton
+    cmpq %rax, %rcx
+    je 1f
+    leaq IMG(0x3b765)(%rip), %rax       # CUICoreThemeRenderer::DrawSliderThumb
+    cmpq %rax, %rcx
+    je 1f
+    leaq IMG(0x4f230)(%rip), %rax       # CUICoreThemeRenderer::DrawLittleArrows
+    cmpq %rax, %rcx
+    je 1f
+    leaq IMG(0x3739d)(%rip), %rax       # CUICoreThemeRenderer::DrawSimple (slider ticks)
     cmpq %rax, %rcx
     jne 9f
 1:

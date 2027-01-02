@@ -23,7 +23,10 @@ static void poke(uint32_t at, const void *bytes, size_t size) {
 static void apply(bool on) {
 	for (size_t i = 0; i < sizeof(kPatches) / sizeof(*kPatches); i++) {
 		const uint8_t *now = image + kPatches[i].at;
-		assert(!memcmp(now, kPatches[i].from, kPatches[i].size) || !memcmp(now, kPatches[i].to, kPatches[i].size));
+		// A cave (zeros on disk) may hold the shorter one of the running kext.
+		bool cave = true;
+		for (uint32_t k = 0; k < kPatches[i].size; k++) cave &= !kPatches[i].from[k];
+		assert(cave || !memcmp(now, kPatches[i].from, kPatches[i].size) || !memcmp(now, kPatches[i].to, kPatches[i].size));
 		poke(kPatches[i].at, on ? kPatches[i].to : kPatches[i].from, kPatches[i].size);
 	}
 }
@@ -111,8 +114,15 @@ int main(int argc, char **argv) {
 						assert(same(before, draw(kind, state, scale, hi))); // repeatable
 						apply(true);
 						NSBitmapImageRep *after = draw(kind, state, scale, hi);
-						if (s < 2 || kind >= kHelp) { // whole scales and other controls: same pixels
+						if (s < 2) { // whole scales: same pixels
 							assert(same(before, after));
+							continue;
+						}
+						if (kind >= kHelp) { // help button and slider thumb: closer to 2x than before
+							const Ink b = ink(before, scale), a = ink(after, scale);
+							if (argc > 1 || error(a, want) >= error(b, want))
+								printf("%s %d at %.3f: error %.1f%% before, %.1f%% after\n", kNames[kind], state, scale, 100 * error(b, want), 100 * error(a, want));
+							assert(!same(before, after) && error(a, want) < error(b, want));
 							continue;
 						}
 						const Ink b = ink(before, scale), a = ink(after, scale);

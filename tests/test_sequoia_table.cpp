@@ -28,6 +28,19 @@ static size_t restore(uint8_t *page, int file, uint64_t number) {
 		    memcmp(page + p.off, kSequoiaBytes + p.dataPos, p.len) == 0) {
 			memcpy(page + p.off, kSequoiaBytes + p.checkPos + (p.off - p.checkOff), p.len);
 			++count;
+			continue;
+		}
+		// A cave (zeros on disk) that is still not empty holds the one of an older
+		// running table.
+		if (p.page == number && p.file == file) {
+			const uint8_t *original = kSequoiaBytes + p.checkPos + (p.off - p.checkOff);
+			bool cave = true;
+			for (size_t k = 0; k < p.len; ++k)
+				cave &= original[k] == 0;
+			if (cave && memcmp(page + p.off, original, p.len) != 0) {
+				memset(page + p.off, 0, p.len);
+				++count;
+			}
 		}
 	}
 	return count;
