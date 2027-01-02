@@ -35,8 +35,10 @@ public:
 	void setServiceInstance(IOService *service);
 	void publishTelemetry();
 
+	static constexpr size_t MaxSequoiaPatches = 512;
+
 private:
-	static constexpr size_t MaxWiredChunks = 64;
+	static constexpr size_t MaxWiredChunks = 128;
 	static constexpr size_t ScVnodeCacheSize = 16;
 	static constexpr size_t NonScVnodeCacheSize = 64;
 	static constexpr uint64_t ChunkSize = 0x10000ULL;
@@ -68,6 +70,7 @@ private:
 	bool isSharedCacheVnode(vnode_t vp);
 	void enqueueWireChunk(vnode_t vp, uint64_t pageOffset);
 	void processWireQueue();
+	void publishSequoiaTelemetry();
 	void releaseWiredChunks();
 
 	static void onCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset,
@@ -202,6 +205,8 @@ private:
 	bool patchedSafariBorders {false};
 	bool patchedWcBordersTopBot {false};
 	bool patchedWcBordersLeftRight {false};
+
+	bool sequoiaApplied[MaxSequoiaPatches] {};
 
 	WiredChunk chunks[MaxWiredChunks] {};
 	size_t chunkCount {0};
